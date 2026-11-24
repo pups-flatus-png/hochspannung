@@ -1,0 +1,262 @@
+/* GM2 layout concepts. Every HUD region has a fixed box per layout (no-overlap budget, PRINCIPLES §4). */
+.gm2 .rg { position: absolute; pointer-events: none; z-index: 5; }
+.gm2 .rg > * { pointer-events: auto; }
+.gm2 .s-phase { left: 12px; top: calc(var(--safe-t) + 6px); }
+.gm2 .s-turn { left: 12px; top: calc(var(--safe-t) + 58px); max-width: 300px; }
+.gm2 .s-rivals { right: 12px; top: calc(var(--safe-t) + 6px); max-width: 58%; }
+.gm2 .s-rivals .rivals { justify-content: flex-end; }
+.gm2 .s-rivals .rival { max-width: 230px; }
+.gm2 .s-since { right: 12px; top: calc(var(--safe-t) + 76px); width: 300px; }
+.gm2 .mat { display: flex; flex-direction: column; gap: 6px; height: 100%; }
+.gm2 .mat .plants { flex-wrap: nowrap; }
+.gm2 .commit { flex-wrap: wrap; justify-content: flex-end; }
+.gm2 .bl-row, .gm2 .pw-row { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--rule); font-size: 14px; }
+.gm2 .pw-row { grid-template-columns: 1fr auto; }
+.gm2 .pw-row b { font-size: 18px; }
+.gm2 .bl-empty, .gm2 .pw-note { font-size: 13px; color: var(--ink-2); padding: 6px 0; }
+.gm2 .auction { display: flex; flex-direction: column; gap: 6px; }
+.gm2 .auction .future { gap: 4px; }
+.gm2 .rival-pop { position: absolute; padding: 10px; width: 380px; z-index: 80; display: flex; flex-direction: column; gap: 8px; }
+.gm2 .rival-pop .rp-h { display: flex; gap: 10px; align-items: center; }
+.gm2 .rival-pop .plants { flex-wrap: wrap; }
+.gm2 .market.large .track { height: 46px; }
+.gm2 .market.large .row-h { width: 108px; }
+.gm2 .market.large .row-h svg { width: 30px; height: 30px; }
+
+/* ================= 3 · CONTROL DESK ================= */
+.gm2.c-desk .world, .gm2.c-desk .labels { bottom: calc(var(--desk-h) + var(--safe-b)); }
+.gm2.c-desk.land { --desk-h: 300px; }
+.gm2.c-desk::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--desk-h) + var(--safe-b)); background: var(--paper); box-shadow: 0 -1px 0 var(--rule-2), 0 -10px 24px rgba(60, 40, 20, .12); z-index: 4; }
+.gm2.c-desk.land .s-mat { left: 12px; bottom: calc(var(--safe-b) + 10px); width: 372px; height: calc(var(--desk-h) - 22px); }
+.gm2.c-desk.land .s-decision { left: 396px; right: 236px; bottom: calc(var(--safe-b) + 10px); height: calc(var(--desk-h) - 22px); display: flex; flex-direction: column; justify-content: flex-start; }
+.gm2.c-desk.land .s-commit { right: 12px; width: 212px; bottom: calc(var(--safe-b) + 10px); height: calc(var(--desk-h) - 22px); display: flex; flex-direction: column; justify-content: flex-end; }
+.gm2.c-desk .s-commit .commit { flex-direction: column; align-items: stretch; gap: 8px; }
+.gm2.c-desk .s-commit .commit .sum { padding: 0 4px; }
+.gm2.c-desk .s-commit .commit .btn.ghost { align-self: flex-start; }
+.gm2 .needs { font-size: 13px; color: var(--ink-2); padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; }
+.gm2 .needs .nr { display: flex; align-items: center; gap: 6px; color: var(--ink); font-weight: 600; }
+.gm2 .needs .nr svg { width: 18px; height: 18px; }
+.gm2 .needs .ok { color: var(--ok); }
+.gm2.c-desk .s-commit .bid { grid-template-columns: 1fr; gap: 8px; }
+.gm2.c-desk .s-commit .bid .commit { flex-direction: row; justify-content: stretch; }
+.gm2.c-desk .s-commit .bid .commit .btn { flex: 1; }
+.gm2.c-desk .s-decision .market { width: 100%; }
+.gm2.c-desk .s-mat .plant.small { width: 112px; }
+.gm2.c-desk.port { --desk-h: 430px; }
+.gm2.c-desk.port .s-decision { left: 12px; right: 12px; bottom: calc(var(--safe-b) + 176px); height: 244px; display: flex; flex-direction: column; justify-content: flex-start; }
+.gm2.c-desk.port .s-needs { right: 12px; bottom: calc(var(--safe-b) + 440px); width: 230px; }
+.gm2.c-desk.port .s-commit .commit { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-end; }
+.gm2.c-desk.port .s-commit .commit .sum { width: 100%; flex-direction: row; gap: 6px; align-items: baseline; }
+.gm2.c-desk.port .s-mat { left: 12px; right: 232px; bottom: calc(var(--safe-b) + 10px); height: 156px; }
+.gm2.c-desk.port .s-mat .mat { flex-direction: row; align-items: flex-end; }
+.gm2.c-desk.port .s-mat .money-plate { flex-direction: column; width: 100px; }
+.gm2.c-desk.port .s-commit { right: 12px; width: 212px; bottom: calc(var(--safe-b) + 10px); height: 156px; display: flex; flex-direction: column; justify-content: flex-end; }
+.gm2.c-desk.port .s-rivals { max-width: calc(100% - 24px); top: calc(var(--safe-t) + 56px); }
+.gm2.c-desk.port .s-turn { display: none; }
+.gm2.c-desk.port .s-since { top: calc(var(--safe-t) + 128px); }
+
+/* ================= 2 · BOARD + EDGE DRAWERS ================= */
+.gm2.c-drawers .s-mat, .gm2.c-drawers .s-decision, .gm2.c-drawers .s-rivals { transition: transform .32s cubic-bezier(.2, .8, .2, 1), opacity .2s; }
+.gm2.c-drawers.land .s-mat { left: 0; top: calc(var(--safe-t) + 130px); bottom: calc(var(--safe-b) + 10px); width: 150px; padding: 10px; background: color-mix(in srgb, var(--paper) 92%, transparent); border-radius: 0 var(--r) var(--r) 0; box-shadow: var(--sh); pointer-events: auto; }
+.gm2.c-drawers.land .s-mat .plants { flex-direction: column; }
+.gm2.c-drawers.land .s-mat .money-plate { flex-direction: column; gap: 0; }
+.gm2.c-drawers.land .s-mat.closed { transform: translateX(-100%); }
+.gm2.c-drawers.land .s-decision { right: 0; top: calc(var(--safe-t) + 130px); width: 600px; padding: 10px; background: color-mix(in srgb, var(--paper) 92%, transparent); border-radius: var(--r) 0 0 var(--r); box-shadow: var(--sh); pointer-events: auto; }
+.gm2.c-drawers.land .s-decision.closed { transform: translateX(100%); }
+.gm2.c-drawers .s-rivals.closed { transform: translateY(-140%); }
+.gm2.c-drawers.land .s-commit { left: 50%; transform: translateX(-50%); bottom: calc(var(--safe-b) + 12px); }
+.gm2.c-drawers .s-commit .commit { background: var(--card); border-radius: 999px; padding: 6px 6px 6px 16px; box-shadow: var(--sh-lift); border: 1px solid var(--rule); flex-wrap: nowrap; }
+.gm2.c-drawers .s-commit .commit .sum { flex-direction: row; align-items: baseline; gap: 6px; }
+.gm2.c-drawers .s-commit .bid { width: 520px; }
+.gm2.c-drawers .s-since { left: 170px; right: auto; top: calc(var(--safe-t) + 130px); }
+.gm2 .grab-tab { position: absolute; z-index: 6; height: 44px; padding: 0 14px; border-radius: 999px; display: flex; align-items: center; }
+.gm2.c-drawers.land .tab-mat { left: 12px; top: calc(var(--safe-t) + 76px); }
+.gm2.c-drawers.land .tab-dec { right: 12px; top: calc(var(--safe-t) + 76px); }
+.gm2.c-drawers.land .tab-riv { right: 120px; top: calc(var(--safe-t) + 76px); }
+.gm2 .grab-tab.closed { opacity: .7; }
+.gm2.c-drawers.land .s-turn { left: 168px; top: calc(var(--safe-t) + 52px); display: none; }
+.gm2.c-drawers.port .s-mat { left: 0; right: 0; bottom: 0; height: calc(176px + var(--safe-b)); padding: 10px 12px var(--safe-b); background: color-mix(in srgb, var(--paper) 94%, transparent); box-shadow: var(--sh); pointer-events: auto; }
+.gm2.c-drawers.port .s-mat .mat { flex-direction: row; align-items: flex-end; }
+.gm2.c-drawers.port .s-mat .money-plate { flex-direction: column; width: 96px; }
+.gm2.c-drawers.port .s-mat.closed { transform: translateY(100%); }
+.gm2.c-drawers.port .s-decision { left: 0; right: 0; bottom: calc(186px + var(--safe-b)); padding: 10px 12px; background: color-mix(in srgb, var(--paper) 94%, transparent); box-shadow: var(--sh); pointer-events: auto; }
+.gm2.c-drawers.port .s-decision.closed { transform: translateX(100%); }
+.gm2.c-drawers.port .s-commit { right: 12px; bottom: calc(var(--safe-b) + 10px); }
+.gm2.c-drawers.port .s-commit .commit { border-radius: var(--r); flex-direction: column; align-items: stretch; padding: 8px; }
+.gm2.c-drawers.port .s-commit .bid { width: 300px; grid-template-columns: 1fr; }
+.gm2.c-drawers.port .s-mat { padding-right: 236px; }
+.gm2.c-drawers.port .tab-mat { left: 12px; bottom: calc(196px + var(--safe-b) + 250px); display: none; }
+.gm2.c-drawers.port .tab-dec { right: 12px; top: calc(var(--safe-t) + 128px); }
+.gm2.c-drawers.port .tab-riv { display: none; }
+.gm2.c-drawers.port .s-rivals { top: calc(var(--safe-t) + 56px); max-width: calc(100% - 24px); }
+.gm2.c-drawers.port .s-turn, .gm2.c-drawers.port .s-since { display: none; }
+
+/* ================= 1 · STATION CAMERA ================= */
+.gm2 .rail { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(var(--safe-b) + 12px); display: flex; gap: 2px; padding: 4px; border-radius: 999px; z-index: 6; }
+.gm2 .rail button { height: 44px; padding: 0 20px; border-radius: 999px; font-family: var(--f-disp); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; font-size: 15px; color: var(--ink-2); }
+.gm2 .rail button[aria-selected='true'] { background: var(--ink); color: var(--card); }
+.gm2.c-station .s-decision, .gm2.c-station .s-mat, .gm2.c-station .s-commit { transition: opacity .3s, transform .3s cubic-bezier(.2, .8, .2, 1); }
+.gm2.c-station.land .s-mat { left: 24px; bottom: calc(var(--safe-b) + 76px); }
+.gm2.c-station.land .s-decision { right: 24px; bottom: calc(var(--safe-b) + 76px); width: 58%; }
+.gm2.c-station.land .s-commit { right: 24px; bottom: calc(var(--safe-b) + 12px); }
+.gm2.c-station.land[data-station='map'] .s-decision { left: auto; right: 24px; top: calc(var(--safe-t) + 128px); bottom: auto; width: 320px; }
+.gm2.c-station.land[data-station='plants'] .s-decision { left: 24px; right: auto; bottom: calc(var(--safe-b) + 76px); width: auto; }
+.gm2.c-station.land[data-station='plants'] .s-mat { left: auto; right: 24px; top: calc(var(--safe-t) + 128px); bottom: auto; }
+.gm2.c-station.land[data-station='plants'] .s-commit { right: 24px; bottom: calc(var(--safe-b) + 76px); width: 340px; }
+.gm2.c-station.land[data-station='plants'] .s-commit .bid { grid-template-columns: 1fr; }
+.gm2.c-station .s-commit .commit { background: var(--card); border-radius: 999px; padding: 6px 6px 6px 16px; box-shadow: var(--sh-lift); border: 1px solid var(--rule); flex-wrap: nowrap; }
+.gm2.c-station .s-commit .commit .sum { flex-direction: row; align-items: baseline; gap: 6px; }
+.gm2.c-station.land .s-turn { display: none; }
+.gm2.c-station.port .s-decision { left: 12px; right: 12px; bottom: calc(var(--safe-b) + 248px); }
+.gm2.c-station.port .s-mat { left: 12px; right: 12px; bottom: calc(var(--safe-b) + 76px); }
+.gm2.c-station.port .s-mat .mat { flex-direction: row; align-items: flex-end; }
+.gm2.c-station.port .s-mat .money-plate { flex-direction: column; width: 96px; }
+.gm2.c-station.port .s-commit { right: 12px; bottom: calc(var(--safe-b) + 12px); left: auto; }
+.gm2.c-station.port .rail { left: 12px; transform: none; }
+.gm2.c-station.port[data-station='map'] .s-decision { bottom: auto; top: calc(var(--safe-t) + 128px); left: auto; width: 320px; }
+.gm2.c-station.port .s-turn { display: none; }
+.gm2.c-station.port .s-rivals { top: calc(var(--safe-t) + 56px); max-width: calc(100% - 24px); }
+.gm2.c-station.port .s-since { top: calc(var(--safe-t) + 128px); left: 12px; right: auto; }
+.gm2.c-station .s-commit .bid .commit { background: none; box-shadow: none; border: 0; padding: 0; }
+
+/* needs card: own fixed box outside the desk */
+.gm2.c-station.land .s-needs { left: 24px; bottom: calc(var(--safe-b) + 300px); width: 230px; }
+.gm2.c-station.land[data-station='map'] .s-needs { bottom: calc(var(--safe-b) + 300px); }
+.gm2.c-station.port .s-needs { right: 12px; top: calc(var(--safe-t) + 128px); width: 230px; }
+.gm2.c-drawers.land .s-needs { left: 160px; bottom: calc(var(--safe-b) + 12px); width: 230px; }
+.gm2.c-drawers.port .s-needs { right: 12px; top: calc(var(--safe-t) + 184px); width: 230px; }
+
+/* portrait auction: the bid console becomes one horizontal bar above the mat */
+.gm2.port .bid { grid-template-columns: auto 1fr auto auto; gap: 10px; padding: 8px 10px; }
+.gm2.port .bid .stack { height: 56px; }
+.gm2.port .bid .commit { flex-wrap: nowrap; }
+.gm2.c-desk.port[data-phase='auction'] .s-commit { left: 12px; width: auto; }
+.gm2.c-desk.port[data-phase='auction'] .s-mat { display: none; }
+.gm2.c-station.port[data-phase='auction'] .s-commit { left: 12px; right: 12px; bottom: calc(var(--safe-b) + 76px); }
+.gm2.c-station.port[data-phase='auction'] .s-mat { display: none; }
+.gm2.c-drawers.port[data-phase='auction'] .s-commit { left: 12px; right: 12px; bottom: calc(var(--safe-b) + 196px); }
+.gm2.c-drawers.port[data-phase='auction'] .s-commit .bid { width: auto; grid-template-columns: auto 1fr auto auto; }
+.gm2.c-drawers.port[data-phase='auction'] .s-decision { bottom: calc(var(--safe-b) + 290px); }
+.gm2.c-drawers.port[data-phase='auction'] .s-mat { padding-right: 12px; }
+.gm2.c-drawers.port .s-commit .bid .commit { flex-direction: row; padding: 0; }
+.gm2.c-desk.port .s-commit .bid { grid-template-columns: auto 1fr auto auto; }
+.gm2.c-desk.port .s-commit .bid .commit { flex-wrap: nowrap; }
+
+/* auction spotlight: its own fixed box per concept (the plant is not on the map) */
+.gm2 .s-spot { z-index: 7; }
+.gm2.c-desk.land .s-spot { left: 12px; right: 12px; top: calc(var(--safe-t) + 110px); bottom: calc(var(--desk-h) + var(--safe-b) + 10px); }
+.gm2.c-desk.port .s-spot { left: 12px; right: 12px; top: calc(var(--safe-t) + 128px); bottom: calc(var(--desk-h) + var(--safe-b) + 10px); }
+.gm2.c-station.land .s-spot { left: 24px; right: 370px; top: calc(var(--safe-t) + 128px); bottom: calc(var(--safe-b) + 336px); }
+.gm2.c-station.port .s-spot { left: 12px; right: 12px; top: calc(var(--safe-t) + 128px); bottom: calc(var(--safe-b) + 510px); }
+.gm2.c-drawers.land .s-spot { left: 162px; right: 612px; top: calc(var(--safe-t) + 130px); bottom: calc(var(--safe-b) + 176px); }
+.gm2.c-drawers.land .spot { grid-template-columns: 1fr; grid-template-rows: minmax(150px, 1fr) auto auto; }
+.gm2.c-drawers.land .sp-show { grid-row: auto; min-height: 150px; }
+.gm2.c-drawers.port .s-spot { left: 12px; right: 12px; top: calc(var(--safe-t) + 184px); bottom: calc(var(--safe-b) + 556px); }
+.gm2 .s-spot > .spot { height: 100%; }
+.gm2.c-drawers.port .s-commit { width: 224px; }
+.gm2.c-drawers.port .s-commit .commit .btn { width: 100%; }
+.gm2.c-drawers.port[data-phase='auction'] .s-commit { width: auto; }
+.gm2.c-drawers.port[data-phase='auction'] .s-commit .commit .btn { width: auto; }
+.gm2.c-station .s-commit .commit .sum .sum-x { max-width: 80px; }
+
+/* ===== Control desk as an instrument panel: three recessed bays, full height, engraved labels ===== */
+.gm2.c-desk { --bay: #E4DAC6; --bay-edge: rgba(70, 50, 25, .16); }
+.gm2.c-desk[data-theme='night'] { --bay: #202328; --bay-edge: rgba(0, 0, 0, .45); }
+.gm2.c-desk .s-mat, .gm2.c-desk .s-decision, .gm2.c-desk .s-commit { background: var(--bay); border-radius: 10px; box-shadow: inset 0 2px 5px var(--bay-edge), inset 0 0 0 1px var(--rule); padding: 26px 10px 10px; pointer-events: auto; }
+.gm2.c-desk .s-mat::before, .gm2.c-desk .s-decision::before, .gm2.c-desk .s-commit::before { content: attr(data-label); position: absolute; left: 12px; top: 7px; font-family: var(--f-disp); font-weight: 700; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); white-space: nowrap; }
+.gm2.c-desk.land .s-mat { width: 380px; } .gm2.c-desk.land .s-decision { left: 400px; } .gm2.c-desk.land .s-commit { width: 216px; }
+.gm2.c-desk .s-decision, .gm2.c-desk .s-commit { justify-content: stretch; }
+.gm2.c-desk .s-decision > *, .gm2.c-desk .s-commit > * { flex: 1 1 auto; min-height: 0; }
+.gm2.c-desk .s-commit .commit { justify-content: flex-end; }
+/* cash instrument + gauges */
+.gm2 .instr { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.gm2 .gauges { display: flex; gap: 4px; }
+.gm2 .gg { display: flex; flex-direction: column; align-items: center; min-width: 44px; padding: 2px 6px; border-radius: 6px; background: var(--card); box-shadow: inset 0 0 0 1px var(--rule); }
+.gm2 .gg .lbl { font-size: 10px; } .gm2 .gg b { font-size: 17px; line-height: 1.1; } .gm2 .gg.warn b { color: var(--bad); }
+.gm2:not(.c-desk) .gauges { display: none; }
+.gm2.c-desk .s-mat .mat { height: 100%; gap: 8px; }
+.gm2.c-desk .s-mat .plants { flex: 1 1 auto; min-height: 0; }
+.gm2.c-desk .s-mat .plant { flex: 1 1 0; width: auto; height: auto; min-height: 0; }
+.gm2.c-desk .s-mat .plant .io { margin-top: 8px; gap: 6px; }
+.gm2.c-desk .s-mat .plant .io .in .fu { width: 22px; height: 22px; } .gm2.c-desk .s-mat .plant .io .in .fu svg { width: 19px; height: 19px; }
+.gm2.c-desk .s-mat .plant .io .lamp, .gm2.c-desk .s-mat .plant .io .lamp svg { width: 12px; height: 14px; }
+.gm2.c-desk .s-mat .plant .slots { align-self: end; }
+/* auction market fills its bay */
+.gm2.c-desk .auction { height: 100%; display: flex; flex-direction: column; gap: 6px; }
+.gm2.c-desk .auction > .plants:first-child { flex: 1 1 auto; min-height: 0; }
+.gm2.c-desk .auction > .plants:first-child .plant { flex: 1 1 0; width: auto; height: auto; min-height: 0; }
+.gm2.c-desk .auction > .plants:first-child .plant .no { font-size: 28px; }
+.gm2.c-desk .auction > .plants:first-child .plant .io { margin-top: 10px; gap: 8px; }
+.gm2.c-desk .auction > .plants:first-child .plant .io .in .fu { width: 26px; height: 26px; } .gm2.c-desk .auction > .plants:first-child .plant .io .in .fu svg { width: 22px; height: 22px; }
+.gm2.c-desk .auction > .plants:first-child .plant .io .lamp, .gm2.c-desk .auction > .plants:first-child .plant .io .lamp svg { width: 14px; height: 17px; }
+.gm2.c-desk .auction .future { flex: none; } .gm2.c-desk .auction .future .plant { flex: 1 1 0; width: auto; }
+/* bid bay */
+.gm2.c-desk .s-commit .bid { height: 100%; align-content: space-between; }
+.gm2 .bid.idle { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
+.gm2 .lim { display: flex; flex-direction: column; gap: 4px; }
+.gm2 .lim-row { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; } .gm2 .lim-row b { font-size: 16px; }
+.gm2 .lim-row.big b { font-size: 26px; color: var(--ok); }
+.gm2 .lim-bar { height: 8px; border-radius: 999px; background: var(--card-3); overflow: hidden; } .gm2 .lim-bar i { display: block; height: 100%; background: var(--ok); border-radius: 999px; }
+.gm2 .lim-note { font-size: 12px; color: var(--ink-2); } .gm2 .lim-hint { font-size: 12px; color: var(--ink-2); text-align: center; padding: 6px; border: 1px dashed var(--rule-2); border-radius: var(--r); }
+/* power bay: income curve */
+.gm2.c-desk .powerbox { height: 100%; display: flex; flex-direction: column; gap: 6px; }
+.gm2 .pw-top { display: flex; gap: 18px; align-items: flex-end; } .gm2 .pw-top > div { display: flex; flex-direction: column; }
+.gm2 .pw-big { font-size: 26px; line-height: 1.05; } .gm2 .pw-big small { font-size: 15px; color: var(--ink-2); } .gm2 .pw-delta b { font-size: 18px; color: var(--ok); }
+.gm2 .icurve { flex: 1 1 auto; min-height: 60px; display: flex; align-items: flex-end; gap: 3px; padding-top: 14px; }
+.gm2 .icurve .ic { flex: 1 1 0; position: relative; border-radius: 3px 3px 0 0; background: var(--card-3); display: flex; justify-content: center; }
+.gm2 .icurve .ic.lit { background: color-mix(in srgb, var(--ok) 55%, var(--card-3)); } .gm2 .icurve .ic.cur { background: var(--ok); }
+.gm2 .icurve .ic.beyond { opacity: .45; }
+.gm2 .icurve .ic em { position: absolute; top: -14px; font-style: normal; font-size: 10px; color: var(--ink-2); white-space: nowrap; } .gm2 .icurve .ic.cur em { color: var(--ink); font-weight: 700; font-size: 12px; }
+.gm2 .icurve .ic small { position: absolute; bottom: 2px; font-size: 10px; color: var(--ink); }
+.gm2 .icurve .ic.cur small { color: #fff; }
+/* portrait desk bays */
+.gm2.c-desk.port .s-mat .plant .slots { display: none; }
+
+.gm2 .baylist { padding: 8px 10px; display: flex; flex-direction: column; gap: 3px; flex: 0 1 auto !important; overflow: hidden; }
+.gm2 .baylist .bl-h, .gm2 .baylist .bl-i { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 13px; min-height: 22px; }
+.gm2 .baylist .bl-h b { font-size: 16px; } .gm2 .baylist .bl-i { border-top: 1px solid var(--rule); } .gm2 .baylist .muted { color: var(--ink-2); }
+.gm2 .baylist .bi { display: inline-block; width: 15px; height: 15px; vertical-align: -3px; } .gm2 .baylist .bi svg { width: 15px; height: 15px; }
+.gm2.c-desk .s-commit { display: flex; flex-direction: column; gap: 8px; justify-content: space-between; }
+.gm2.c-desk.port .baylist { display: none; }
+/* portrait: idle bid bay becomes one horizontal bar */
+.gm2.port .bid.idle { flex-direction: row; align-items: center; justify-content: space-between; height: auto; }
+.gm2.port .bid.idle .lim { flex-direction: row; gap: 14px; align-items: baseline; }
+.gm2.port .bid.idle .lim-bar, .gm2.port .bid.idle .lim-note, .gm2.port .bid.idle .lim-hint { display: none; }
+.gm2.port .bid.idle .lim-row { gap: 6px; }
+.gm2.c-desk.port .commit .sum .sum-x { max-width: 64px; }
+
+/* ===== opponent rail (desk): rival mats across the top ===== */
+.gm2.c-desk .s-rivals { left: 352px; right: 12px; max-width: none; top: calc(var(--safe-t) + 6px); }
+.gm2.c-desk.port .s-rivals { left: 12px; top: calc(var(--safe-t) + 56px); }
+.gm2 .rail-r { display: flex; gap: 6px; justify-content: flex-end; }
+.gm2 .rmat { flex: 0 1 270px; min-width: 0; display: grid; grid-template-rows: auto auto auto; gap: 3px; padding: 5px 8px 4px; text-align: left; position: relative; transition: box-shadow .2s, transform .2s; }
+.gm2 .rmat.acting { box-shadow: var(--sh-lift), 0 0 0 3px var(--act); transform: translateY(2px); }
+.gm2 .rmat.done { opacity: .92; }
+.gm2 .rm-h { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.gm2 .rm-h .emb { width: 22px; height: 22px; }
+.gm2 .rm-n { font-family: var(--f-disp); font-weight: 700; font-size: 14px; flex: 1 1 auto; min-width: 0; }
+.gm2 .rm-cash { font-size: 15px; }
+.gm2 .rm-ct { font-size: 12px; color: var(--ink-2); display: inline-flex; align-items: center; gap: 1px; } .gm2 .rm-ct svg { width: 11px; height: 11px; }
+.gm2 .rm-p { display: flex; gap: 4px; }
+.gm2 .rmp { flex: 1 1 0; min-width: 0; background: var(--card-2); border-top: 3px solid var(--band); border-radius: 0 0 4px 4px; padding: 2px 3px 3px; display: flex; flex-direction: column; gap: 2px; }
+.gm2 .rmp-h { display: flex; justify-content: space-between; align-items: center; font-size: 11px; } .gm2 .rmp-h b { font-size: 12px; }
+.gm2 .rmp-c { display: inline-flex; align-items: center; gap: 1px; color: var(--ink-2); } .gm2 .rmp-c svg { width: 9px; height: 9px; }
+.gm2 .rmp-s { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; }
+.gm2 .rmp-s.c2 { grid-template-columns: repeat(2, 1fr); } .gm2 .rmp-s.c4 { grid-template-columns: repeat(4, 1fr); }
+.gm2 .rs { aspect-ratio: 1; border-radius: 3px; border: 1px dashed var(--rule-2); display: grid; place-items: center; min-height: 0; max-height: 18px; }
+.gm2 .rs.f { border: 0; background: var(--card-3); }
+.gm2 .rs.need { border-color: var(--bad); }
+.gm2 .rs svg { width: 100%; height: 100%; }
+.gm2 .rs.eco { grid-column: 1 / -1; aspect-ratio: auto; border: 0; font-size: 10px; font-weight: 700; color: #3E8E5A; text-transform: uppercase; letter-spacing: .06em; font-style: normal; }
+.gm2 .rm-last { font-size: 11px; color: var(--ink-2); } .gm2 .rm-last b { color: var(--act); }
+.gm2 .rail-r.dense .rmat { flex-basis: 170px; } .gm2 .rail-r.dense .rm-n { display: none; }
+.gm2.c-desk .s-turn { top: calc(var(--safe-t) + 58px); }
+/* re-spacing after taller mats + opponent rail */
+.gm2.c-desk.land .s-spot { top: calc(var(--safe-t) + 128px); }
+.gm2.c-station.land .s-needs, .gm2.c-station.land[data-station='map'] .s-needs { bottom: calc(var(--safe-b) + 340px); }
+.gm2.c-station.port .s-decision { bottom: calc(var(--safe-b) + 300px); }
+.gm2.c-desk.port .s-spot { top: calc(var(--safe-t) + 178px); }
+.gm2.c-station.port .s-spot { bottom: calc(var(--safe-b) + 570px); }
+
+/* world-only view */
+.gm2.c-world .rg, .gm2.c-world .labels { display: none; }

@@ -1,0 +1,40 @@
+/* GM2 — playable game page */
+html, body { margin: 0; height: 100%; overflow: hidden; background: #E3D8C2; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
+#app, .play-host { position: fixed; inset: 0; }
+.play-host > .gm2.stage { width: 100% !important; height: 100% !important; }
+/* new game */
+.gm2.setup { position: fixed; inset: 0; display: grid; place-items: center; background: #E3D8C2; padding: 24px; }
+.gm2 .su-card { width: min(560px, 100%); padding: 22px 24px; display: flex; flex-direction: column; gap: 14px; }
+.gm2 .su-brand { display: flex; gap: 14px; align-items: center; }
+.gm2 .su-mark { width: 44px; height: 44px; border-radius: 10px; background: var(--ink); position: relative; flex: none; }
+.gm2 .su-mark::after { content: ''; position: absolute; left: 13px; top: 9px; width: 18px; height: 26px; background: var(--act); clip-path: polygon(55% 0, 0 58%, 42% 58%, 30% 100%, 100% 38%, 58% 38%); }
+.gm2 .su-t { font-family: var(--f-disp); font-weight: 700; font-size: 28px; letter-spacing: .08em; text-transform: uppercase; }
+.gm2 .su-s { font-size: 13px; color: var(--ink-2); }
+.gm2 .su-row { display: grid; grid-template-columns: 110px 1fr; align-items: center; gap: 10px; }
+.gm2 .seg { display: flex; gap: 4px; flex-wrap: wrap; }
+.gm2 .seg button { min-height: 44px; min-width: 44px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--rule-2); background: var(--card); font-family: var(--f-disp); font-weight: 700; letter-spacing: .05em; text-transform: uppercase; font-size: 14px; }
+.gm2 .seg button.on { background: var(--ink); color: var(--card); border-color: var(--ink); }
+.gm2 .seg button:disabled { opacity: .35; }
+.gm2 .su-co { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+.gm2 .su-p { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 8px; background: var(--card-2); font-size: 13px; font-weight: 600; min-width: 0; }
+.gm2 .su-p i { margin-left: auto; font-style: normal; font-size: 11px; color: var(--ink-2); text-transform: uppercase; letter-spacing: .06em; }
+.gm2 .su-act { display: flex; gap: 8px; justify-content: flex-end; }
+/* in game */
+.gm2.ai-turn .s-commit .btn.act { opacity: .5; }
+.gm2 .phase-banner { left: 50%; top: 42%; transform: translate(-50%, -50%); z-index: 9; opacity: 0; text-align: center; }
+.gm2 .phase-banner .t { font-size: 30px; }
+.gm2 .handover { position: absolute; inset: 0; z-index: 120; display: grid; place-items: center; background: color-mix(in srgb, var(--paper) 86%, transparent); }
+.gm2 .ho-card { padding: 26px 30px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.gm2 .ho-t { font-family: var(--f-disp); font-weight: 700; font-size: 26px; letter-spacing: .04em; } .gm2 .ho-s { color: var(--ink-2); }
+.gm2 .over-card { position: absolute; left: 50%; top: calc(var(--safe-t) + 120px); transform: translateX(-50%); z-index: 90; width: min(520px, calc(100% - 24px)); padding: 16px 18px; display: flex; flex-direction: column; gap: 6px; }
+.gm2 .ov-win { display: flex; gap: 12px; align-items: center; padding: 6px 0 8px; } .gm2 .ov-n { font-family: var(--f-disp); font-weight: 700; font-size: 24px; } .gm2 .ov-s { color: var(--ink-2); font-size: 14px; }
+.gm2 .ov-row, .gm2 .ov-k { display: grid; grid-template-columns: 24px 26px 1fr 64px 64px 54px; gap: 6px; align-items: center; font-size: 14px; padding: 4px 0; border-top: 1px solid var(--rule); }
+.gm2 .ov-row .emb { width: 22px; height: 22px; } .gm2 .ov-k { border: 0; font-size: 11px; color: var(--ink-2); text-transform: uppercase; letter-spacing: .06em; } .gm2 .ov-row b, .gm2 .ov-row span.num { text-align: right; } .gm2 .ov-k span { text-align: right; }
+.gm2 .play-menu { position: absolute; left: 12px; bottom: calc(var(--desk-h) + var(--safe-b) + 12px); z-index: 30; }
+.gm2 .pm-btn { width: 44px; height: 44px; display: grid; place-content: center; gap: 4px; border-radius: 10px; }
+.gm2 .pm-btn span { width: 18px; height: 2px; background: var(--ink); border-radius: 1px; display: block; }
+.gm2 .pm-pop { position: absolute; left: 0; bottom: 52px; padding: 12px; width: 260px; display: flex; flex-direction: column; gap: 8px; }
+.gm2.small-state { position: fixed; inset: 0; display: grid; place-items: center; background: #E3D8C2; z-index: 999; padding: 16px; }
+.gm2.small-state[hidden] { display: none; }
+.gm2 .ss-card { padding: 20px 22px; max-width: 420px; } .gm2 .ss-t { font-family: var(--f-disp); font-weight: 700; font-size: 22px; letter-spacing: .04em; } .gm2 .ss-s { color: var(--ink-2); margin-top: 6px; }
+.gm2 .pm-pop[hidden] { display: none; }
