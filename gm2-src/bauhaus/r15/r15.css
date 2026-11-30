@@ -1,0 +1,40 @@
+/* setup, map grid (review q07): the side column is gone, so five tiles take the full width and each map nearly fills its tile */
+.su13-grid { grid-template-columns: minmax(0, 1fr); }
+.su13-grid .su11-mt { display: none; }
+.su13-maps { gap: 8px; }
+.su13-maps button { padding: 6px 6px 10px; }
+.su13-maps button svg { aspect-ratio: auto; width: 100%; height: 112px; } /* the stage is a fixed 1180×820 frame, so a fixed height fits three rows */
+/* map panel (review q08): no white banner. The map fills the left half on a yellow disc; name, regions and rules stand to its right */
+.mp14-p { width: min(1100px, 96%); grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); grid-template-rows: auto 1fr auto; gap: 18px 28px; padding: 28px 30px 0 40px; }
+.mp14-map { grid-column: 1; grid-row: 1 / -1; position: sticky; top: 0; align-self: start; height: calc(100% - 0px); min-height: min(720px, 86vh); padding: 0; background: radial-gradient(circle at 54% 48%, var(--yellow) 0 38%, transparent 38.3%); }
+.mp14-map svg { max-height: 82vh; width: 100%; }
+.mp14-t { grid-column: 2; padding-top: 30px; }
+.mp14-t h2 { font-size: clamp(40px, 5vw, 72px); }
+.mp14-r { grid-column: 2; grid-template-columns: minmax(0, 1fr); }
+.mp14-f { grid-column: 2; }
+@media (max-width: 900px) { .mp14-p { grid-template-columns: minmax(0, 1fr); padding-left: 22px; } .mp14-map, .mp14-t, .mp14-r, .mp14-f { grid-column: 1; grid-row: auto; } .mp14-map { position: static; min-height: 0; } .mp14-map svg { max-height: 44vh; } }
+/* fuel phase (review q16): the desk has the whole screen. The stage (turn order and map) waits off the right edge and
+   slides in over the desk from "Show map"; the rivals' plants get the room the map had */
+.screen.ph-resources .stage { position: absolute; top: 0; right: 0; bottom: 0; width: 600px; z-index: 6; background: var(--st); box-shadow: -10px 0 0 var(--ink); transform: translateX(calc(100% + 12px)); transition: transform .5s cubic-bezier(.2, 0, 0, 1); }
+.screen.ph-resources.map15 .stage { transform: none; }
+.screen.ph-resources .stage .world { width: 600px; opacity: 1; }
+.screen.ph-resources .stage .order { flex-direction: row; padding: 10px; gap: 6px; }
+.screen.ph-resources .stage .order li { flex: 1 1 0; min-width: 0; }
+.screen.ph-resources .desk { padding-right: 64px; }
+.ph-resources .dec { grid-template-columns: minmax(0, 1fr) 380px; }
+.map15b { display: none; }
+.screen.ph-resources .map15b { display: grid; position: absolute; right: 0; top: 50%; z-index: 7; width: 48px; height: 168px; margin-top: -84px; padding: 0; border: 0; place-items: center; align-content: center; gap: 10px; background: var(--ink); color: var(--white); cursor: pointer; transition: right .5s cubic-bezier(.2, 0, 0, 1); }
+.screen.ph-resources .map15b span { writing-mode: vertical-rl; rotate: 180deg; font: 700 16px/1 var(--f-d); letter-spacing: .02em; }
+.screen.ph-resources .map15b i { width: 16px; height: 16px; border-radius: 50%; background: var(--yellow); }
+.screen.ph-resources.map15 .map15b { right: 600px; }
+.screen.ph-resources .map15b:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .screen.ph-resources .stage, .screen.ph-resources .map15b { transition: none; } }
+.screen.ph-resources .stage .order li.me { flex-grow: 1.8; }
+/* build (review q18): with cities chosen, the total stands as a red plate at the end of the budget bar */
+.budget { align-items: center; }
+.budget .tot15 { margin-left: auto; display: grid; justify-items: end; gap: 2px; margin-block: -8px; margin-right: -12px; padding: 6px 14px; background: var(--red); color: var(--white); }
+.budget .tot15 small { font: 600 12px/1 var(--f-t); opacity: .9; }
+.budget .tot15 b { font-size: 30px; line-height: 1; }
+
+/* round 15: all 19 boards are playable; a board's own rules are named but not yet enforced */
+.mp15-note { grid-column: 2; margin: 0; padding: 10px 14px; background: var(--yellow); color: var(--ink); font-size: 14px; line-height: 1.35; }

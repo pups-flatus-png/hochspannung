@@ -1,0 +1,48 @@
+/* GM2 Bauhaus round 7 — concept page: a whole playable game, the big moments on their own, plant cards and marks. */
+import './geo11.js';
+import { poster } from './screen.js';
+import { mountGame } from './game.js';
+import { mountMoment } from './moments.js';
+import { ENGINE } from '../../studio/play.js';
+import { createAI } from './ai14.js';
+import { D } from '../../studio/director.js';
+import { RES, RES_BH, CO_BH, fuel, coMark, MAP } from './tokens.js';
+if (['cream', 'tone', 'color'].includes(new URLSearchParams(location.search).get('map'))) MAP.style = new URLSearchParams(location.search).get('map');
+
+const Q = new URLSearchParams(location.search); const $ = (s) => document.querySelector(s);
+if (Q.get('reduced') === '1') D.reduced = true;
+const frame = $('#frame'); let pst = null;
+const scaleTo = (el, wrap, W, H) => { const s = Math.min(1, wrap.parentElement.clientWidth / W); el.style.transform = `scale(${s})`; el.style.transformOrigin = '0 0'; wrap.style.height = H * s + 'px'; wrap.style.width = W * s + 'px'; };
+function fit() { const g = window.game; if (g?.root) { scaleTo(g.root, frame, 1180, 820); g.R.resize?.(); } if (pst) scaleTo(pst.root, $('#poster'), 1180, 820); }
+const auto = Q.get('auto') ? { players: 4, me: 'kohle', rivals: ['eco', 'atom', 'petro'], level: 'normal', mode: Q.get('auto'), seed: +(Q.get('seed') || 4242) } : null;
+const game = mountGame(frame, { autostart: auto, gate: Q.has('nogate') ? false : undefined, preserve: Q.has('shot'), seed: Q.get('seed') ? +Q.get('seed') : undefined, rivals: Q.get('rivals') || undefined, opening: Q.get('opening') ? +Q.get('opening') : undefined, onMount: () => requestAnimationFrame(fit) });
+window.game = game; fit();
+document.querySelectorAll('#rvseg button').forEach(b => b.onclick = () => { game.prefs.rivals = b.dataset.v; document.querySelectorAll('#rvseg button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); });
+$('#restart').onclick = () => game.start();
+$('#opening').onclick = () => game.replay();
+document.querySelectorAll('#opseg button').forEach(b => { b.classList.toggle('on', +b.dataset.v === (game.prefs.opening || 0)); b.onclick = () => { game.prefs.opening = +b.dataset.v; document.querySelectorAll('#opseg button').forEach(x => x.classList.toggle('on', x === b)); game.replay(); }; });
+document.querySelectorAll('#auseg button').forEach(b => b.onclick = () => { game.prefs.auto = !!b.dataset.v; document.querySelectorAll('#auseg button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); });
+addEventListener('resize', fit);
+/* round 12: the three paper maps side by side — switching re-mounts what is on screen with the other map */
+document.querySelectorAll('#mapseg button').forEach(b => { b.classList.toggle('on', b.dataset.v === MAP.style); b.onclick = () => { MAP.style = b.dataset.v; document.querySelectorAll('#mapseg button').forEach(x => x.classList.toggle('on', x === b));
+  const k = game.kind; if (['auction', 'resources', 'build', 'power'].includes(k)) game.phase(); else if (k === 'win') game.win(); else if (k === 'round') game.round(); else game.start(); showMoment(document.querySelector('#mseg button.on')?.dataset.v || 'round'); }; });
+
+function showMoment(k) { pst?.destroy(); $('#poster').replaceChildren(); pst = mountMoment($('#poster'), k); fit(); window.pst = pst;
+  document.querySelectorAll('#mseg button').forEach(b => { b.classList.toggle('on', b.dataset.v === k); b.setAttribute('aria-pressed', b.dataset.v === k); }); }
+document.querySelectorAll('#mseg button').forEach(b => b.onclick = () => showMoment(b.dataset.v));
+showMoment('round'); window.showMoment = showMoment;
+$('#pos').innerHTML = [4, 5, 6, 10, 11, 13, 22, 29].map(n => poster(ENGINE, n, { store: n === 10 ? { coal: 2 } : n === 11 ? { uranium: 1 } : {} })).join('');
+$('#res').innerHTML = RES.map(r => `<div class="tk-i">${fuel(r, 48)}<b>${RES_BH[r].name}</b><small>one ${RES_BH[r].obj.replace(/s$/, '')} = one unit</small></div>`).join('');
+$('#cos').innerHTML = Object.entries(CO_BH).map(([k, c]) => `<div class="tk-i">${coMark(k, 52)}<b>${c.name}</b><small>${c.ability}</small></div>`).join('');
+/* review helper: play the engine forward (AI for everyone) until cond, then mount that phase */
+window.jump = (cond) => { const C = game.C, AI = createAI(C.E); let g = 0; while (!cond(C.ES) && C.ES.fsm !== 'GAME_OVER' && g++ < 9000) C.ES = C.E.apply(C.ES, AI.decide(C.ES, C.E.actor(C.ES))).state; game.next ? game.next() : game.phase(); };
+window.bh = { game, ready: true };
+/* round 11: on iPad a double tap must never zoom the page (it used to zoom instead of adding fuel) */
+document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
+['gesturestart', 'gesturechange'].forEach(k => document.addEventListener(k, (e) => e.preventDefault(), { passive: false }));
+/* blocking the zoom also cancels the browser's click for the second tap, so send that click ourselves: two quick taps on + add two */
+let lastTouch = 0; document.addEventListener('touchend', (e) => { const t = Date.now(); if (t - lastTouch < 350 && e.target.closest('#frame') && e.changedTouches.length === 1) { e.preventDefault(); const p = e.changedTouches[0]; const el = document.elementFromPoint(p.clientX, p.clientY) || e.target; if (!el.closest('textarea, input, select')) el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, clientX: p.clientX, clientY: p.clientY })); } lastTouch = t; }, { passive: false });
+/* round 14: tap feedback in the Bauhaus manner: a small square leaves the finger, turns a quarter and opens out (red on a main action) */
+document.addEventListener('pointerdown', (e) => { const b = e.target.closest?.('#frame button:not(:disabled)'); if (!b || D.reduced) return;
+  const t = document.createElement('i'); t.className = 'tap14'; t.style.left = e.clientX + 'px'; t.style.top = e.clientY + 'px'; if (b.matches('.go, .btn.go')) t.style.borderColor = 'var(--red)'; document.body.appendChild(t);
+  t.animate([{ transform: 'scale(.6) rotate(0deg)', opacity: 1 }, { transform: 'scale(3.4) rotate(90deg)', opacity: 0 }], { duration: 420, easing: 'cubic-bezier(.2,0,0,1)' }).finished.then(() => t.remove()); });

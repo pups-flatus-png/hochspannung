@@ -1,0 +1,200 @@
+/* Round 14, part two: the original night-mode game's AI is ported for Hard and Expert (level.smart): bid premiums from
+   capacity gain, need, end-game nearness and rivals; opening above the minimum and jump bids; contesting the human;
+   passing with spare capacity; a start city chosen by all-pairs shortest paths over the next seven cities; city picks
+   that look three cities ahead and cut into rivals. Its random draws are hashed here, so a game replays identically.
+   Round 14 copy (r14 only): every rival gets a play style from the original game: Baulöwe, Sparfuchs, Ökostromer, Blockierer.
+   Grid Master 2 — computer opponents, round 11 ("AI opponents need to be better"): adds Expert and makes Hard sharper.
+   Changes from ai.js: tighter bidding for Hard and Expert, and building toward cheap clusters instead of only the cheapest
+   next city. (Fuel hoarding and fuel denial were tried and lost games in simulation, so they stay off.)
+   Grid Master 2 — computer opponents. Weighted-score AI on the public engine API only
+   (validate/apply/queries), three levels. Deterministic: its "noise" is hashed from the game seed,
+   round and player, never Math.random. Ideas carried over from v293's AI: plant value from capacity
+   gain and fuel economy, a cash reserve for building, stock-up on cheap fuel, end-game timing. */
+import { RES, PAY, ST } from '../../engine/engine.js';
+/* round 14: personalities on top of the level. Each changes a few weights; the level still sets how disciplined a rival is. */
+export const PERSONAS = {
+  builder: { name: 'Baulöwe', en: 'Builder', note: 'Builds early and wide', mod: { buildGreed: .1, reserve: -2, builder: true } },
+  hoarder: { name: 'Sparfuchs', en: 'Hoarder', note: 'Saves cash, strikes late', mod: { reserve: 8, buildGreed: -.1, late: true } },
+  eco:     { name: 'Ökostromer', en: 'Eco fan', note: 'Wants green plants', mod: { eco: 12, buildGreed: .05 } },
+  blocker: { name: 'Blockierer', en: 'Blocker', note: 'Takes the cities and plants you want', mod: { block: 3, outbid: 4 } },
+};
+const PKEYS = Object.keys(PERSONAS);
+/* distinct styles per table, shuffled by seed; the human (or anyone with p.persona === null) has none */
+export function personaOf(S, pid) { const ids = S.players.filter(x => x.ai).map(x => x.id); const k = ids.indexOf(pid); if (k < 0) return null;
+  const order = PKEYS.slice().sort((a, b) => hash(S.seed, 'pa', a) - hash(S.seed, 'pa', b)); return order[k % order.length]; }
+
+/* tuned by head-to-head simulation (see GATE-3.md): disciplined bidding is the strongest single trait */
+export const LEVELS = {
+  easy:   { valMul: 1.1,  reserve: 22, noise: .35, stock: false, buildGreed: .55, endAware: false, passChance: .15 },
+  /* round 11, tuned by head-to-head simulation: Normal is the old Hard; Hard and Expert bid with more discipline and look ahead when building */
+  normal: { valMul: .78,  reserve: 10, noise: .05, stock: false, buildGreed: .7,  endAware: true,  passChance: 0 },
+  hard:   { valMul: .74,  reserve: 10, noise: .03, stock: false, buildGreed: .7,  endAware: true,  passChance: 0, look: .5, premMul: .6, contW: .6, lookW: 0,
+            smart: { g: .4, b: .8, e: 1.2, f: .8, d: .4, lo: .3, hi: 1.7, jump: .25, open: .2 } },
+  expert: { valMul: .70,  reserve: 6,  noise: 0,   stock: false, buildGreed: .8,  endAware: true,  passChance: 0, look: .5, premMul: .3, contW: .8, lookW: .25,
+            smart: { g: .2, b: .5, e: 1, f: .5, d: .3, lo: .3, hi: 1.4, jump: .15, open: .12 } },
+};
+function hash(...xs) { let h = 2166136261; for (const x of xs) { for (const ch of String(x)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } } return ((h >>> 0) % 10000) / 10000; }
+
+export function createAI(E) {
+  const Q = E.queries;
+  const cache = new Map();
+  const L = (p, S) => { const base = LEVELS[p.ai] || LEVELS.normal; const key = S ? personaOf(S, p.id) : null; if (!key) return base; const ck = p.ai + key; if (cache.has(ck)) return cache.get(ck);
+    const m = PERSONAS[key].mod, o = { ...base }; for (const [k, v] of Object.entries(m)) o[k] = typeof v === 'number' && typeof base[k] === 'number' ? base[k] + v : v; cache.set(ck, o); return o; };
+  const noise = (S, p, key) => 1 + (hash(S.seed, S.round, p.id, key) - .5) * 2 * L(p, S).noise;
+  const fuelOf = (q) => q.type === 'hybrid' ? ['coal', 'oil'] : RES.includes(q.type) ? [q.type] : [];
+  function fuelPrice(S, q) { if (!q.need) return 0; const fs = fuelOf(q); return Math.min(...fs.map(r => { const c = Q.buyCost(S, r, q.need); return Number.isFinite(c) ? c : 40; })); }
+  /* value of owning plant n for player p, in euros */
+  function plantValue(S, p, n) {
+    const q = E.PLANTS[n]; const mine = p.plants.map(x => E.PLANTS[x]); const capNow = mine.reduce((a, x) => a + x.cities, 0);
+    const replace = mine.length >= (S.n === 2 ? 4 : 3) ? mine.reduce((a, x) => x.cities < a.cities ? x : a) : null;
+    const gain = q.cities - (replace ? replace.cities : 0); if (gain <= 0) return 0;
+    const target = Math.max(p.cities.length + 3, Q.maxCities(S) + 2); const useful = Math.min(gain, Math.max(1, target - capNow));
+    const runCost = fuelPrice(S, q); const roundsLeft = Math.max(2, 12 - S.round);
+    const incomeGain = (PAY[Math.min(20, capNow + useful)] - PAY[Math.min(20, capNow)]);
+    let v = n * .55 + useful * 6 + Math.min(roundsLeft, 6) * (incomeGain * .18) - runCost * .9 + (q.need === 0 ? 8 : 0) + (S.step === 3 ? 4 : 0);
+    if (!p.plants.length) v += 10;
+    const lv = L(p, S); if (lv.eco && q.need === 0) v += lv.eco; if (lv.late && S.step >= 2) v *= 1.05;
+    return Math.max(0, Math.round(v * L(p, S).valMul * noise(S, p, 'v' + n)));
+  }
+  const reserve = (S, p) => { const lv = L(p, S); const fuel = p.plants.reduce((a, n) => a + fuelPrice(S, E.PLANTS[n]), 0); return Math.round(lv.reserve + fuel * .6 + (S.step >= 2 ? 6 : 0)); };
+
+  /* ---- ported from the original game ---- */
+  const rnd = (S, p, key) => hash(S.seed, S.round, p.id, key); // stands in for Math.random, deterministic
+  const human = (S, pid) => pid != null && !S.players[pid]?.ai;
+  function capGain(p, n) { const c = E.PLANTS[n].cities; if (p.plants.length < 3) return c; return Math.max(0, c - Math.min(...p.plants.map(x => E.PLANTS[x].cities))); }
+  /* the most a smart rival pays: face value plus a premium for capacity, need, the end coming, free fuel and contest */
+  function smartCeiling(S, p, n) { const lv = L(p, S), sm = lv.smart, q = E.PLANTS[n]; const gain = capGain(p, n); if (gain <= 0) return -1;
+    const R = Q.rules(S); const cnt = p.cities.length, cur = Q.capacity(p), mx = Math.max(...S.players.map(x => x.cities.length));
+    const block = Math.max(0, Math.min(3, cnt + 2 - cur)); const endNear = Math.max(0, Math.min(1, (mx - (R.end - 7)) / 7));
+    let prem = Math.min(gain, 3) * sm.g + block * sm.b + endNear * Math.min(gain, 4) * sm.e; if (q.need === 0) prem += sm.f;
+    if (lv.eco) prem += q.need === 0 ? 2.5 : (q.type === 'coal' || q.type === 'uranium') ? -1.5 : 0;
+    if (lv.builder) prem += q.cities >= 5 ? 1.5 : q.cities <= 2 ? -1 : 0;
+    else if (q.need) { const stock = Math.max(...fuelOf(q).map(r => S.resMarket[r])); if (stock < 2 * q.need) prem -= 2; else if (stock >= 12) prem += .5; }
+    if (q.cities >= 6) prem += 1;
+    const rivals = S.players.filter(x => x.id !== p.id && x.money >= Q.minBid(S, n) + 2 && capGain(x, n) >= 2 && (x.cities.length >= cnt || human(S, x.id)));
+    prem += Math.min(2, rivals.length) * sm.d;
+    const after = p.money - n - prem - reserve(S, p); if (after < 0) prem += after * .5;
+    const nz = (k) => sm.lo + rnd(S, p, k + n) * (sm.hi - sm.lo);
+    prem *= nz('a') * (lv.premMul || 1); prem += (nz('j') - 1) * 2;
+    return Math.max(Q.minBid(S, n), Math.round(n + prem)); }
+  /* all-pairs shortest paths over the active cities, cached per map and region choice */
+  let _ap = null;
+  function apsp(S) { const act = Q.activeIds(S), key = act.join(','); if (_ap && _ap.key === key) return _ap;
+    const n = act.length, ix = {}; act.forEach((c, i) => ix[c] = i); const Dm = Array.from({ length: n }, () => new Float64Array(n).fill(Infinity));
+    for (let i = 0; i < n; i++) { Dm[i][i] = 0; for (const [to, c] of E.ADJ[act[i]] || []) { const j = ix[to]; if (j != null && c < Dm[i][j]) Dm[i][j] = c; } }
+    for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) { const a = Dm[i][k]; if (a === Infinity) continue; for (let j = 0; j < n; j++) if (a + Dm[k][j] < Dm[i][j]) Dm[i][j] = a + Dm[k][j]; }
+    return _ap = { key, act, ix, D: Dm }; }
+  const freeIds = (T, A, pid) => A.act.filter(c => { const o = T.owners[c] || []; return o.length < T.step && !o.includes(pid); });
+  /* greedy: the cost of the next k cities from a set, each joined by its cheapest path */
+  function growCost(A, from, free, used, k, miss) { const dmin = new Float64Array(A.act.length).fill(Infinity);
+    from.forEach(i => { for (let j = 0; j < dmin.length; j++) if (A.D[i][j] < dmin[j]) dmin[j] = A.D[i][j]; }); let tot = 0;
+    for (let t = 0; t < k; t++) { let bj = -1, bv = Infinity; for (const c of free) { if (used.has(c)) continue; const j = A.ix[c]; if (dmin[j] < bv) { bv = dmin[j]; bj = j; } }
+      if (bj < 0) { tot += miss; continue; } tot += bv; used.add(A.act[bj]); for (let j = 0; j < dmin.length; j++) if (A.D[bj][j] < dmin[j]) dmin[j] = A.D[bj][j]; }
+    return tot; }
+  function startCity(T, q, opts, lv) { const A = apsp(T), free = freeIds(T, A, q.id); const opp = new Set(); T.players.forEach(x => { if (x.id !== q.id) x.cities.forEach(c => opp.add(c)); });
+    const K = Math.min(7, Q.rules(T).end - 1); let best = null, bs = Infinity;
+    for (const o of opts.slice(0, 40)) { if (o.cost > q.money) continue; const i0 = A.ix[o.city]; if (i0 == null) continue;
+      const tot = growCost(A, [i0], free, new Set([o.city]), K, 60); let crowd = 0; opp.forEach(c => { const j = A.ix[c]; if (j != null && A.D[i0][j] <= 12) crowd += 12 - A.D[i0][j]; });
+      const sc = o.cost + tot + crowd * (lv.block ? 0 : .8); if (sc < bs) { bs = sc; best = o; } }
+    return best; }
+  function smartPick(T, q, opts, lv) { const A = apsp(T); const cand = opts.filter(x => x.cost <= opts[0].cost + 6).slice(0, 8); if (cand.length < 2) return opts[0];
+    const free = freeIds(T, A, q.id); const od = T.players.filter(x => x.id !== q.id && x.cities.length).map(x => ({ h: human(T, x.id), js: x.cities.map(c => A.ix[c]).filter(j => j != null) }));
+    let best = null, bs = Infinity;
+    for (const o of cand) { let sc = o.cost;
+      if (lv.lookW) { const set = [...q.cities, o.city].map(c => A.ix[c]).filter(j => j != null); sc += lv.lookW * growCost(A, set, free, new Set([...q.cities, o.city]), 3, 40); }
+      if ((T.owners[o.city] || []).length + 1 >= T.step) { const j = A.ix[o.city]; let c = 0; od.forEach(({ h, js }) => { const d = Math.min(...js.map(i => A.D[i][j])); if (d <= 12) c += (1 - d / 14) * (h && lv.block ? 2 : 1); }); sc -= (lv.contW || 0) * c; }
+      if (sc < bs) { bs = sc; best = o; } }
+    return best; }
+
+  function auctionChoose(S, p) {
+    const lv = L(p, S); const opts = Q.buyable(S).map(n => ({ n, min: Q.minBid(S, n), v: plantValue(S, p, n) })).filter(o => o.min <= p.money);
+    const must = Q.mustBuyR1(S, p.id);
+    if (!must && hash(S.seed, S.round, p.id, 'pass') < lv.passChance) return { type: 'PASS', pid: p.id };
+    const ok = opts.filter(o => o.v >= o.min && (must || p.money - o.min >= reserve(S, p) * .5)).sort((a, b) => (b.v - b.min) - (a.v - a.min));
+    if (!ok.length) { if (must && opts.length) { const c = opts.sort((a, b) => a.min - b.min)[0]; return { type: 'OPEN', pid: p.id, plant: c.n, bid: c.min }; } return { type: 'PASS', pid: p.id }; }
+    const sm = lv.smart, best = ok[0], sc = best.v - best.min + E.PLANTS[best.n].cities * 3;
+    if (sm && S.round > 1) { const spare = Q.capacity(p) - p.cities.length; // the original: no plant while the old ones still cover the network
+      if ((spare >= 3 && p.plants.length >= 2 && sc < 22) || (p.plants.length >= 3 && sc < 12)) return { type: 'PASS', pid: p.id }; }
+    let bid = best.min; if (sm && S.round > 1) { const room = Math.min(best.v, p.money - Math.round(reserve(S, p) * .5)) - bid; if (room >= 3 && rnd(S, p, 'open' + best.n) < sm.open) bid += 1 + Math.floor(rnd(S, p, 'ob' + best.n) * Math.min(room - 1, 4)); }
+    return { type: 'OPEN', pid: p.id, plant: best.n, bid };
+  }
+  function auctionBid(S, p) {
+    const au = S.auc; const v = plantValue(S, p, au.plant); const must = S.round === 1 && !p.plants.length;
+    const lvB = L(p, S); const lead = Math.max(...S.players.filter(x => x.id !== p.id).map(x => x.cities.length)); const rivalHigh = au.high != null && au.high !== p.id && S.players[au.high]?.cities.length >= lead;
+    let cap = Math.min(v + (must ? 6 : 0) + (lvB.outbid && rivalHigh ? lvB.outbid : 0), p.money - (must ? 0 : Math.round(reserve(S, p) * .5)));
+    // round 1: a plant is worth little without a city to power — keep ~22 € for the first city and fuel
+    if (S.round === 1) cap = Math.min(cap, au.plant + 4 + Math.round(4 * (L(p, S).valMul - .78) / .32), p.money - 22);
+    /* the premium is for keeping a plant from the human: against other rivals it lost games in simulation (54% vs 48% wins without it) */
+    const sm = lvB.smart; if (sm && S.round > 1 && human(S, au.high)) { const lim = p.money - Math.round(reserve(S, p) * .5); cap = Math.min(Math.max(cap, smartCeiling(S, p, au.plant)), lim);
+      { const hg = capGain(S.players[au.high], au.plant), og = capGain(p, au.plant); const nz = sm.lo + rnd(S, p, 'h' + au.plant) * (sm.hi - sm.lo);
+        if (og > 0 && nz > .45) cap = Math.max(cap, Math.min(au.plant + Math.round((1.5 + Math.min(hg, 4) * 1.1 + Math.min(og, 4) * .8 + (E.PLANTS[au.plant].need === 0 ? 1.5 : 0)) * nz), lim)); } }
+    let next = au.bid + 1; if (sm && cap - au.bid >= 4 && rnd(S, p, 'jump' + au.bid) < sm.jump) next = Math.min(cap, au.bid + 2 + Math.floor(rnd(S, p, 'ji' + au.bid) * 3));
+    return next <= cap ? { type: 'RAISE', pid: p.id, bid: next } : { type: 'DROP', pid: p.id };
+  }
+  function discard(S, p) { const keep = p.plants.map(n => E.PLANTS[n]).sort((a, b) => a.cities - b.cities || a.n - b.n); return { type: 'DISCARD', pid: p.id, plant: keep[0].n }; }
+  /* buy enough fuel to fire everything once (cheapest mix for hybrids); hard AI stocks up when cheap */
+  function buy(S, p) {
+    const lv = L(p, S); const cart = { coal: 0, oil: 0, garbage: 0, uranium: 0 }; const pool = { ...p.pool };
+    const want = []; p.plants.map(n => E.PLANTS[n]).sort((a, b) => b.cities - a.cities).forEach(q => { if (q.need) want.push(q); });
+    const room = Math.max(1, Math.min(p.cities.length || 1, 99));
+    let poweredPlan = 0;
+    const tryAdd = (r, k) => { for (let i = 0; i < k; i++) { const c2 = { ...cart, [r]: cart[r] + 1 }; if (!E.validate(S, { type: 'BUY', pid: p.id, cart: c2 }).ok) return false; cart[r]++; pool[r]++; } return true; };
+    for (const q of want) { if (poweredPlan >= Math.max(room, 1) + 1 && S.round > 2) break;
+      const fs = fuelOf(q); let have = q.type === 'hybrid' ? 0 : pool[q.type]; let missing = q.need - Math.min(have, q.need);
+      if (q.type === 'hybrid') { const free = pool.coal + pool.oil; missing = Math.max(0, q.need - free); }
+      for (let i = 0; i < missing; i++) { const r = fs.slice().sort((a, b) => (Q.buyCost(S, a, cart[a] + 1) - Q.buyCost(S, a, cart[a])) - (Q.buyCost(S, b, cart[b] + 1) - Q.buyCost(S, b, cart[b])))[0]; if (!tryAdd(r, 1)) break; }
+      if (q.type !== 'hybrid') pool[q.type] -= Math.min(pool[q.type], q.need); else { const t = Math.min(pool.coal, q.need); pool.coal -= t; pool.oil -= Math.min(pool.oil, q.need - t); }
+      poweredPlan += q.cities; }
+    if (lv.stock) for (const r of RES) { const pr = Q.nextPrice({ ...S, resMarket: { ...S.resMarket, [r]: S.resMarket[r] - cart[r] } }, r); if (pr != null && pr <= 3) tryAdd(r, 2); }
+    if (lv.deny) for (const r of RES) { const left = S.resMarket[r] - cart[r]; if (left <= 0) continue;
+      const rivalNeed = S.players.filter(x => x.id !== p.id).reduce((a, x) => a + x.plants.map(n => E.PLANTS[n]).filter(q => q.type === r).reduce((s, q) => s + q.need, 0) - x.pool[r], 0);
+      if (rivalNeed > 0 && left <= rivalNeed + 1) { const pr = Q.nextPrice({ ...S, resMarket: { ...S.resMarket, [r]: left } }, r); const spend = Q.buyCost(S, r, cart[r] + 1) - Q.buyCost(S, r, cart[r]);
+        if (pr != null && pr <= 6 && p.money - spend > reserve(S, p)) tryAdd(r, Math.min(2, left)); } }
+    const v = E.validate(S, { type: 'BUY', pid: p.id, cart }); return v.ok ? { type: 'BUY', pid: p.id, cart } : { type: 'BUY', pid: p.id, cart: {} };
+  }
+  /* round 11: look one step ahead. A city is worth more when cheap, still-free cities lie next to it (room to grow);
+     in step 1 a city that cuts into a rival's way out is worth a little more as well. */
+  function pickCity(T, q, opts, lv) { const act = new Set(Q.activeIds(T)); const R = Q.rules(T);
+    const room = (id) => (E.ADJ[id] || []).filter(([to, c]) => act.has(to) && !q.cities.includes(to) && (T.owners[to] || []).length < T.step && c <= 14).reduce((a, [, c]) => a + (16 - c), 0);
+    const rivalNear = (id) => (E.ADJ[id] || []).some(([to]) => (T.owners[to] || []).some(o => o !== q.id)) ? 1 : 0;
+    const top = opts.slice(0, 8); const sc = (o) => o.cost - lv.look * (room(o.city) * .35 + (T.step === 1 ? rivalNear(o.city) * (3 + (lv.block || 0) * 2) : rivalNear(o.city) * (lv.block || 0))) + (q.cities.length + 1 >= R.end ? 0 : 0);
+    return top.slice().sort((a, b) => sc(a) - sc(b) || a.cost - b.cost)[0]; }
+  /* build: cheapest cities while it pays (up to capacity, more near the end), keeping a reserve */
+  function build(S, p) {
+    const lv = L(p, S); const R = Q.rules(S); const cap = Q.capacity(p); const list = []; let money = p.money; const T = JSON.parse(JSON.stringify(S)); const q = T.players[p.id];
+    const leader = Math.max(...S.players.filter(x => x.id !== p.id).map(x => x.cities.length));
+    for (let g = 0; g < 20; g++) {
+      const opts = Q.buildOptions(T, q); if (!opts.length) break; const o = lv.smart ? (q.cities.length ? smartPick(T, q, opts, lv) : startCity(T, { ...q, money }, opts, lv) || opts[0]) : lv.look || lv.block ? pickCity(T, q, opts, { look: .5, ...lv }) : opts[0]; const n = q.cities.length;
+      const endgame = n + 1 >= R.end; const triggers = endgame && lv.endAware;
+      const myPow = Math.min(cap, n + 1); const rivalPow = Math.max(...S.players.filter(x => x.id !== p.id).map(x => Math.min(Q.capacity(x), x.cities.length)));
+      if (triggers && myPow < rivalPow) break; // only end the game if we would win
+      const race = S.step === 3 && lv.endAware && myPow >= rivalPow && n + 1 <= R.end; // leading late: race to the end threshold
+      // territory: early cheap connections are worth taking even beyond capacity; later, build to capacity and keep up
+      const pays = n < cap + (S.step === 1 ? 2 : 1);
+      const grab = S.step === 1 && o.cost <= 10 + 8 * lv.buildGreed;
+      const keepUp = n < leader;
+      const fuelNext = p.plants.reduce((a, x) => a + fuelPrice(S, E.PLANTS[x]), 0);
+      const keep = Math.round(fuelNext * .6 + lv.reserve * (1 - lv.buildGreed * .7));
+      const wantMore = (pays || grab || keepUp || race) && (n < 1 || money - o.cost >= (race ? 0 : keep));
+      if (!wantMore || o.cost > money) break; if (S.round === 1 && n >= 2) break;
+      if (lv.order && S.step === 1 && S.round > 1 && n >= leader + 1 && !grab && n >= cap) break;
+      list.push(o.city); money -= o.cost; q.cities.push(o.city); (T.owners[o.city] ??= []).push(p.id);
+    }
+    return { type: 'BUILD', pid: p.id, cities: list };
+  }
+  function power(S, p) { return { type: 'POWER', pid: p.id, plants: Q.bestPower(S, p) }; }
+
+  function decide(S, pid) {
+    const p = S.players[pid];
+    switch (S.fsm) {
+      case ST.SELECT: return auctionChoose(S, p);
+      case ST.BID: return auctionBid(S, p);
+      case ST.DISCARD: return discard(S, p);
+      case ST.BUY: return buy(S, p);
+      case ST.BUILD: return build(S, p);
+      case ST.BUREAU: return power(S, p);
+    }
+    return null;
+  }
+  return { decide, plantValue };
+}

@@ -267,10 +267,12 @@ export function attachCamera(R, el, o = {}) {
       if (last) { tgt.dist = soft(tgt.dist * last.d / d, lim.dist); let da = ang - last.ang; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI; tgt.yaw -= da; tgt.pitch = soft(tgt.pitch + (my - last.my) * .003, lim.pitch); panBy(dx / 2, dy / 2); }
       last = { d, ang, my }; }
     kick(); });
-  const up = e => { ptrs.delete(e.pointerId); last = null; if (!ptrs.size) C.settle(); };
+  /* round 14: with o.home, the camera flies back to a straight, centred view a few seconds after the player lets go */
+  let idleT = 0; const idle = () => { if (!o.home) return; clearTimeout(idleT); idleT = setTimeout(() => { if (ptrs.size) return; touched = false; C.fly(o.home(), 1100); }, o.idleMs || 5000); };
+  const up = e => { ptrs.delete(e.pointerId); last = null; if (!ptrs.size) { C.settle(); idle(); } };
   el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
   el.addEventListener('contextmenu', e => e.preventDefault());
-  el.addEventListener('wheel', e => { e.preventDefault(); touched = true; if (e.ctrlKey) tgt.dist = clamp(tgt.dist * Math.exp(e.deltaY * .01), lim.dist); else if (e.altKey) tgt.yaw -= e.deltaX * .004; else if (Math.abs(e.deltaX) > Math.abs(e.deltaY) * .5 && !e.shiftKey) panBy(-e.deltaX, -e.deltaY); else tgt.dist = clamp(tgt.dist * Math.exp(e.deltaY * .0016), lim.dist); kick(); }, { passive: false });
+  el.addEventListener('wheel', e => { e.preventDefault(); touched = true; idle(); if (e.ctrlKey) tgt.dist = clamp(tgt.dist * Math.exp(e.deltaY * .01), lim.dist); else if (e.altKey) tgt.yaw -= e.deltaX * .004; else if (Math.abs(e.deltaX) > Math.abs(e.deltaY) * .5 && !e.shiftKey) panBy(-e.deltaX, -e.deltaY); else tgt.dist = clamp(tgt.dist * Math.exp(e.deltaY * .0016), lim.dist); kick(); }, { passive: false });
   return C;
 }
 export { cue };

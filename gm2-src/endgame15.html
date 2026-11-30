@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GM2 Endgame Design Studio · Round 15</title>
+<style>
+@font-face { font-family: 'Barlow'; src: url('fonts/barlow-latin-500-normal.woff2') format('woff2'); font-weight: 500; font-display: swap; }
+@font-face { font-family: 'Barlow'; src: url('fonts/barlow-latin-600-normal.woff2') format('woff2'); font-weight: 600; font-display: swap; }
+@font-face { font-family: 'Barlow'; src: url('fonts/barlow-latin-700-normal.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+@font-face { font-family: 'IBM Plex Mono'; src: url('fonts/ibm-plex-mono-latin-600-normal.woff2') format('woff2'); font-weight: 600 700; font-display: swap; }
+:root { --paper: #F2EFE7; --paper2: #E7E2D6; --paper3: #D9D3C5; --ink: #161616; --ink2: #3A3936; --grey: #6A665F; --red: #D7301F; --yellow: #F1BE00; --blue: #1E4D9F;
+  --f-d: Futura, 'Futura PT', 'Century Gothic', sans-serif; --f-t: 'Barlow', 'Avenir Next', sans-serif; --f-n: 'IBM Plex Mono', 'SF Mono', monospace; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 500 16px/1.45 var(--f-t); -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.top { display: grid; grid-template-columns: auto 1fr; gap: 20px; align-items: end; padding: 28px clamp(16px, 4vw, 48px) 18px; }
+.top h1 { margin: 0; font: 800 clamp(30px, 4vw, 52px)/.95 var(--f-d); letter-spacing: -.02em; }
+.top p { margin: 0; max-width: 70ch; color: var(--ink2); }
+.logo { display: flex; gap: 6px; } .logo i { width: 26px; height: 26px; display: block; } .logo i:nth-child(1) { background: var(--red); border-radius: 50%; } .logo i:nth-child(2) { background: var(--yellow); } .logo i:nth-child(3) { background: var(--blue); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; padding: 0 clamp(16px, 4vw, 48px); }
+.tabs button { display: grid; gap: 2px; text-align: left; padding: 12px 14px 14px; border: 0; background: #fff; box-shadow: inset 0 -4px 0 var(--paper3); transition: transform .15s, box-shadow .15s; }
+.tabs button:hover { transform: translateY(-2px); }
+.tabs button b { font: 800 19px/1.1 var(--f-d); } .tabs button small { font-size: 13px; color: var(--grey); line-height: 1.3; }
+.tabs .n { font: 600 13px var(--f-n); color: var(--red); }
+.tabs button[aria-pressed="true"] { background: var(--ink); color: var(--paper); box-shadow: inset 0 -6px 0 var(--red); } .tabs button[aria-pressed="true"] small { color: #bdb8ad; }
+.bar { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; padding: 16px clamp(16px, 4vw, 48px); }
+.seg { display: inline-flex; align-items: center; gap: 0; } .seg .l { font: 600 12px var(--f-t); letter-spacing: .08em; text-transform: uppercase; color: var(--grey); margin-right: 8px; }
+.seg button { border: 0; background: var(--paper2); padding: 8px 12px; font-weight: 600; font-size: 14px; } .seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.stagewrap { padding: 0 clamp(16px, 4vw, 48px); display: grid; justify-items: center; }
+.dev { position: relative; width: 100%; max-width: 1180px; aspect-ratio: 1180 / 820; background: #000; box-shadow: 0 0 0 10px var(--ink); border-radius: 18px; overflow: hidden; }
+.dev.mac { max-width: 1440px; aspect-ratio: 1440 / 900; border-radius: 8px; }
+.dev.phone { max-width: 390px; aspect-ratio: 390 / 844; border-radius: 42px; box-shadow: 0 0 0 12px var(--ink); }
+.dev svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.ov { position: absolute; inset: auto 0 0 0; display: flex; gap: 10px; justify-content: center; padding: 0 16px 4%; pointer-events: none; opacity: 0; transform: translateY(16px); transition: opacity .35s, transform .45s cubic-bezier(.2,0,0,1); }
+.ov.on { opacity: 1; transform: none; pointer-events: auto; }
+.ov button { border: 0; padding: 14px 22px; font: 700 17px var(--f-d); background: var(--paper); color: var(--ink); box-shadow: 4px 5px 0 var(--ink); transition: transform .12s, box-shadow .12s; }
+.ov button:active { transform: translate(4px, 5px); box-shadow: 0 0 0 var(--ink); }
+.ov button.go { background: var(--red); color: #fff; }
+.dev.phone .ov { flex-wrap: wrap; } .dev.phone .ov button { padding: 10px 14px; font-size: 14px; }
+.det { position: absolute; inset: 6% 8%; background: var(--paper); padding: 24px 28px; overflow: auto; display: none; box-shadow: 8px 10px 0 var(--ink); }
+.det.on { display: block; } .det h3 { margin: 0 0 6px; font: 800 28px var(--f-d); } .det table { width: 100%; border-collapse: collapse; font-size: 15px; } .det td, .det th { padding: 8px 6px; border-bottom: 1px solid var(--paper3); text-align: left; } .det th { font: 600 12px var(--f-t); letter-spacing: .08em; text-transform: uppercase; color: var(--grey); } .det td.n { font-family: var(--f-n); text-align: right; } .det .x { position: absolute; top: 10px; right: 12px; border: 0; background: var(--ink); color: var(--paper); width: 40px; height: 40px; font-size: 22px; }
+.dev.phone .det { inset: 4%; padding: 16px; } .dev.phone .det table { font-size: 12px; }
+.ctl { display: flex; gap: 10px; align-items: center; width: 100%; max-width: 1180px; padding: 22px 0 8px; }
+.ctl button { border: 0; background: var(--ink); color: var(--paper); height: 44px; min-width: 44px; padding: 0 16px; font-weight: 700; }
+.ctl button.ghost { background: var(--paper2); color: var(--ink); }
+.ctl input[type=range] { flex: 1; accent-color: var(--red); height: 44px; }
+.ctl .tm { font: 600 14px var(--f-n); min-width: 96px; text-align: right; }
+.about { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 28px; padding: 24px clamp(16px, 4vw, 48px) 60px; max-width: 1400px; }
+.about h2 { margin: 0 0 8px; font: 800 26px/1.1 var(--f-d); } .about p { margin: 0 0 10px; max-width: 68ch; }
+.about ol { margin: 0; padding-left: 22px; } .about li { margin: 2px 0; }
+.cmp { width: 100%; border-collapse: collapse; font-size: 14px; background: #fff; } .cmp th, .cmp td { padding: 9px 10px; border-bottom: 1px solid var(--paper2); text-align: left; vertical-align: top; } .cmp th { font: 600 12px var(--f-t); letter-spacing: .08em; text-transform: uppercase; color: var(--grey); background: var(--paper2); }
+.cmp tr.on td { background: #FFF6D6; }
+.note { margin-top: 14px; padding: 12px 14px; background: var(--ink); color: var(--paper); font-size: 14px; } .note b { color: var(--yellow); }
+@media (max-width: 760px) { .tabs { grid-template-columns: repeat(5, 74vw); overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 6px; } .tabs button { scroll-snap-align: start; } .about { grid-template-columns: 1fr; } .top { grid-template-columns: 1fr; } .dev, .dev.mac { aspect-ratio: auto; height: 78svh; max-width: 100%; border-radius: 20px; } }
+@media (prefers-reduced-motion: reduce) { .ov, .tabs button { transition: none; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="logo" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div><h1>Endgame Design Studio</h1><p>Five ways to end a game of Grid Master, each one running from the final board to the reveal and the results. Six companies, real victory rule: most cities powered in the last round wins; a tie goes to cash, then to cities. Switch the data to a tie to see how each concept settles it. The production endgame is unchanged.</p></div>
+</header>
+<nav class="tabs" id="tabs" aria-label="Concepts"></nav>
+<div class="bar">
+  <div class="seg" id="dev"><span class="l">Device</span><button data-v="ipad" aria-pressed="true">iPad</button><button data-v="mac" aria-pressed="false">Mac</button><button data-v="phone" aria-pressed="false">iPhone</button></div>
+  <div class="seg" id="scn"><span class="l">Result</span><button data-v="clear" aria-pressed="true">Clear win</button><button data-v="tie" aria-pressed="false">Tie-break</button></div>
+  <div class="seg" id="mode"><span class="l">Game</span><button data-v="founders" aria-pressed="true">Founders Era</button><button data-v="classic" aria-pressed="false">Classic</button></div>
+  <div class="seg" id="lang"><span class="l">Language</span><button data-v="en" aria-pressed="true">EN</button><button data-v="de" aria-pressed="false">DE</button></div>
+</div>
+<div class="stagewrap">
+  <div class="dev" id="frame"><svg id="sv" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Endgame animation"></svg>
+    <div class="ov" id="ov"><button class="go" data-a="new">New game</button><button data-a="det">Statistics</button><button data-a="replay">Replay</button></div>
+    <div class="det" id="det" role="dialog" aria-label="Statistics"></div></div>
+  <div class="ctl"><button id="play" aria-label="Pause">❚❚</button><button id="replay" class="ghost">Replay</button><button id="skip" class="ghost">Skip</button><input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Timeline"><span class="tm" id="tm">0.0 / 0.0 s</span></div>
+</div>
+<section class="about">
+  <div><h2 id="cname"></h2><p id="cidea"></p><ol id="cbeats"></ol></div>
+  <div><h2>How the five compare</h2>
+    <table class="cmp" id="cmp"><thead><tr><th>Concept</th><th>Technique</th><th>Motion</th><th>Tie-break shown as</th><th>Length</th></tr></thead><tbody></tbody></table>
+    <p class="note"><b>Redesigned after the comparison.</b> Two early ideas were too close to others. “Monument” (company towers rising from the map) repeated the growing bars and the skyline of The Last Pulse, so it became <b>Territory</b>: the map itself flips to its owners, and the score is tallied by hand. “Typesetter” (the winner's name set in metal type into a poster) ended on the same printed sheet as Press Proof, so it became <b>Split-Flap</b>: no poster at all, only a mechanical board.</p></div>
+</section>
+<script type="module">
+import { CONCEPTS, mountConcept } from './bauhaus/r15/endgame15.js';
+const $ = (s) => document.querySelector(s), sv = $('#sv'), frame = $('#frame'), ov = $('#ov'), det = $('#det');
+const q = new URLSearchParams(location.search);
+const st = { c: q.get('c') || 'pulse', dev: q.get('dev') || (innerWidth < 760 ? 'phone' : 'ipad'), scn: q.get('scn') || 'clear', mode: q.get('mode') || 'founders', lang: q.get('lang') || 'en' };
+const IDEA = {
+  press: ['The final board flattens into a sheet of paper. A roller prints the result in four inks, yellow, red, blue and black, each a little off register until it settles. Then a big rubber stamp drops onto the sheet, the paper shakes, and the ranking slides out as tickets.', ['Final board', 'The board flattens into a sheet', 'Yellow, red and blue passes', 'Black pass: name, number, ranking', 'The stamp drops and lands', 'Tickets slide out from under the sheet', 'New game, Statistics, Replay']],
+  territory: ['The map breaks into tiles. Each tile flips to the colour of the company that built the nearest city first, in a wave from north to south. A pen then tallies each company’s powered cities in groups of five. A tie is settled by counting the cash; the winner’s land lifts while the rest fades.', ['Final board', 'The map breaks into tiles', 'Tiles flip to their owners, north to south', 'A pen tallies powered cities', 'Cash is counted if there is a tie', 'Winner underlined twice, their land lifts', 'New game, Statistics, Replay']],
+  finish: ['The board slides away and the city track becomes a race. Company marks run lane by lane, round by round, overtaking each other on the way to their final number of powered cities. A red finish line drops, and a photo finish shows the margin or settles a tie on cash.', ['Final board', 'The board slides off; six lanes draw in', 'Thirteen rounds of overtakes', 'The finish line drops', 'Photo finish: margin, or cash on a tie', 'The winner’s lane turns red', 'New game, Statistics, Replay']],
+  pulse: ['Built from your storyboard. The board goes dark and waits. One pulse leaves the winner’s first city, runs through every link, and the network lights up while waves leave the map. The board dissolves into arcs and circles; six bars rise and the winner’s rises highest. Then the name, the ranking, the statistics, and a skyline of plants under a red sun. About 30 seconds on iPad and Mac, 15 on iPhone.', ['0:00 From the game to darkness', '0:01 Calm before the pulse: cities breathe', '0:03 The last pulse at the winner’s first city', '0:05 The pulse runs through the network', '0:08 The network lights up, waves leave the map', '0:10 The board becomes a composition', '0:12 The bars rise; the winner’s highest', '0:14 WINNER and the name, red underline', '0:16 Ranking: rank, company, cities powered, cash', '0:20 Statistics with large icons', '0:23 Skyline of plants under a red sun', '0:26 New game, Statistics, Replay']],
+  flap: ['The board shutters away into a black departure board. Every line of the result flips into place character by character: the headline, the margin or the tie rule, then the six companies. The winner’s row turns red and the headline flips to their name.', ['Final board', 'Slats close over the board', 'Headline and margin flip in', 'Six rows flip in, last place last', 'The winner’s row turns red', 'The headline flips to the winner', 'New game, Statistics, Replay']],
+};
+const LEN = { press: '11.6 s', territory: '12.4 s', finish: '11.4 s', pulse: '30 s · 15 s on iPhone', flap: '11.4 s' };
+const TIE = { press: 'Footnote on the poster', territory: 'Cash counted beside the tally', finish: 'Photo finish with cash bars', pulse: 'Line under the name, cash column', flap: 'Second board line' };
+$('#tabs').innerHTML = CONCEPTS.map(c => `<button data-c="${c.id}" aria-pressed="false"><span class="n">${c.n}</span><b>${c.name}</b><small>${c.tech}</small></button>`).join('');
+$('#cmp tbody').innerHTML = CONCEPTS.map(c => `<tr data-c="${c.id}"><td><b>${c.n} ${c.name}</b></td><td>${c.tech}</td><td>${c.axis}</td><td>${TIE[c.id]}</td><td>${LEN[c.id]}</td></tr>`).join('');
+let tl = null, t = 0, playing = false, last = 0;
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function mount() { const portrait = st.dev === 'phone'; const r = frame.getBoundingClientRect(); const dims = st.dev === 'phone' ? { w: 390, h: 844 } : st.dev === 'mac' ? { w: 1440, h: 900 } : { w: 1180, h: 820 };
+  tl = mountConcept(sv, st.c, { portrait, w: innerWidth < 760 ? r.width : dims.w, h: innerWidth < 760 ? r.height : dims.h, scn: st.scn, mode: st.mode, lang: st.lang });
+  const c = CONCEPTS.find(x => x.id === st.c); $('#cname').textContent = `${c.n} ${c.name}`; $('#cidea').textContent = IDEA[st.c][0]; $('#cbeats').innerHTML = IDEA[st.c][1].map(x => `<li>${x}</li>`).join('');
+  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === st.c)); document.querySelectorAll('#cmp tr[data-c]').forEach(r2 => r2.classList.toggle('on', r2.dataset.c === st.c));
+  const L = st.lang === 'de'; const lb = L ? ['Neues Spiel', 'Statistiken', 'Nochmal'] : ['New game', 'Statistics', 'Replay']; ov.querySelectorAll('button').forEach((b, i) => b.textContent = lb[i]);
+  det.classList.remove('on'); const qt = q.get('t'); go(qt != null ? +qt : 0, qt == null && !reduced); if (reduced && qt == null) go(tl.dur, false); }
+function draw() { tl.at(t); $('#scrub').value = Math.round(t / tl.dur * 1000); $('#tm').textContent = `${t.toFixed(1)} / ${tl.dur.toFixed(1)} s`; ov.classList.toggle('on', t >= tl.endAt); }
+function go(nt, play) { t = Math.max(0, Math.min(tl.dur, nt)); playing = play; $('#play').textContent = playing ? '❚❚' : '▶'; $('#play').setAttribute('aria-label', playing ? 'Pause' : 'Play'); last = performance.now(); draw(); }
+function loop(now) { if (playing) { t += (now - last) / 1000; if (t >= tl.dur) { t = tl.dur; playing = false; $('#play').textContent = '▶'; } draw(); } last = now; requestAnimationFrame(loop); }
+requestAnimationFrame(loop);
+$('#play').onclick = () => go(t >= tl.dur ? 0 : t, !playing); $('#replay').onclick = () => go(0, true); $('#skip').onclick = () => go(tl.dur, false);
+$('#scrub').oninput = (e) => go(e.target.value / 1000 * tl.dur, false);
+ov.onclick = (e) => { const a = e.target.closest('button')?.dataset.a; if (a === 'new' || a === 'replay') go(0, true); if (a === 'det') details(); };
+function details() { const D = tl.D, W = D.W; det.innerHTML = `<button class="x" aria-label="Close">×</button><h3>${W.win}: ${D.win.name}</h3><p>${D.tie ? W.tieN(D.win.powered) : W.clearN(D.margin)}</p>
+  <table><thead><tr><th>${W.rank}</th><th>${W.company}</th><th>${W.powered}</th><th>${W.cash}</th><th>${W.cities}</th><th>${W.km} ${W.unitKm}</th><th>${W.regions}</th><th>${W.auctions}</th></tr></thead><tbody>${D.rank.map(p => `<tr><td class="n">${p.rank}</td><td><b style="display:inline-block;width:12px;height:12px;background:${p.col};margin-right:8px"></b>${p.name}</td><td class="n">${p.powered}</td><td class="n">€${p.money}</td><td class="n">${p.cities}</td><td class="n">${p.km}</td><td class="n">${p.regs}</td><td class="n">${p.auctions}</td></tr>`).join('')}</tbody></table><p style="font-size:13px;color:#6A665F;margin-top:12px">${W.rule}</p>`;
+  det.classList.add('on'); det.querySelector('.x').onclick = () => det.classList.remove('on'); det.querySelector('.x').focus(); }
+const segs = { dev: 'dev', scn: 'scn', mode: 'mode', lang: 'lang' };
+for (const [k, id] of Object.entries(segs)) { const el = $('#' + id); el.querySelectorAll('button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.v === st[k]); b.onclick = () => { st[k] = b.dataset.v; el.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); if (k === 'dev') frame.className = 'dev ' + (st.dev === 'ipad' ? '' : st.dev); mount(); }; }); }
+frame.className = 'dev ' + (st.dev === 'ipad' ? '' : st.dev);
+$('#tabs').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; st.c = b.dataset.c; mount(); };
+addEventListener('keydown', (e) => { if (e.target.closest('input')) return; if (e.key === ' ') { e.preventDefault(); $('#play').click(); } const i = CONCEPTS.findIndex(c => c.id === st.c); if (e.key === 'ArrowRight') { st.c = CONCEPTS[(i + 1) % 5].id; mount(); } if (e.key === 'ArrowLeft') { st.c = CONCEPTS[(i + 4) % 5].id; mount(); } });
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (innerWidth < 760) mount(); }, 200); });
+mount();
+</script>
+</body>
+</html>
