@@ -118,8 +118,7 @@ const VARIANTS = {
   1: { name: 'Sun and line', T: { lights: 5600, smoke: 4300, pulse: 5000, cap: 6300, title: 6450, play: 7000, END: 8000 }, art() {
     const pys = [[430, 210], [630, 150], [790, 108], [905, 76]].map(([x, h]) => [x, pylon(x, 430, h)]);
     const town = [[944, 400, 20, 30], [968, 386, 16, 44], [988, 404, 22, 26], [1004, 392, 16, 38]];
-    let s = [200, 236, 280, 330].map((r, i) => `<circle class="p14-ring" data-t="${700 + i * 260}" cx="300" cy="300" r="${r}" fill="none" stroke="${i % 2 ? K : R}" stroke-width="${i ? 1.6 : 3}" pathLength="1" stroke-dasharray="0 1" transform="rotate(-90 300 300)"/>`).join('')
-      + A('sun', 300, 1800, [300, 300], `<circle cx="300" cy="300" r="170" fill="${R}"/>`)
+    let s = A('sun', 300, 1800, [300, 300], `<circle cx="300" cy="300" r="170" fill="${R}"/>`)
       + A('wipe', 1100, 1300, [0, 0], rect(0, 430, 1020, 5, K))
       + A('rise', 1700, 1000, [225, 430], rect(150, 330, 150, 100, K)) + A('rise', 2100, 1000, [186, 330], rect(175, 186, 22, 144, K)) + A('rise', 2300, 900, [230, 330], rect(220, 222, 20, 108, K))
       + `<g class="p9-lit">${[0, 1, 2, 3].map(i => lit(162 + i * 34, 352, 24, 56, 3800 + i * 90)).join('')}</g>` + smokeOf(186, 182)
@@ -202,7 +201,6 @@ export function mountPrint(root, o = {}) {
   const el = document.createElement('div'); el.className = 'h8-poster p9-poster';
   const V = VARIANTS[o.variant] ? +o.variant : 0; const T = V ? VARIANTS[V].T : T0; el.dataset.variant = V;
   el.innerHTML = `${printSVG(V)}
-    <p class="p9-cap p9-cl">Germany · 42 cities</p><p class="p9-cap p9-cr">Energy collection <span class="num">01</span></p>
     <div class="p9-title h9-title"><h1 aria-label="Grid Master">${[...'GRID MASTER'].map((c) => c === ' ' ? '<span class="p9-sp"> </span>' : `<span class="h8-l">${c}</span>`).join('')}</h1>
       <p class="p9-tag">The energy strategy game</p></div>
     <button class="h8-play h9-play p9-play" aria-label="Play"><svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true"><path d="M13 8L33 20L13 32Z" fill="${K}"/></svg></button>`;
