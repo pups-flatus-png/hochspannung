@@ -13,16 +13,19 @@ const Q = new URLSearchParams(location.search); const $ = (s) => document.queryS
 if (Q.get('reduced') === '1') D.reduced = true;
 const frame = $('#frame'); let pst = null;
 const scaleTo = (el, wrap, W, H) => { const s = Math.min(1, wrap.parentElement.clientWidth / W); el.style.transform = `scale(${s})`; el.style.transformOrigin = '0 0'; wrap.style.height = H * s + 'px'; wrap.style.width = W * s + 'px'; };
-function fit() { const g = window.game; if (g?.root) { scaleTo(g.root, frame, 1180, 820); g.R.resize?.(); } if (pst) scaleTo(pst.root, $('#poster'), 1180, 820); }
+const PLAY = document.body.classList.contains('play'); // game15.html: the game alone, fitted to the whole screen
+function fit() { const g = window.game; if (g?.root && PLAY) { const k = Math.min(innerWidth / 1180, innerHeight / 820); g.root.style.transform = `scale(${k})`; g.root.style.transformOrigin = '0 0'; frame.style.width = 1180 * k + 'px'; frame.style.height = 820 * k + 'px'; g.R.resize?.(); }
+  else if (g?.root) { scaleTo(g.root, frame, 1180, 820); g.R.resize?.(); } if (pst) scaleTo(pst.root, $('#poster'), 1180, 820); }
 const auto = Q.get('auto') ? { players: 4, me: 'kohle', rivals: ['eco', 'atom', 'petro'], level: 'normal', mode: Q.get('auto'), seed: +(Q.get('seed') || 4242) } : null;
 const game = mountGame(frame, { autostart: auto, gate: Q.has('nogate') ? false : undefined, preserve: Q.has('shot'), seed: Q.get('seed') ? +Q.get('seed') : undefined, rivals: Q.get('rivals') || undefined, opening: Q.get('opening') ? +Q.get('opening') : undefined, onMount: () => requestAnimationFrame(fit) });
 window.game = game; fit();
 document.querySelectorAll('#rvseg button').forEach(b => b.onclick = () => { game.prefs.rivals = b.dataset.v; document.querySelectorAll('#rvseg button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); });
+addEventListener('resize', fit);
+if (!PLAY) {
 $('#restart').onclick = () => game.start();
 $('#opening').onclick = () => game.replay();
 document.querySelectorAll('#opseg button').forEach(b => { b.classList.toggle('on', +b.dataset.v === (game.prefs.opening || 0)); b.onclick = () => { game.prefs.opening = +b.dataset.v; document.querySelectorAll('#opseg button').forEach(x => x.classList.toggle('on', x === b)); game.replay(); }; });
 document.querySelectorAll('#auseg button').forEach(b => b.onclick = () => { game.prefs.auto = !!b.dataset.v; document.querySelectorAll('#auseg button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); });
-addEventListener('resize', fit);
 /* round 12: the three paper maps side by side — switching re-mounts what is on screen with the other map */
 document.querySelectorAll('#mapseg button').forEach(b => { b.classList.toggle('on', b.dataset.v === MAP.style); b.onclick = () => { MAP.style = b.dataset.v; document.querySelectorAll('#mapseg button').forEach(x => x.classList.toggle('on', x === b));
   const k = game.kind; if (['auction', 'resources', 'build', 'power'].includes(k)) game.phase(); else if (k === 'win') game.win(); else if (k === 'round') game.round(); else game.start(); showMoment(document.querySelector('#mseg button.on')?.dataset.v || 'round'); }; });
@@ -30,10 +33,12 @@ document.querySelectorAll('#mapseg button').forEach(b => { b.classList.toggle('o
 function showMoment(k) { pst?.destroy(); $('#poster').replaceChildren(); pst = mountMoment($('#poster'), k); fit(); window.pst = pst;
   document.querySelectorAll('#mseg button').forEach(b => { b.classList.toggle('on', b.dataset.v === k); b.setAttribute('aria-pressed', b.dataset.v === k); }); }
 document.querySelectorAll('#mseg button').forEach(b => b.onclick = () => showMoment(b.dataset.v));
-showMoment('round'); window.showMoment = showMoment;
+showMoment('round'); window.showMoment = showMoment; }
+if (!PLAY) {
 $('#pos').innerHTML = [4, 5, 6, 10, 11, 13, 22, 29].map(n => poster(ENGINE, n, { store: n === 10 ? { coal: 2 } : n === 11 ? { uranium: 1 } : {} })).join('');
 $('#res').innerHTML = RES.map(r => `<div class="tk-i">${fuel(r, 48)}<b>${RES_BH[r].name}</b><small>one ${RES_BH[r].obj.replace(/s$/, '')} = one unit</small></div>`).join('');
 $('#cos').innerHTML = Object.entries(CO_BH).map(([k, c]) => `<div class="tk-i">${coMark(k, 52)}<b>${c.name}</b><small>${c.ability}</small></div>`).join('');
+}
 /* review helper: play the engine forward (AI for everyone) until cond, then mount that phase */
 window.jump = (cond) => { const C = game.C, AI = createAI(C.E); let g = 0; while (!cond(C.ES) && C.ES.fsm !== 'GAME_OVER' && g++ < 9000) C.ES = C.E.apply(C.ES, AI.decide(C.ES, C.E.actor(C.ES))).state; game.next ? game.next() : game.phase(); };
 window.bh = { game, ready: true };
