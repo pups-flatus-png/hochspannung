@@ -14,6 +14,8 @@ import { D } from '../../studio/director.js';
 const W = 1180, H = 820, FX = 80, FY = 84, FW = 1020, FH = 556;
 const K = '#161616', R = '#CF2B1C', Y = '#F3BB16', B = '#2A55A0', G = '#BDB5A3', C = '#F3EAD7';
 const f1 = (v) => +(+v).toFixed(1);
+const NIGHT = '#22407A'; // the Sun opening's night sky, a deep Bauhaus blue
+const mixC = (a, b, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
 const cl = (x) => x < 0 ? 0 : x > 1 ? 1 : x;
 const ease = (x) => { x = cl(x); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
 const out = (x) => { x = cl(x); return 1 - Math.pow(1 - x, 3); };
@@ -115,10 +117,10 @@ const smokeOf = (x, y) => `<path class="p9-smoke" d="M${x} ${y}C${x - 1} ${y - 2
 
 const VARIANTS = {
   /* 1 — Sun and line: one plant under a red sun, a line of pylons walking to a small town that lights up */
-  1: { name: 'Sun and line', T: { lights: 5600, smoke: 4300, pulse: 5000, cap: 6300, title: 6450, play: 7000, END: 8000 }, art() {
+  1: { name: 'Sun and line', T: { lights: 5600, smoke: 4300, pulse: 5000, day: 5900, cap: 7000, title: 7150, play: 7700, END: 8700 }, art() {
     const pys = [[430, 210], [630, 150], [790, 108], [905, 76]].map(([x, h]) => [x, pylon(x, 430, h)]);
     const town = [[944, 400, 20, 30], [968, 386, 16, 44], [988, 404, 22, 26], [1004, 392, 16, 38]];
-    let s = A('sun', 300, 1800, [300, 300], `<circle cx="300" cy="300" r="170" fill="${R}"/>`)
+    let s = A('sun', 5700, 1900, [300, 300], `<circle cx="300" cy="300" r="170" fill="${R}"/>`)
       + A('wipe', 1100, 1300, [0, 0], rect(0, 430, 1020, 5, K))
       + A('rise', 1700, 1000, [225, 430], rect(150, 330, 150, 100, K)) + A('rise', 2100, 1000, [186, 330], rect(175, 186, 22, 144, K)) + A('rise', 2300, 900, [230, 330], rect(220, 222, 20, 108, K))
       + `<g class="p9-lit">${[0, 1, 2, 3].map(i => lit(162 + i * 34, 352, 24, 56, 3800 + i * 90)).join('')}</g>` + smokeOf(186, 182)
@@ -187,19 +189,20 @@ export const OPENINGS = Object.entries(VARIANTS).map(([k, v]) => ({ id: +k, name
 
 export function printSVG(v = 0) {
   LN = []; NID = 0; const body = v && VARIANTS[v] ? VARIANTS[v].art() : art(); const clips = Array.from({ length: NID }, (_, i) => `<clipPath id="pw${i}"><rect class="pw-r" data-id="${i}" x="-40" y="-20" width="0" height="${FH + 40}"/></clipPath>`).join('');
+  const [fx, fy, fw, fh] = +v === 1 ? [0, 0, W, H] : [FX, FY, FW, FH]; // round 15: the Sun opening runs edge to edge
   return `<svg class="h8-svg p9-svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true">
-    <defs>${clips}<clipPath id="p9frame"><rect width="${FW}" height="${FH}"/></clipPath>
+    <defs>${clips}<clipPath id="p9frame"><rect width="${fw}" height="${fh}"/></clipPath>
       <filter id="p9grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch" seed="3"/><feColorMatrix values="0 0 0 0 .1  0 0 0 0 .08  0 0 0 0 .06  0 0 0 .55 -.1"/></filter></defs>
-    <g class="p9-art" transform="translate(${FX} ${FY})">
-      <g clip-path="url(#p9frame)"><rect class="p9-bg" width="${FW}" height="${FH}" fill="${C}"/><g class="p14-cam">${body}</g>
-        <rect width="${FW}" height="${FH}" filter="url(#p9grain)" opacity=".5"/></g>
+    <g class="p9-art" transform="translate(${fx} ${fy})">
+      <g clip-path="url(#p9frame)"><rect class="p9-bg" width="${fw}" height="${fh}" fill="${C}"/><g class="p14-cam">${body}</g>
+        <rect width="${fw}" height="${fh}" filter="url(#p9grain)" opacity=".5"/></g>
     </g>
   </svg>`;
 }
 
 export function mountPrint(root, o = {}) {
   const el = document.createElement('div'); el.className = 'h8-poster p9-poster';
-  const V = VARIANTS[o.variant] ? +o.variant : 0; const T = V ? VARIANTS[V].T : T0; el.dataset.variant = V;
+  const V = VARIANTS[o.variant] ? +o.variant : 0; const T = V ? VARIANTS[V].T : T0; el.dataset.variant = V; if (V === 1) el.classList.add('p15-sun');
   el.innerHTML = `${printSVG(V)}
     <div class="p9-title h9-title"><h1 aria-label="Grid Master">${[...'GRID MASTER'].map((c) => c === ' ' ? '<span class="p9-sp"> </span>' : `<span class="h8-l">${c}</span>`).join('')}</h1>
       <p class="p9-tag">The energy strategy game</p></div>
@@ -217,8 +220,9 @@ export function mountPrint(root, o = {}) {
   const FLK = [[0, .9], [70, .1], [150, 1], [230, .35], [330, 1]];
   function u(t) {
     bg.setAttribute('opacity', f1(out(t / 600)));
-    if (SUN) { const c = ease(t / 5200), sc = 2.7 - 1.7 * c, fx = 300 + 210 * c, fy = 300 - 22 * c, rot = -5 * (1 - soft(t / 5600));
-      art.setAttribute('transform', `translate(${f1(FW / 2)} ${f1(FH / 2)}) rotate(${f1(rot)}) scale(${sc.toFixed(3)}) translate(${f1(-fx)} ${f1(-fy)})`);
+    if (SUN) { const c = ease(t / 5400), sc = 2.6 - 1.44 * c, fx = 225 + 285 * c, fy = 330 - 64 * c, rot = -5 * (1 - soft(t / 5600));
+      art.setAttribute('transform', `translate(${W / 2} ${H / 2}) rotate(${f1(rot)}) scale(${sc.toFixed(3)}) translate(${f1(-fx)} ${f1(-fy)})`);
+      const dk = ease((t - T.day) / 1500); bg.setAttribute('fill', mixC(NIGHT, C, dk)); // round 15: the blue night turns to day as the sun rises
       rings.forEach(r => { const k = ease((t - +r.dataset.t) / 1100); r.setAttribute('stroke-dasharray', `${f1(k)} 1`); r.setAttribute('opacity', f1(k <= 0 ? 0 : 1 - .7 * cl((t - 3600) / 1200))); }); }
     for (const p of parts) { const k = (t - p.t) / p.d; const vis = k > 0;
       const reg = SUN ? 0 : 1 - soft((t - p.t - p.d * .55) / 700); const ox = p.o[0] * reg, oy = p.o[1] * reg; let tr = `translate(${f1(ox)} ${f1(oy)})`;
@@ -230,7 +234,7 @@ export function mountPrint(root, o = {}) {
       p.g.setAttribute('transform', tr); p.g.setAttribute('opacity', vis ? (p.k === 'sun' ? f1(cl(k * 3)) : p.k === 'fade' ? f1(out(k)) : 1) : 0); }
     panes.forEach((q, i) => { const lt = t - (q.dataset.t ? +q.dataset.t : T.lights + i * 70); let lv = 0; for (const [a, v] of FLK) if (lt >= a) lv = v; q.setAttribute('opacity', lv); });
     cabs.forEach((c, i) => c.setAttribute('stroke-dashoffset', f1(1 - ease(c.dataset.t ? (t - +c.dataset.t) / +c.dataset.d : (t - 5300 - (i % 4) * 110 - (i >= 4 ? 150 : 0)) / 700))));
-    if (smoke) smoke.setAttribute('stroke-dashoffset', f1(1 - out((t - T.smoke) / 1400)));
+    if (smoke) { smoke.setAttribute('stroke-dashoffset', f1(1 - out((t - T.smoke) / 1400))); smoke.setAttribute('opacity', t > T.smoke ? 1 : 0); } // the round cap showed as a dot before
     /* current leaves the station along each line */
     pulses.forEach((q, i) => { const k = (t - (V ? Math.max(T.pulse, +cabs[i].dataset.t + +cabs[i].dataset.d) + (i % 5) * 90 : T.pulse + (i % 4) * 120)) / 900; if (k <= 0 || k >= 1) { q.setAttribute('opacity', 0); return; }
       const p = cabs[i], L = CL[i]; const rev = i === 2 || i === 3 || i === 6 || i === 7; const kk = ease(k); const pt = p.getPointAtLength(L * (rev ? kk : kk));

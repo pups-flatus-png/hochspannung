@@ -148,3 +148,7 @@
 
 /* game15.html, the home-screen app: no page around the game, centred on the screen */
 body.page.play { padding: 0; height: 100dvh; overflow: hidden; display: grid; place-items: center; background: var(--paper); }
+
+/* round 15, the Sun opening edge to edge: the title sits in the sky, PLAY on the line where the art now puts it */
+.p9-poster.p15-sun .p9-title { top: 92px; }
+.home8 .p9-poster.p15-sun .p9-play { top: 629px; }
