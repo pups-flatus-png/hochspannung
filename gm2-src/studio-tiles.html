@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>GM2 Studio · Tile motion</title>
+<style>
+  @font-face { font-family: Barlow; font-weight: 400; src: url(fonts/barlow-latin-400-normal.woff2) format('woff2'); }
+  @font-face { font-family: Barlow; font-weight: 600; src: url(fonts/barlow-latin-600-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Barlow Condensed'; font-weight: 700; src: url(fonts/barlow-condensed-latin-700-normal.woff2) format('woff2'); }
+  :root { --bg: #E9E4DA; --panel: #F7F4EE; --ink: #23262B; --ink2: #61656B; --rule: rgba(35,38,43,.14); color-scheme: light; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme='light']) { --bg: #17191D; --panel: #202328; --ink: #ECE6DA; --ink2: #A6A198; --rule: rgba(236,230,218,.14); color-scheme: dark; } }
+  :root[data-theme='dark'] { --bg: #17191D; --panel: #202328; --ink: #ECE6DA; --ink2: #A6A198; --rule: rgba(236,230,218,.14); color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.4 Barlow, system-ui, sans-serif; }
+  header { display: flex; align-items: center; gap: 16px; padding-block: 12px; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); border-bottom: 1px solid var(--rule); background: var(--panel); flex-wrap: wrap; }
+  h1, h2, .cap { font-family: 'Barlow Condensed', Barlow, sans-serif; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; margin: 0; }
+  h1 { font-size: 20px; } h1 small { color: var(--ink2); margin-left: 6px; letter-spacing: .04em; }
+  h2 { font-size: 18px; margin-bottom: 4px; }
+  .ctl { display: flex; gap: 14px; flex-wrap: wrap; margin-left: auto; }
+  .seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
+  .seg span { padding: 0 12px; color: var(--ink2); font-size: 13px; display: flex; align-items: center; }
+  .seg button { font: 600 13px Barlow, sans-serif; color: var(--ink); background: transparent; border: 0; border-left: 1px solid var(--rule); min-width: 44px; height: 44px; padding: 0 10px; cursor: pointer; }
+  .seg button[aria-pressed='true'] { background: var(--ink); color: var(--panel); }
+  main { padding-block: 20px; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); display: grid; gap: 28px; max-width: 1240px; margin: 0 auto; }
+  section > p { color: var(--ink2); margin: 0 0 12px; max-width: 70ch; }
+  .row { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; }
+  .grid { width: min(440px, 100%); aspect-ratio: 1; display: block; border-radius: 4px; overflow: hidden; }
+  .side { display: grid; gap: 10px; align-content: start; min-width: 0; }
+  .stat { font: 600 14px Barlow, sans-serif; } .stat b { font-family: 'Barlow Condensed', sans-serif; font-size: 26px; margin-right: 6px; }
+  .pill { display: inline-block; padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+  .pass { background: #DDEFE3; color: #1F5A37; } .fail { background: #F6DCD8; color: #8A2A20; }
+  .btn { font: 600 14px Barlow, sans-serif; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--rule); background: var(--panel); color: var(--ink); cursor: pointer; justify-self: start; }
+  .verbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+  .card { background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; padding: 14px; display: grid; gap: 8px; }
+  .card .top { display: flex; justify-content: space-between; align-items: center; }
+  .card svg.tile { width: 140px; height: 140px; justify-self: center; }
+  .card p { margin: 0; color: var(--ink2); font-size: 13px; min-height: 3.6em; }
+  .tl { width: 100%; height: 18px; display: block; }
+  .wipe { position: relative; width: min(720px, 100%); aspect-ratio: 3 / 2; border-radius: 4px; overflow: hidden; background: #F2EFE7; }
+  .wipe .scr { position: absolute; inset: 0; display: grid; place-content: center; gap: 12px; justify-items: center; color: #161616; }
+  .wipe .scr .cap { font-size: 44px; letter-spacing: .1em; }
+  .vigs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: 14px; }
+  .vigs.wide { grid-template-columns: repeat(auto-fill, minmax(min(480px, 100%), 1fr)); }
+  .vig .stage > svg { width: 100%; height: auto; display: block; border-radius: 4px; }
+  .vig .gate { display: grid; grid-template-columns: 1.4fr 1fr; gap: 6px; }
+  .eyebtn { display: flex; align-items: center; gap: 12px; min-height: 64px; width: 100%; padding: 8px 16px; border: 0; border-radius: 4px; background: #2B2B2B; color: #F2EFE7; font: 700 18px 'Barlow Condensed', sans-serif; letter-spacing: .06em; text-transform: uppercase; cursor: pointer; }
+  .eyebtn:focus-visible, .btn:focus-visible, .seg button:focus-visible { outline: 3px solid #F1BE00; outline-offset: 2px; }
+  .wipe svg.ov { position: absolute; inset: 0; width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<header>
+  <h1>GM2 Studio <small>Tile motion · MOTION-TILES.md</small></h1>
+  <div class="ctl">
+    <div class="seg" data-k="theme"><span>Theme</span><button data-v="auto">Auto</button><button data-v="light">Light</button><button data-v="dark">Dark</button></div>
+    <div class="seg" data-k="motion"><span>Motion</span><button data-v="full">Full</button><button data-v="reduced">Reduced</button></div>
+    <div class="seg" data-k="speed"><span>Speed</span><button data-v="1">1×</button><button data-v="0.5">½×</button><button data-v="0.25">¼×</button></div>
+  </div>
+</header>
+<main>
+  <section>
+    <h2>01 · Demo grid</h2>
+    <p>16 tiles on the 8 s loop. The scheduler offsets every tile by whole beats so no more than a third move at once (hard rule) and edge neighbours rarely move together (soft, ≤ 10 %).</p>
+    <div class="row">
+      <svg class="grid" id="grid" role="img" aria-label="Animated 4 by 4 Bauhaus tile grid"></svg>
+      <div class="side">
+        <div class="stat"><b id="mv">0</b>tiles moving now</div>
+        <div id="checks" style="display:grid;gap:6px"></div>
+        <button class="btn" id="replayGrid">Replay entrance</button>
+      </div>
+    </div>
+  </section>
+  <section>
+    <h2>02 · The eight verbs</h2>
+    <p>One tile per verb. The bar under each tile is the 8 s loop: ticks are beats (400 ms), filled blocks are moves, and the line is the playhead. With reduced motion every tile shows its rest pose.</p>
+    <div class="verbs" id="verbs"></div>
+  </section>
+  <section>
+    <h2>03 · Tile wipe transition</h2>
+    <p>Tiles sweep shut left to right, the screen changes underneath, then they sweep open. Each half takes at most 600 ms. With reduced motion the screen swaps instantly.</p>
+    <div class="wipe" id="wipe"><div class="scr" id="scr"></div><svg class="ov" id="ov" viewBox="0 0 600 400" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+    <p style="margin-top:10px"><button class="btn" id="replayWipe">Replay wipe</button></p>
+  </section>
+  <section>
+    <h2>04 · In the game: during play</h2>
+    <p>Each verb fires once, on one game event, and never loops on the board. These are mock-ups in the game's palette, not the r15 screens yet. Screen transitions use the wipe in 03.</p>
+    <div class="vigs" id="play"></div>
+  </section>
+  <section>
+    <h2>05 · In the game: still screens</h2>
+    <p>Loops run only on posters and the gate, where nothing needs your attention.</p>
+    <div class="vigs wide" id="still"></div>
+  </section>
+</main>
+<script type="module">
+import { VERBS, HC, BEAT, LOOP, EASE, pose, busyWindows, checkSeam, mountGrid, mountWipe, svgEl } from './bauhaus/tiles.js';
+
+const st = { theme: 'auto', motion: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'reduced' : 'full', speed: '1' };
+const reduced = () => st.motion === 'reduced';
+
+/* demo grid: our own arrangement; the sweep tile sits above a plain tile it can swing into */
+const R = HC.red, Y = HC.yellow, K = HC.dark, P = HC.smoke, B = HC.blue, I = HC.ink;
+const CELLS = [
+  { verb: 'eclipse', bg: R, fg: K }, { verb: 'snap', bg: P, fg: Y, fg2: R }, { bg: Y }, { verb: 'swap', bg: K, fg: R, fg2: P },
+  { verb: 'turn', bg: Y, fg: R, line: I }, { verb: 'sweep', bg: R, fg: P }, { verb: 'blink', bg: K, fg: P }, { verb: 'hop', bg: Y, fg: B },
+  { verb: 'rise', bg: K, fg: Y }, { bg: K }, { verb: 'eclipse', bg: Y, fg: K }, { verb: 'snap', bg: R, fg: Y, fg2: K },
+  { verb: 'hop', bg: P, fg: R }, { verb: 'blink', bg: R, fg: P }, { verb: 'turn', bg: K, fg: Y, line: P }, { verb: 'rise', bg: R, fg: P },
+];
+const gridSvg = document.getElementById('grid');
+const grid = mountGrid(gridSvg, CELLS, 4, { seed: 7 });
+
+/* self-checks: seam per verb, cap, neighbour clashes */
+const seams = Object.entries(VERBS).map(([k, v]) => [k, checkSeam(v)]);
+const s = grid.schedule;
+const pill = (ok, txt) => `<span class="pill ${ok ? 'pass' : 'fail'}">${ok ? '✓' : '✗'} ${txt}</span>`;
+document.getElementById('checks').innerHTML = [
+  pill(seams.every(([, ok]) => ok), `Loop seam ${seams.filter(([, ok]) => ok).length}/${seams.length} verbs`),
+  pill(s.peak <= s.cap, `Peak ${s.peak} moving, cap ${s.cap}`),
+  pill(s.clashShare <= .1, `Neighbour overlap ${(100 * s.clashShare).toFixed(1)} % (target ≤ 10 %)`),
+].join('');
+seams.forEach(([k, ok]) => console.assert(ok, `seam broken: ${k}`));
+console.assert(s.peak <= s.cap, 'cap exceeded');
+
+/* verb cards */
+const cards = Object.entries(VERBS).map(([k, v]) => {
+  const c = document.createElement('div'); c.className = 'card';
+  c.innerHTML = `<div class="top"><span class="cap">${v.label}</span><button class="btn">Replay</button></div><svg class="tile" viewBox="0 0 100 100" role="img" aria-label="${v.label} tile"></svg><svg class="tl" viewBox="0 0 200 18" preserveAspectRatio="none" aria-hidden="true"></svg><p>${v.note}</p>`;
+  document.getElementById('verbs').append(c);
+  const svg = c.querySelector('svg.tile'), tl = c.querySelector('svg.tl');
+  svg.style.overflow = 'visible';
+  const col = { verb: k, bg: k === 'blink' ? K : k === 'sweep' ? R : k === 'rise' ? K : k === 'eclipse' ? R : k === 'snap' ? K : Y };
+  svgEl('rect', { width: 100, height: 100, fill: col.bg }, svg); if (k === 'sweep') svgEl('rect', { y: 100, width: 100, height: 40, fill: K, opacity: .35 }, svg);
+  const refs = v.build(svgEl('g', {}, svg), col);
+  svgEl('rect', { width: 200, height: 18, fill: 'currentColor', opacity: .08 }, tl);
+  for (let b = 0; b <= LOOP / BEAT; b++) svgEl('rect', { x: b * 10 - .25, y: 13, width: .5, height: 5, fill: 'currentColor', opacity: .4 }, tl);
+  busyWindows(v).forEach(([a, e]) => svgEl('rect', { x: a / 40, y: 2, width: (e - a) / 40, height: 10, fill: HC.red }, tl));
+  const head = svgEl('rect', { y: 0, width: 1.2, height: 18, fill: 'currentColor' }, tl);
+  const card = { v, refs, head, t0: 0 };
+  c.querySelector('button').onclick = () => { card.t0 = clock; kick(); };
+  return card;
+});
+
+/* wipe */
+const SCREENS = [['Auction', '<circle cx="40" cy="40" r="36" fill="#D7301F"/>'], ['Resources', '<rect x="4" y="4" width="72" height="72" fill="#24587F"/>']];
+let scrI = 0; const scr = document.getElementById('scr');
+const showScr = () => { const [n, shp] = SCREENS[scrI]; scr.innerHTML = `<svg width="80" height="80" viewBox="0 0 80 80" aria-hidden="true">${shp}</svg><div class="cap">${n}</div>`; };
+showScr();
+const wipe = mountWipe(document.getElementById('ov'), 6, 4, [HC.red, HC.yellow, HC.dark, HC.smoke]);
+wipe.set(1e9, false); /* start open */
+let wipeT0 = null, swapped = false;
+
+/* one clock for the page; speed scales it; reduced never starts the rAF */
+let clock = 0, last = null, raf = 0, gridT0 = 0;
+const frame = (now) => {
+  raf = 0; if (reduced() || document.hidden) { last = null; return; }
+  if (last != null) clock += (now - last) * +st.speed; last = now;
+  const T = grid.frame(clock - gridT0);
+  document.getElementById('mv').textContent = clock - gridT0 < grid.enterEnd ? 0 : grid.moving(T);
+  cards.forEach(c => { const t = (clock - c.t0) % LOOP; const { p, u } = pose(c.v, t); c.v.draw(c.refs, p, u); c.head.setAttribute('x', t / 40 - .6); });
+  vigs.forEach(v => v.draw(clock - v.t0));
+  if (wipeT0 != null) { const e = clock - wipeT0;
+    if (e < wipe.half) wipe.set(e, true); else { if (!swapped) { swapped = true; scrI ^= 1; showScr(); } wipe.set(e - wipe.half, false); if (e > 2 * wipe.half) wipeT0 = null; } }
+  raf = requestAnimationFrame(frame);
+};
+const kick = () => { if (!raf && !reduced()) raf = requestAnimationFrame(frame); };
+const restAll = () => { grid.rest(); document.getElementById('mv').textContent = 0;
+  cards.forEach(c => { c.v.draw(c.refs, c.v.states[c.v.rest], 0); c.head.setAttribute('x', -2); }); wipe.set(1e9, false); wipeT0 = null; vigs.forEach(v => v.draw(1e9)); };
+
+document.getElementById('replayGrid').onclick = () => { gridT0 = clock; kick(); };
+document.getElementById('replayWipe').onclick = () => { if (reduced()) { scrI ^= 1; showScr(); return; } wipeT0 = clock; swapped = false; kick(); };
+document.addEventListener('visibilitychange', () => { last = null; kick(); });
+
+/* ---------- 04 / 05: the verbs in the game (one-shot vignettes; reduced = end state) ---------- */
+const E_ = (t, s, d, e = 'mech') => EASE[e](Math.max(0, Math.min(1, (t - s) / d)));
+const mixN = (a, b, k) => a + (b - a) * k;
+const MK = { square: 'M4 4h32v32H4z', circle: 'M3 20a17 17 0 1 0 34 0a17 17 0 1 0-34 0z', diamond: 'M20 2 38 20 20 38 2 20z', triangle: 'M20 3 37 36H3z' };
+const CO4 = [{ sh: 'square', c: HC.red }, { sh: 'circle', c: HC.blue }, { sh: 'diamond', c: HC.yellow }, { sh: 'triangle', c: HC.ink }];
+const txt = (parent, x, y, s, size, fill, o = {}) => { const t = svgEl('text', { x, y, fill, 'font-size': size, 'font-family': "'Barlow Condensed', Barlow, sans-serif", 'font-weight': 700, 'letter-spacing': '.04em', ...o }, parent); t.textContent = s; return t; };
+const vigs = [];
+function vignette(sec, title, note, build, btn = 'Replay') {
+  const c = document.createElement('div'); c.className = 'card vig';
+  c.innerHTML = `<div class="top"><span class="cap">${title}</span><button class="btn">${btn}</button></div><div class="stage"></div><p>${note}</p>`;
+  document.getElementById(sec).append(c);
+  const v = { t0: 0, ...build(c.querySelector('.stage')) };
+  v.replay = () => { v.onReplay?.(); v.t0 = clock; if (reduced()) v.draw(1e9); kick(); };
+  c.querySelector('.top button').onclick = v.replay;
+  vigs.push(v); v.draw(reduced() ? 1e9 : 0); return v;
+}
+const stageSvg = (st, w, h, bg, label) => { const s = svgEl('svg', { viewBox: `0 0 ${w} ${h}`, role: 'img', 'aria-label': label }, st); svgEl('rect', { width: w, height: h, fill: bg }, s); return s; };
+
+/* rise: Power, cities light ring by ring, each ring faster */
+vignette('play', 'Power · rise', 'Cities light up ring by ring from your first city, each ring quicker than the last. Four strips per city fill bottom to top (120 ms each, 50 ms stagger), and the counter ticks as each city fills.', (st) => {
+  const svg = stageSvg(st, 320, 190, HC.dark, 'Cities in a network powering up');
+  const C = [[44, 130, 0], [112, 70, 1], [122, 150, 1], [196, 52, 2], [206, 132, 2], [280, 96, 3]], RING = [200, 620, 920, 1120];
+  const lit = [[0, 1], [0, 2], [1, 3], [2, 4], [3, 5], [4, 5]].map(([a, b]) => {
+    const [x1, y1] = C[a], [x2, y2] = C[b], len = Math.hypot(x2 - x1, y2 - y1);
+    svgEl('line', { x1, y1, x2, y2, stroke: HC.smoke, 'stroke-opacity': .18, 'stroke-width': 3 }, svg);
+    return { a, b, len, el: svgEl('line', { x1, y1, x2, y2, stroke: HC.yellow, 'stroke-width': 3, 'stroke-dasharray': len, 'stroke-dashoffset': len }, svg) }; });
+  const cities = C.map(([x, y]) => { const g = svgEl('g', { transform: `translate(${x - 17} ${y - 21})` }, svg); svgEl('rect', { width: 34, height: 42, fill: HC.ink }, g);
+    return [0, 1, 2, 3].map(i => svgEl('rect', { x: 3 + i * 7.7, width: 5.6, fill: HC.yellow }, g)); });
+  const cnt = txt(svg, 16, 30, '', 18, HC.smoke);
+  return { draw(t) {
+    lit.forEach(L => { const s = RING[C[L.a][2]] + 200, d = RING[C[L.b][2]] - s; L.el.setAttribute('stroke-dashoffset', L.len * (1 - E_(t, s, Math.max(d, 120)))); });
+    let n = 0; cities.forEach((strips, ci) => { const s0 = RING[C[ci][2]]; strips.forEach((r, i) => { const h = 36 * E_(t, s0 + i * 50, 120); r.setAttribute('y', 39 - h); r.setAttribute('height', h); }); if (t >= s0 + 270) n++; });
+    cnt.textContent = `POWERED ${n} / 6`; } };
+});
+
+/* snap: the phase gate, shape falls, lands with a shake and snaps 45°; the tile cluster builds in and loops while the gate is up */
+vignette('play', 'Phase gate · snap', 'The phase shape falls, the gate shakes on landing, and the square snaps 45° into the Power diamond. The tile cluster then builds in and loops while the gate is up.', (st) => {
+  const wrap = document.createElement('div'); wrap.className = 'gate'; st.append(wrap);
+  const svg = stageSvg(wrap, 200, 190, HC.paper, 'Phase gate for Power, round 3'); const g = svgEl('g', {}, svg);
+  txt(g, 16, 30, 'ROUND 3', 14, HC.ink); txt(g, 16, 70, 'POWER', 34, HC.ink);
+  const shp = svgEl('rect', { x: -26, y: -26, width: 52, height: 52, fill: HC.yellow }, g);
+  CO4.forEach((m, i) => { const mg = svgEl('g', { transform: `translate(${16 + i * 44} 146) scale(.6)` }, g); svgEl('path', { d: MK[m.sh], fill: m.c }, mg); if (i < 3) svgEl('path', { d: 'M28 15l6 5-6 5z', transform: 'translate(10 0)', fill: HC.ink, opacity: .5 }, mg); });
+  const gs = svgEl('svg', { role: 'img', 'aria-label': 'Tile cluster' }, wrap); gs.style.width = '100%'; gs.style.display = 'block';
+  const grid9 = mountGrid(gs, [{ verb: 'snap', bg: HC.dark, fg: HC.yellow, fg2: HC.red }, { verb: 'eclipse', bg: HC.red, fg: HC.dark }, { bg: HC.yellow },
+    { verb: 'hop', bg: HC.paper, fg: HC.blue }, { verb: 'turn', bg: HC.yellow, fg: HC.red, line: HC.ink }, { verb: 'blink', bg: HC.dark, fg: HC.smoke },
+    { verb: 'rise', bg: HC.red, fg: HC.smoke }, { bg: HC.dark }, { verb: 'swap', bg: HC.dark, fg: HC.yellow, fg2: HC.ink }], 3, { seed: 3 });
+  return { draw(t) {
+    const fall = E_(t, 0, 360, 'in'), snap = E_(t, 380, 400), land = t > 360 && t < 520 ? Math.sin((t - 360) / 160 * Math.PI * 3) * 3 * (1 - (t - 360) / 160) : 0;
+    shp.setAttribute('transform', `translate(150 ${mixN(-40, 100, fall)}) rotate(${45 * snap})`); g.setAttribute('transform', `translate(${land} 0)`);
+    if (reduced()) grid9.rest(); else grid9.frame(t - 800); } };
+});
+
+/* swap: turn order recalculated, marks trade places */
+vignette('play', 'Turn order · swap', 'When the order is recalculated, each mark collapses to a line and opens as the player who now holds that place (400 ms, 50 ms stagger, left to right).', (st) => {
+  const svg = stageSvg(st, 320, 130, HC.paper, 'Turn order marks trading places');
+  const AFTER = [2, 0, 3, 1];
+  const slots = [0, 1, 2, 3].map(i => { const x = 22 + i * 76; txt(svg, x + 14, 112, `${i + 1}`, 18, HC.ink, { opacity: .6 });
+    if (i < 3) svgEl('path', { d: `M${x + 52} 50l8 7-8 7z`, fill: HC.ink, opacity: .4 }, svg);
+    const g = svgEl('g', {}, svg); return { x, g, p: svgEl('path', {}, g) }; });
+  return { draw(t) { slots.forEach((s, i) => { const f = E_(t, 300 + i * 50, 400), m = CO4[f > .5 ? AFTER[i] : i];
+    s.p.setAttribute('d', MK[m.sh]); s.p.setAttribute('fill', m.c);
+    s.g.setAttribute('transform', `translate(${s.x} 37) translate(20 0) scale(${Math.max(Math.abs(Math.cos(Math.PI * f)), .001)} 1) translate(-20 0)`); }); } };
+});
+
+/* hop: resources, units hop from the ladder into the plant; the price marker hops one step per unit */
+vignette('play', 'Resources · hop', 'Buying two coal: each unit hops from the market into your plant on a short arc (400 ms), and the price marker hops up one step per unit. The cost counts up as each one lands.', (st) => {
+  const svg = stageSvg(st, 320, 170, HC.paper, 'Coal market with units moving into a plant');
+  const cell = (i) => 12 + i * 37;
+  for (let i = 0; i < 8; i++) { svgEl('rect', { x: cell(i), y: 20, width: 32, height: 32, fill: 'none', stroke: HC.ink, 'stroke-opacity': .25 }, svg); txt(svg, cell(i) + 12, 70, `${i + 1}`, 13, HC.ink, { opacity: .6 }); }
+  svgEl('rect', { x: 170, y: 100, width: 136, height: 58, fill: HC.ink }, svg); txt(svg, 180, 120, 'COAL PLANT 10', 12, HC.smoke);
+  const SLOT = [[190, 140], [228, 140]];
+  SLOT.forEach(([x, y]) => svgEl('rect', { x: x - 11, y: y - 11, width: 22, height: 22, fill: 'none', stroke: HC.smoke, 'stroke-opacity': .5 }, svg));
+  const units = [2, 3, 4, 5, 6, 7].map(i => ({ i, el: svgEl('rect', { width: 20, height: 20, fill: HC.dark }, svg) }));
+  const mark = svgEl('path', { d: 'M0 0l7 10H-7z', fill: HC.red }, svg); const cost = txt(svg, 12, 120, '', 22, HC.ink);
+  const HOP = [300, 460];
+  return { draw(t) {
+    units.forEach((u, k) => { let x = cell(u.i) + 16, y = 36; if (k < 2) { const a = E_(t, HOP[k], 400); x = mixN(x, SLOT[k][0], a); y = mixN(y, SLOT[k][1], a) - 40 * Math.sin(Math.PI * a); }
+      u.el.setAttribute('x', x - 10); u.el.setAttribute('y', y - 10); });
+    const m = 2 + E_(t, HOP[0] + 100, 400) + E_(t, HOP[1] + 100, 400); mark.setAttribute('transform', `translate(${cell(0) + 16 + 37 * (m)} 76) translate(0 ${-6 * Math.sin(Math.PI * (m % 1))})`);
+    cost.textContent = `COST ${(t >= HOP[0] + 400 ? 3 : 0) + (t >= HOP[1] + 400 ? 4 : 0)} €`; } };
+});
+
+/* turn: a rival is deciding; the ring arc is the bid window */
+vignette('play', 'Rival deciding · turn', 'While a rival decides, a half-disc turns in its ring (700 ms moves, 300 ms holds) instead of a spinner. The outer arc runs down the bid window, then the result stamps in.', (st) => {
+  const svg = stageSvg(st, 320, 150, HC.paper, 'Rival deciding with a countdown ring');
+  const R = 44, CIRC = 2 * Math.PI * R, W = 4000;
+  svgEl('circle', { cx: 80, cy: 75, r: R, fill: 'none', stroke: HC.ink, 'stroke-opacity': .12, 'stroke-width': 6 }, svg);
+  const arc = svgEl('circle', { cx: 80, cy: 75, r: R, fill: 'none', stroke: HC.blue, 'stroke-width': 6, 'stroke-dasharray': CIRC, transform: 'rotate(-90 80 75)' }, svg);
+  svgEl('circle', { cx: 80, cy: 75, r: 30, fill: HC.blue }, svg); const half = svgEl('path', { d: 'M60 75A20 20 0 0 0 100 75Z', fill: HC.paper }, svg);
+  txt(svg, 150, 62, 'PETRONORD', 16, HC.ink, { opacity: .6 }); const msg = txt(svg, 150, 92, '', 24, HC.ink);
+  return { draw(t) { const k = Math.min(1, t / W); arc.setAttribute('stroke-dashoffset', CIRC * k);
+    const n = Math.floor(Math.min(t, W) / 1000), a = 180 * (n + E_(Math.min(t, W) % 1000, 0, 700)); half.setAttribute('transform', `rotate(${t >= W ? 0 : a} 80 75)`);
+    msg.textContent = t >= W ? 'RAISES TO 23 €' : 'IS DECIDING'; msg.setAttribute('opacity', t >= W ? E_(t, W, 300) : 1); } };
+});
+
+/* blink: watch / fast-forward toggle, the eye shows its own state */
+vignette('play', 'Rival turns · blink', 'The toggle for watching rival turns. Open eye: you watch them. Closed: they fast-forward. Opening pops (400 ms), closing eases in (300 ms). Tap the button.', (st) => {
+  const b = document.createElement('button'); b.className = 'eyebtn'; b.type = 'button'; st.append(b);
+  const svg = svgEl('svg', { viewBox: '0 0 100 100', width: 52, height: 52, 'aria-hidden': 'true' }, b); const lab = document.createElement('span'); b.append(lab);
+  const eye = svgEl('path', { fill: HC.smoke }, svg), pupil = svgEl('circle', { cx: 50, cy: 50, r: 9, fill: HC.red }, svg);
+  const v = { open: true, draw(t) { const k = v.open ? E_(t, 0, 400, 'pop') : 1 - E_(t, 0, 300, 'in'), w = Math.max(0, 1.2 + 25 * k);
+    eye.setAttribute('d', `M50 12Q${50 + 2 * w} 50 50 88Q${50 - 2 * w} 50 50 12Z`); pupil.setAttribute('opacity', Math.max(0, Math.min(1, k * 2 - 1)));
+    lab.textContent = v.open ? 'Watching rival turns' : 'Fast-forward rival turns'; b.setAttribute('aria-pressed', String(v.open)); },
+    onReplay() { v.open = !v.open; } };
+  b.onclick = () => v.replay(); return v;
+}, 'Toggle');
+
+/* eclipse: round poster, the step disc changes phase; tile band loops */
+vignette('still', 'Round poster · eclipse + band', 'The disc shows the game step: dark for Step 1, a cream dome for Step 2, a blue bowl for Step 3 (600 ms MECH). The tile band loops while the poster is up.', (st) => {
+  const svg = stageSvg(st, 480, 300, HC.paper, 'Round poster with step disc and tile band');
+  txt(svg, 28, 52, 'ROUND', 22, HC.ink); txt(svg, 20, 210, '7', 190, HC.ink);
+  const id = 'stepclip'; svgEl('circle', { cx: 360, cy: 100, r: 62 }, svgEl('clipPath', { id }, svg)); svgEl('circle', { cx: 360, cy: 100, r: 62, fill: HC.dark }, svg);
+  const mg = svgEl('g', { 'clip-path': `url(#${id})` }, svg), top = svgEl('rect', { x: 298, y: 38, width: 124, height: 62, fill: HC.smoke }, mg), bot = svgEl('rect', { x: 298, y: 100, width: 124, height: 62, fill: HC.blue }, mg);
+  const lbl = txt(svg, 330, 196, '', 22, HC.ink);
+  const band = svgEl('svg', { x: 0, y: 220, width: 480, height: 80 }, svg);
+  const g6 = mountGrid(band, [{ verb: 'eclipse', bg: HC.red, fg: HC.dark }, { verb: 'snap', bg: HC.dark, fg: HC.yellow, fg2: HC.red }, { verb: 'hop', bg: HC.yellow, fg: HC.blue },
+    { verb: 'turn', bg: HC.dark, fg: HC.yellow, line: HC.smoke }, { verb: 'swap', bg: HC.red, fg: HC.yellow, fg2: HC.dark }, { verb: 'blink', bg: HC.red, fg: HC.smoke }], 6, { seed: 11 });
+  const ST = [{ c: 0, b: 0 }, { c: 1, b: 0 }, { c: 0, b: 1 }];
+  const v = { step: 1, prev: 0, draw(t) { const k = E_(t, 0, 600), a = ST[v.prev], z = ST[v.step];
+    top.setAttribute('transform', `translate(0 ${-62 * (1 - mixN(a.c, z.c, k))})`); bot.setAttribute('transform', `translate(0 ${62 * (1 - mixN(a.b, z.b, k))})`);
+    lbl.textContent = `STEP ${v.step + 1}`; if (reduced()) g6.rest(); else g6.frame(t); },
+    onReplay() { v.prev = v.step; v.step = (v.step + 1) % 3; } };
+  return v;
+}, 'Next step');
+
+/* win poster: the winner's colour fills tiles ring by ring with rise, faster each ring */
+vignette('still', 'Win poster · rise', 'The winner\'s colour wipes in on the left. On the right their tiles power up ring by ring from their first city, each ring quicker than the last, while the city count climbs.', (st) => {
+  const svg = stageSvg(st, 480, 300, HC.paper, 'Win poster for Petronord');
+  const panel = svgEl('rect', { height: 300, fill: HC.blue }, svg);
+  const head = svgEl('g', {}, svg); svgEl('circle', { cx: 80, cy: 110, r: 40, fill: HC.paper }, head); txt(head, 24, 200, 'PETRONORD', 30, HC.paper); txt(head, 24, 226, 'WINS', 18, HC.paper);
+  const cnt = txt(head, 24, 270, '', 22, HC.yellow);
+  const T = []; for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) { const x = 184 + c * 72, y = 10 + r * 72, ring = Math.max(c, 3 - r);
+    const g = svgEl('g', { transform: `translate(${x} ${y})` }, svg); svgEl('rect', { width: 70, height: 70, fill: HC.dark }, g);
+    T.push({ ring, strips: [0, 1, 2, 3].map(i => svgEl('rect', { x: i * 17.5, width: 17.6, fill: HC.blue }, g)) }); }
+  const RING = [700, 1100, 1400, 1600];
+  return { draw(t) { panel.setAttribute('width', 170 * E_(t, 0, 500)); head.setAttribute('opacity', E_(t, 300, 300));
+    let n = 0; T.forEach(tl => { const s0 = RING[tl.ring]; tl.strips.forEach((r, i) => { const h = 70 * E_(t, s0 + i * 50, 120); r.setAttribute('y', 70 - h); r.setAttribute('height', h); }); if (t >= s0 + 270) n++; });
+    cnt.textContent = `${Math.round(n * 14 / 16)} CITIES`; } };
+});
+
+/* controls */
+const apply = () => {
+  document.querySelectorAll('.seg').forEach(g => g.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === st[g.dataset.k]))));
+  if (st.theme === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.dataset.theme = st.theme;
+  if (reduced()) { cancelAnimationFrame(raf); raf = 0; last = null; restAll(); } else kick();
+};
+document.querySelectorAll('.seg').forEach(g => g.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; st[g.dataset.k] = b.dataset.v; apply(); }));
+apply();
+</script>
+</body>
+</html>

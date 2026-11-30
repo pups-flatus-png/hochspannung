@@ -46,6 +46,10 @@ const DESK = { auction: 620, resources: 620, build: 480, power: 520 }; const DES
 const ME = 0;
 const up = (t) => `<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="${t ? 'M6 1 11 10H1Z' : 'M6 11 1 2h10Z'}" fill="currentColor"/></svg>`;
 const pad2 = (n) => String(n).padStart(2, '0');
+/* which build is running: version15.js names it as <unix time><letter>; shown as the date and time it was made */
+const verHTML = () => { const m = /^(\d+)([a-z]*)$/.exec(self.GM2_BUILD || ''); if (!m) return '<p class="mn-v">Version: development copy</p>';
+  const d = new Date(+m[1] * 1000), when = `${d.getDate()} ${d.toLocaleString('en', { month: 'short' })} ${d.getFullYear()}, ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+  return `<p class="mn-v"><span class="lbl">Version</span><b class="num">${when}${m[2] ? ' · ' + m[2] : ''}</b>${self.GM2_NOTE ? `<small>${self.GM2_NOTE}</small>` : ''}</p>`; };
 const nameOf = (co) => CO_BH[co].name;
 const c7 = (co) => CO_BH[co];
 
@@ -115,7 +119,7 @@ export function mountScreen(host, o = {}) {
       const m = h('div', 'menu', `<div class="mn-g" role="group" aria-label="Rival turns"><span class="lbl">Rival turns</span><div class="mn-seg" data-k="rivals"><button aria-pressed="${prefs.rivals === 'step'}" data-v="step">Step</button><button aria-pressed="${prefs.rivals === 'watch' || !prefs.rivals}" data-v="watch">Watch</button><button aria-pressed="${fast()}" data-v="fast">Fast</button></div></div>
         <div class="mn-g" role="group" aria-label="Round poster"><span class="lbl">Round poster</span><div class="mn-seg" data-k="auto"><button aria-pressed="${!prefs.auto}" data-v="">On tap</button><button aria-pressed="${!!prefs.auto}" data-v="1">Automatic</button></div></div>
         <div class="mn-g" role="group" aria-label="Build animation"><span class="lbl">Build animation</span><div class="mn-seg" data-k="build"><button aria-pressed="${W.buildFx === 'rise'}" data-v="rise">Rise</button><button aria-pressed="${W.buildFx === 'stack'}" data-v="stack">Stack</button><button aria-pressed="${W.buildFx === 'scaffold'}" data-v="scaffold">Scaffold</button></div></div>
-        <button class="mn-i" data-k="rules">Rules</button><button class="mn-i" data-k="leave">Save and leave</button><button class="mn-i mn-quit" data-k="quit">Abandon game</button>`); stage.appendChild(m); A(m, [{ transform: 'translateY(-10px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 240);
+        <button class="mn-i" data-k="rules">Rules</button><button class="mn-i" data-k="leave">Save and leave</button><button class="mn-i mn-quit" data-k="quit">Abandon game</button>${verHTML()}`); stage.appendChild(m); A(m, [{ transform: 'translateY(-10px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 240);
       m.querySelectorAll('.mn-seg button').forEach(b => b.onclick = () => { const g = b.parentElement; if (g.dataset.k === 'auto') prefs.auto = !!b.dataset.v; else if (g.dataset.k === 'build') prefs.build = W.buildFx = b.dataset.v; else prefs.rivals = b.dataset.v; g.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
       m.querySelector('[data-k="leave"]').onclick = () => { m.remove(); o.onLeave?.(); };
       confirm2(m.querySelector('[data-k="quit"]'), 'Tap again to abandon', () => { m.remove(); o.onQuit?.(); }); m.querySelector('[data-k="rules"]').onclick = () => { m.remove(); mb.setAttribute('aria-expanded', 'false'); }; }; }
@@ -371,7 +375,7 @@ export function mountScreen(host, o = {}) {
     const ladder = (r, k, on, mine) => { const s = St(); const capR = E.CAP[r], left = s.resMarket[r], first = capR - left; const G = runs(r), nc = G.length, at = first + k;
       const by = new Array(capR).fill(null); let q = first; for (const x of [...hist[r]].reverse()) for (let j = 0; j < x.k && q > 0; j++) by[--q] = x.co;
       /* round 10: "the resource columns are tiny and squeezed". One line of facts above a full-width price rail; units sit side by side */
-      return `<div class="lr${on ? '' : ' nob'}${pickT && pickT.includes(r) ? ' pick11' : ''}" data-r="${r}"><div class="lr-h">${fuel(r, 26)}<b class="lr-n">${RES_BH[r].name}</b>
+      return `<div class="lr${on || !mine ? '' : ' nob'}${pickT && pickT.includes(r) ? ' pick11' : ''}" data-r="${r}"><div class="lr-h">${fuel(r, 26)}<b class="lr-n">${RES_BH[r].name}</b>
           <span class="lr-left"><b class="num">${left}</b> in the market</span><span class="lr-up" title="Refill next round"><b class="num">+${refill(r)}</b> next round</span><span class="lr-sp"></span>
           ${on ? `<b class="num lr-c">${k ? `<small>Cart ${k} ·</small> ${eur(Q.buyCost(s, r, k))}` : ''}</b><span class="lr-nx13">${Q.nextPrice(s, r, k) != null ? `${k ? 'then ' : 'next '}<b class="num">${eur(Q.nextPrice(s, r, k))}</b>` : 'sold out'}</span>` : `<span class="lr-x">${mine ? 'Your plants don’t burn it' : ''}</span>`}</div>
         <div class="lr-l" style="--cols:${nc}">${G.map(g => `<div class="lc${k && g.s < at && g.s + g.n > first ? ' has' : ''}">${at >= g.s && at < g.s + g.n ? '<u class="pm15" aria-hidden="true"></u>' : ''}<div>${Array.from({ length: g.n }, (_, j) => { const i = g.s + j; const sold = i < first, inB = !sold && i < first + k; const co = sold ? by[i] : null;
@@ -485,16 +489,18 @@ export function mountScreen(host, o = {}) {
     pre.resources = async (a) => { if (a.pid === ME) return; const s = St(); const dst = strip.querySelector(`.rs6-c[data-pid="${a.pid}"]`); if (!dst) return; const flights = [], all = [];
       const fx = h('div', 'fx'); root.appendChild(fx);
       for (const r of RES) { const k = a.cart?.[r] || 0; if (!k) continue; const first = E.CAP[r] - s.resMarket[r]; const cells = [...dec.querySelectorAll(`.lr[data-r="${r}"] .lc i`)].slice(first, first + k);
-        cells.forEach(c => c.classList.add('pick')); all.push(...cells.map(c => [c, r])); }
+        cells.forEach(c => c.classList.add('pick')); all.push(...cells.map(c => [c, r]));
+        const row = dec.querySelector(`.lr[data-r="${r}"]`), co = s.players[a.pid].co; row?.classList.add('now15'); row?.style.setProperty('--c', CO_BH[co].col);
+        const tag = h('span', 'tk15', `${coMark(co, 18)}<b>${nameOf(co)}</b> takes <b class="num">${k}</b> · <b class="num">${eur(Q.buyCost(s, r, k))}</b>`); row?.querySelector('.lr-sp')?.replaceWith(tag); if (tag.isConnected) eye(tag, true); }
       /* round 7: first the units they take light up in the market, then each lifts out and travels to their column */
       /* round 9: each unit lands in a free slot on the rival plant that burns it (the column's bought line if none fits) */
-      await wait(fast() ? 120 : 650); const tgt = dst.querySelector('.rs6-b') || dst; const taken = new Set();
+      await wait(fast() ? 120 : 1200); const tgt = dst.querySelector('.rs6-b') || dst; const taken = new Set();
       const slotFor = (r) => [...dst.querySelectorAll('.pr[data-n]')].flatMap(row => { const q = E.PLANTS[+row.dataset.n]; return q && (q.type === r || (q.type === 'hybrid' && (r === 'coal' || r === 'oil'))) ? [...row.querySelectorAll('.pr-f i:not(.on)')] : []; }).find(x => !taken.has(x));
       all.forEach(([c, r], i) => { const [x0, y0, w0] = rootLoc(c); const sl = slotFor(r); if (sl) taken.add(sl); const [tx, ty, tw, th] = rootLoc(sl || tgt); const tok = h('i', 'fly fly7', fuel(r, 18)); tok.style.setProperty('--c', CO_BH[s.players[a.pid].co].col); Object.assign(tok.style, { left: x0 + 'px', top: y0 + 'px', width: w0 + 'px', height: w0 + 'px' }); fx.appendChild(tok);
         const k = sl ? tw / w0 : .8, dx = tx + tw / 2 - x0 - w0 / 2, dy = ty + (sl ? th / 2 : 6) - y0 - w0 / 2;
-        flights.push(A(tok, arcKF(0, 0, dx, dy, Math.min(90, Math.max(24, Math.hypot(dx, dy) * .18)), 1, k), 700, { delay: i * 160, easing: 'linear' }).then(() => { if (sl) { sl.classList.add('on'); sl.innerHTML = fuel(r, 14); A(sl, [{ transform: 'scale(1.6)', background: PAL.yellow }, { transform: 'none' }], 300); } tok.remove(); }));
-        setTimeout(() => { c.classList.remove('pick'); c.className = 'sold took'; c.innerHTML = fuel(r, 16, 'empty'); }, (i * 160 + 120) / sp()); });
-      await Promise.all(flights); fx.remove(); };
+        flights.push(A(tok, arcKF(0, 0, dx, dy, Math.min(90, Math.max(24, Math.hypot(dx, dy) * .18)), 1, k), 1000, { delay: i * 400, easing: 'linear' }).then(() => { if (sl) { sl.classList.add('on'); sl.innerHTML = fuel(r, 14); A(sl, [{ transform: 'scale(1.6)', background: PAL.yellow }, { transform: 'none' }], 300); } tok.remove(); }));
+        setTimeout(() => { c.classList.remove('pick'); c.className = 'sold took'; c.innerHTML = fuel(r, 16, 'empty'); }, (i * 400 + 150) / sp()); });
+      await Promise.all(flights); fx.remove(); await wait(fast() ? 0 : 600); };
     post.resources = async (a, ev) => { const e = ev.find(x => x.type === 'ResourcesBought'); if (!e) return; const co = St().players[e.pid].co; bought[e.pid] = e.got; RES.forEach(r => { if (e.got[r]) hist[r].push({ co, k: e.got[r] }); });
       if (e.pid !== ME) { render(); await A(strip.querySelector(`.rs6-c[data-pid="${e.pid}"] .rs6-b`), [{ background: PAL.yellow }, { background: 'transparent' }], 600); } };
   }
