@@ -82,6 +82,9 @@ export function createStage(R, view, opt = {}) {
   const NI = Math.ceil((bx1 - bx0) / ST), NJ = Math.ceil((bz1 - bz0) / ST);
   const F = new Float32Array((NI + 1) * (NJ + 1)); for (let i = 0; i <= NI; i++) for (let j = 0; j <= NJ; j++) F[i * (NJ + 1) + j] = field([bx0 + i * ST, bz0 + j * ST]);
   const fAt = (i, j) => F[i * (NJ + 1) + j];
+  /* round 15 (user, maps cropped): the land's own corners, so the overview frames the coast and not only the cities */
+  const landBox = (() => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i <= NI; i++) for (let j = 0; j <= NJ; j++) if (fAt(i, j) <= 0) { const x = bx0 + i * ST, z = bz0 + j * ST; x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+    return x0 < x1 ? [[x0, z0], [x1, z1]] : Object.values(diaPos); })(); W.landBox = landBox;
   const clip = (poly, A, B) => { const nx = B[0] - A[0], nz = B[1] - A[1], mx = (A[0] + B[0]) / 2, mz = (A[1] + B[1]) / 2; const f = (p) => (p[0] - mx) * nx + (p[1] - mz) * nz; const out = [];
     for (let k = 0; k < poly.length; k++) { const p = poly[k], q = poly[(k + 1) % poly.length], fp = f(p), fq = f(q); if (fp <= 1e-9) out.push(p); if ((fp < -1e-9 && fq > 1e-9) || (fp > 1e-9 && fq < -1e-9)) { const t = fp / (fp - fq); out.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); } } return out; };
   const upTri = (g, a, b, c, col) => { const ny = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]); return ny >= 0 ? g.tri(a, b, c, col) : g.tri(a, c, b, col); };
@@ -217,7 +220,8 @@ export function createStage(R, view, opt = {}) {
   const pathOf = (a, b) => { const A2 = diaPos[a], B2 = diaPos[b]; const o = octilinear(A2, B2); const c2 = o.length === 3 ? o[1] : [(A2[0] + B2[0]) / 2, (A2[1] + B2[1]) / 2]; return [A2, c2, B2]; };
 
   /* ---------- cities: a cluster, one block per company; power fills each block with strips, bottom to top ---------- */
-  const owners = {}; view.players.forEach(p => p.cities.forEach(c => (owners[c] ||= []).push(p.co)));
+  const owners = {}; if (view.owners) Object.entries(view.owners).forEach(([c, ps]) => owners[c] = ps.map(pid => view.players[pid].co)); /* round 15: in the order they connected */
+  else view.players.forEach(p => p.cities.forEach(c => (owners[c] ||= []).push(p.co)));
   const BIG = ['berlin', 'hamburg', 'muenchen', 'koeln', 'frankfurt'];
   const NS = 4;
   const block = (co, k = 1) => ({ co, k, fk: k, foot: add(P.cube, CO_BH[co].col), it: add(P.cube, CO_BH[co].col), band: add(P.cube, PAL.ink2), cap: add(P.cube, PAL.paper), fl: Array.from({ length: 3 }, () => add(P.cube, PAL.ink2)), strips: Array.from({ length: NS }, () => add(P.cube, PAL.yellow)) });
@@ -238,7 +242,7 @@ export function createStage(R, view, opt = {}) {
   const tiersUp = (C) => TH * C.s * (Math.min(1, Math.max(0, C.nK - 1)) + Math.min(1, Math.max(0, C.nK - 2)));
   /* round 13 (review of round 12): "prefer the old houses" and "make the cities braver". An empty city is a square stone
      plinth with two small white houses, as in round 11. Each company that connects puts its own house on it; every new
-     company adds a terrace and one floor to each house already there (the first builder stays tallest), so a city keeps
+     company adds a terrace; round 15: each later house is wider and one floor taller than the one before, so a city keeps
      growing over the game. Floors read as dark bands. Three companies: a yellow diamond on top (the user wanted another
      shape than the crown). A powered city keeps a slow yellow pulse under its plinth. */
   const FH = .19;
@@ -252,8 +256,8 @@ export function createStage(R, view, opt = {}) {
     [k1, k2].forEach((k, i) => { const w = TIER[i] * s * (.82 + .18 * k); const hh = TH * s * k;
       C.tiers[i].m = k > .001 ? T(x, y, z, 0, w, hh, w) : ZERO; C.tiers[i].ex = [.42, 1, 0, 4]; C.tierE[i].m = k > .001 ? T(x, y, z, 0, w * 1.04, .014 * s, w * 1.04) : ZERO; C.tierE[i].ex = [0, k, 0, 0]; /* a dark foot line under each terrace, so the step reads */ y += hh; });
     const sl = SLOT3[Math.min(4, n)] || []; let top = 0, tx = x, tz = z; const lit0 = C.glow; const yT = y;
-    C.blocks.forEach((b, i) => { const y = yT + (b.dy || 0); /* round 13: a new house falls (dy) and squashes on landing (sq) */ const [ox0, oz0] = sl[i] || [0, 0], ox = ox0 * 1.25, oz = oz0 * 1.25; const sq = b.sq ?? 1; const w = (n === 1 ? .27 : .19) * s * (1 + (1 - sq) * .5);
-      const flr = Math.max(1, nV - i); const ht = Math.max(.001, FH * s * flr * b.k * sq);
+    C.blocks.forEach((b, i) => { const y = yT + (b.dy || 0); /* round 13: a new house falls (dy) and squashes on landing (sq) */ const [ox0, oz0] = sl[i] || [0, 0], ox = ox0 * 1.25, oz = oz0 * 1.25; const sq = b.sq ?? 1; const w = (n === 1 ? .27 : .19 + .03 * i) * s * (1 + (1 - sq) * .5);
+      const flr = Math.max(1, Math.min(nV, i + 1)); /* round 15 (user): each later company builds bigger and taller, so the order of connection reads */ const ht = Math.max(.001, FH * s * flr * b.k * sq);
       const bx = x + ox * s, bz = z + oz * s; b.geo = { bx, y, bz, w, ht: FH * s * flr }; b.it.m = b.k > .001 ? T(bx, y, bz, 0, w, ht, w) : ZERO; b.foot.m = ZERO;
       const lit = Math.max(lit0, b.co === W.spot ? C.spotK : 0); const off = W.onlyCo && b.co !== W.onlyCo; const wh = b.white || 0;
       tint(b.it, off ? '#B5AE9F' : wh > .01 ? '#' + hex(CO_BH[b.co].col).slice(0, 3).map(v => Math.round((v + (1 - v) * wh) * 255).toString(16).padStart(2, '0')).join('') : CO_BH[b.co].col); b.it.ex = [wh * 1.6, 1, 0, 0];
@@ -531,7 +535,7 @@ export function createStage(R, view, opt = {}) {
   const fit = (pts, aspect, pitch, pad, minSpan) => { const xs = pts.map(p => p[0]), zs = pts.map(p => p[1]); const x0 = Math.min(...xs) - pad, x1 = Math.max(...xs) + pad, z0 = Math.min(...zs) - pad, z1 = Math.max(...zs) + pad;
     const fov = .3; const span = Math.max(minSpan, (x1 - x0) / aspect, (z1 - z0) * Math.sin(pitch) + .9); return { tx: (x0 + x1) / 2, tz: (z0 + z1) / 2 + .7, ty: 0, fov, pitch, yaw: 0, /* round 14: straight, never skewed */ dist: 1.05 * span / (2 * Math.tan(fov / 2)) }; };
   /* bot: the share of the view covered from below (the rival strip in the fuel phase); the map is framed into the space above it */
-  W.frameAll = (aspect, bot = 0) => { const f = fit(Object.values(diaPos), aspect / (1 - bot), .9, .5, 6); if (!bot) return f;
+  W.frameAll = (aspect, bot = 0) => { const f = fit(landBox, aspect / (1 - bot), .9, .3, 6); f.tz -= .7; /* round 15 (user, maps cropped): frame the land; centred, as the order bar covers the top */ if (!bot) return f;
     const span = f.dist * 2 * Math.tan(f.fov / 2) / 1.05; f.dist /= (1 - bot); const V = span / (1 - bot); f.tz += (V * bot / 2) / Math.sin(f.pitch); return f; };
   W.frameIds = (ids, aspect) => fit(ids.map(i => diaPos[i]), aspect, .95, 1.6, 8);
   return W;

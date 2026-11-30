@@ -10,6 +10,7 @@ import { DE } from '../../studio/state.js';
 import { CO_BH, coMark, MAP } from './tokens.js';
 import { confirm2 } from './screen.js';
 import { statsHTML } from './stats13.js';
+import { setLang } from './i18n.js';
 
 const W = 1180, H = 820, HZ = 560;
 export const HC = { paper: '#F2EFE7', ink: '#161616', red: '#D7301F', blue: '#24587F', yellow: '#F1BE00', night: '#121212', smoke: '#E2DCCD', dark: '#2B2B2B', ink2: '#3A3936' };
@@ -272,6 +273,7 @@ export function panel(root, kind, o = {}) {
     draw(); }
   else { sh.setAttribute('aria-label', 'Settings');
     sh.innerHTML = `${head('Settings')}<div class="h8-set">
+      ${seg('lang', [['en', 'English'], ['de', 'Deutsch']], 'Language', 'Sprache / language of every screen.')}
       ${seg('rivals', [['step', 'Step'], ['watch', 'Watch'], ['fast', 'Fast']], 'Rival turns', 'Step waits for your tap before every rival move; Watch plays them at reading pace; Fast skips ahead.')}
       ${seg('auto', [['false', 'On tap'], ['true', 'Automatic']], 'Next phase', 'On tap waits for Continue when a phase is done.')}
       ${seg('names', [['chosen', 'Chosen only'], ['all', 'All cities']], 'City names', 'Show names only for the cities you are looking at, or always.')}
@@ -279,7 +281,7 @@ export function panel(root, kind, o = {}) {
       ${seg('map', [['color', 'Coloured'], ['tone', 'Tone on tone'], ['cream', 'Cream']], 'Map style', 'How the map is printed. Applies to the next screen you open.')}
       ${seg('motion', [['full', 'Full'], ['reduced', 'Reduced']], 'Motion', 'Reduced shows every finished picture at once.')}</div>`;
     sh.querySelectorAll('.su-seg').forEach(g => g.querySelectorAll('button').forEach(b => b.onclick = () => { const k = g.dataset.k, v = b.dataset.v;
-      p[k] = k === 'auto' ? v === 'true' : v; if (k === 'motion') D.reduced = v === 'reduced'; if (k === 'map') MAP.style = v; o.onChange?.(k, p[k]);
+      p[k] = k === 'auto' ? v === 'true' : v; if (k === 'motion') D.reduced = v === 'reduced'; if (k === 'map') MAP.style = v; if (k === 'lang') setLang(v); o.onChange?.(k, p[k]);
       g.querySelectorAll('button').forEach(x => x.setAttribute('aria-checked', x === b)); })); }
   root.appendChild(wrap);
   const E = 'cubic-bezier(.7,0,.2,1)';

@@ -3,7 +3,9 @@
 .su13-grid .su11-mt { display: none; }
 .su13-maps { gap: 8px; }
 .su13-maps button { padding: 6px 6px 10px; }
-.su13-maps button svg { aspect-ratio: auto; width: 100%; height: 112px; } /* the stage is a fixed 1180×820 frame, so a fixed height fits three rows */
+.su13-maps button svg { aspect-ratio: auto; width: 100%; height: 100px; } /* the stage is a fixed 1180×820 frame, so a fixed height fits three rows */
+.su13-maps { grid-template-columns: repeat(7, minmax(0, 1fr)); } /* round 15 (user, "overlapping"): 19 maps make a fourth row under the Back / Next bar; seven columns keep them to three rows */
+.su13-maps button { overflow-wrap: anywhere; }
 /* map panel (review q08): no white banner. The map fills the left half on a yellow disc; name, regions and rules stand to its right */
 .mp14-p { width: min(1100px, 96%); grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); grid-template-rows: auto 1fr auto; gap: 18px 28px; padding: 28px 30px 0 40px; }
 .mp14-map { grid-column: 1; grid-row: 1 / -1; position: sticky; top: 0; align-self: start; height: calc(100% - 0px); min-height: min(720px, 86vh); padding: 0; background: radial-gradient(circle at 54% 48%, var(--yellow) 0 38%, transparent 38.3%); }
@@ -38,3 +40,108 @@
 
 /* round 15: all 19 boards are playable; a board's own rules are named but not yet enforced */
 .mp15-note { grid-column: 2; margin: 0; padding: 10px 14px; background: var(--yellow); color: var(--ink); font-size: 14px; line-height: 1.35; }
+
+/* round 15 (review: "too busy", "the number repeats the sentence", "Idle is not symmetrical", "Power all need not be a banner"):
+   each plant is one row with a fixed grid: poster, fuel, and a round switch that holds the city count.
+   Off: an ink ring. On: a filled yellow disc. Power all is the master switch at the foot of that same column. */
+.screen .pw { gap: 8px; }
+.screen .pw-r { grid-template-columns: 96px minmax(0, 1fr) 64px !important; gap: 16px; padding: 0 16px 0 0; min-height: 76px; background: var(--paper2); box-shadow: none; opacity: 1; filter: none; }
+.screen .pw-r.on { background: var(--white); box-shadow: inset 0 0 0 3px var(--ink); }
+.screen .pw-r::after, .screen .pw-r.on::after { display: none; }
+.screen .pw-r:not(.on) .po { filter: grayscale(.9); opacity: .55; }
+.screen .pw-r .pw-st { justify-content: flex-start; }
+.screen .pw-r:not(.on) .pw-st { opacity: .5; }
+.pw15-sw { width: 56px; height: 56px; justify-self: end; border-radius: 50%; display: grid; place-items: center; box-shadow: inset 0 0 0 3px var(--ink); transition: background .25s, box-shadow .25s; }
+.pw15-sw b { font: 700 26px/1 var(--f-d); color: var(--ink); }
+.pw-r.on .pw15-sw { background: var(--yellow); box-shadow: inset 0 0 0 3px var(--ink), 0 0 0 5px var(--yellow); }
+.pw-r:not(.on):hover .pw15-sw { background: var(--white); }
+.pw15-foot { display: flex; align-items: center; justify-content: flex-end; gap: 14px; margin-top: 14px; padding-right: 12px; }
+.pw15-foot > span { font: 700 15px/1 var(--f-d); color: var(--ink2); }
+.screen .pw15-foot .pw14-all { all: unset; box-sizing: border-box; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); cursor: pointer; box-shadow: 4px 4px 0 var(--yellow); }
+.screen .pw15-foot .pw14-all svg { width: 28px; height: 28px; fill: var(--yellow); }
+.screen .pw15-foot .pw14-all:hover { box-shadow: 6px 6px 0 var(--yellow); }
+.screen .pw15-foot .pw14-all:active { box-shadow: 2px 2px 0 var(--yellow); transform: translate(2px, 2px); }
+.screen .pw15-foot .pw14-all:focus-visible { outline: 3px solid var(--blue); outline-offset: 4px; }
+.screen .pw15-foot .pw14-all:disabled { opacity: .4; cursor: default; }
+
+/* round 15: the city meter replaces the squeezed income track */
+.screen .pay.pw15-m { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-auto-flow: row; align-items: stretch; gap: 0; margin-top: auto; background: var(--ink); color: var(--white); }
+.pw15-h { display: flex; flex-wrap: wrap; align-content: center; gap: 5px; padding: 14px 16px; }
+.screen .pw15-m .pc { width: 30px; height: 30px; padding: 0; display: grid; place-items: center; background: transparent; box-shadow: inset 0 0 0 2px #5a5853; }
+.screen .pw15-m .pc { color: #7d7972; } .screen .pw15-m .pc .city-ic { margin: 0; font-size: 18px; }
+.screen .pw15-m .pc.tgt { background: rgba(241,190,0,.22); box-shadow: inset 0 0 0 2px var(--yellow); }
+.screen .pw15-m .pc.tgt { color: var(--yellow); }
+.screen .pw15-m .pc.cur { background: var(--yellow); box-shadow: none; }
+.screen .pw15-m .pc.cur { color: var(--ink); }
+.screen .pw15-m .pc.sp { box-shadow: none; background: repeating-linear-gradient(135deg, transparent 0 4px, rgba(241,190,0,.4) 4px 6px); }
+.pw15-i { display: grid; align-content: center; justify-items: end; gap: 4px; min-width: 150px; padding: 12px 18px; background: var(--yellow); color: var(--ink); }
+.pw15-i .lbl { font: 600 12px/1.2 var(--f-t, inherit); color: var(--ink); opacity: .8; text-align: right; }
+.pw15-i b { font-size: 46px; line-height: .95; }
+.screen .pw-st em { font: italic 500 13px/1 var(--f-t, inherit); color: var(--grey); align-self: center; }
+.screen .pw-st i.need { background: transparent; box-shadow: inset 0 0 0 1.5px var(--paper3); opacity: .55; }
+
+/* round 15 (review: "geometric is too artsy and arbitrary"): the round poster keeps only the ink disc, the number and the stage */
+.mr14 i:not(.mr-circle) { display: none; }
+
+/* round 15, fuel: no − / + on the market tiles (you buy under each plant); the rival ladder's units shrink to their column;
+   your cash closes the rival column */
+.ph-resources .ws13-rf .qty { display: none; }
+.ph-resources .lad10 .lc > div { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; width: 100%; }
+.ph-resources .lad10 .lr-l i { width: auto; min-width: 0; height: 28px; }
+.ph-resources .lad10 .lr-l i svg, .ph-resources .lad10 .lr-l i .fuel { max-width: 100%; }
+.rs14 .rf14-cash { position: sticky; bottom: 0; display: flex; align-items: baseline; gap: 10px; min-height: 64px; padding: 10px 14px; flex-wrap: wrap; }
+.rs14 .rf14-cash b { font-size: 34px; }
+.ph-resources .rs14.rv-strip { gap: 6px; } .ph-resources .rs14 .rs6-c { padding: 8px 10px; }
+
+/* round 15 (user): in stage 3 six plants are on sale and the bid banner was pushed out of view. The market rows give way
+   to the banner: with five or more plants the cards are shorter. */
+.screen.ph-auction .dec > .mk-now:has(.mk:nth-child(5)) .mk .po.md { height: 118px; } .screen.ph-auction .dec > .mk-now:has(.mk:nth-child(5)) .mk.sel .po.md { height: 140px; }
+
+/* round 15 (user, "fix overlap"): on the narrow desk a long Continue label squeezed the done line under it. The done line
+   keeps one line; the button takes the rest and names only what comes next ("Round 10", "Final count"). */
+.commit.endc { grid-template-columns: auto minmax(0, 1fr); }
+.commit.endc .endph b { white-space: nowrap; font-size: 18px; }
+.commit.endc .endph-go { min-width: 0; } .commit.endc .endph-go span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* round 15, second pass: the cash-out track is the income table as a staircase. Each step's height is what that many
+   powered cities pay; the step you reach is yellow, the steps before it fill in as you switch plants on. */
+.screen .pay.pw16 { grid-template-columns: minmax(0, 1fr) auto; min-height: 132px; }
+.pw16 .pw15-h { flex-wrap: nowrap; align-items: flex-end; align-content: stretch; gap: 3px; padding: 26px 14px 12px; min-width: 0; }
+.screen .pw16 .pc, .pw16 .pc0 { position: relative; flex: 1 1 0; min-width: 0; max-width: 40px; width: auto; height: var(--h); min-height: 22px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; padding: 0 0 5px; background: #2e2d2a; box-shadow: inset 0 3px 0 #5a5853; color: #8d8981; transition: height .3s; }
+.pw16 .pc0 { max-width: 16px; background: #24231f; box-shadow: inset 0 3px 0 #403f3a; }
+.pw16 .pc em, .pw16 .pc0 em { position: absolute; left: 50%; bottom: 100%; transform: translate(-50%, -3px); font: 600 10px/1 var(--f-m, monospace); font-style: normal; color: #8d8981; white-space: nowrap; }
+.pw16 .pc0 em { display: none; }
+.pw16 .many .pc em { display: none; } .pw16 .many .pc.tgt:last-of-type em, .pw16 .many .pc.cur em { display: block; }
+.screen .pw16 .pc .city-ic { font-size: 15px; margin: 0; }
+.screen .pw16 .pc.tgt { background: rgba(241,190,0,.28); box-shadow: inset 0 3px 0 var(--yellow); color: var(--yellow); }
+.screen .pw16 .pc.tgt em { color: var(--yellow); }
+.screen .pw16 .pc.cur { background: var(--yellow); box-shadow: inset 0 3px 0 var(--white); color: var(--ink); }
+.screen .pw16 .pc.cur em { color: var(--yellow); }
+.screen .pw16 .pc.sp { background: repeating-linear-gradient(135deg, transparent 0 4px, rgba(241,190,0,.28) 4px 6px); box-shadow: inset 0 0 0 1px rgba(241,190,0,.35); }
+.screen .pw16 .pc.sp em { color: #6a675f; }
+/* the highest step you reach carries the red cap, the one thing the eye lands on */
+.screen .pw16 .pc.tgt:not(:has(+ .pc.tgt)) { background: var(--yellow); color: var(--ink); box-shadow: inset 0 6px 0 var(--red); }
+.screen .pw16 .pc.tgt:not(:has(+ .pc.tgt)) em { font-size: 13px; font-weight: 700; color: var(--white); }
+.pw16 .pw15-i { min-width: 140px; }
+.pw16 .pw15-i b { font-size: 52px; }
+
+/* round 15, second pass: the power plate over the map */
+.tally.t16 { right: 28px; bottom: 28px; min-width: 330px; padding: 22px 30px 20px 30px; overflow: hidden; background: var(--ink); color: var(--white); box-shadow: 10px 10px 0 var(--yellow); animation: none; isolation: isolate; }
+.t16 .t16-sun { position: absolute; z-index: -1; right: -70px; top: -70px; width: 250px; height: 250px; border-radius: 50%; background: var(--red); transform: scale(.35); transform-origin: 70% 30%; transition: transform .35s cubic-bezier(.2,.9,.3,1.3); }
+.t16 .t16-bolt { position: absolute; right: 22px; top: 18px; width: 54px; height: 54px; fill: var(--yellow); }
+.t16 .lbl { color: var(--yellow); letter-spacing: .14em; }
+.tally.t16 > b { font-size: 96px; color: var(--white); }
+.tally.t16 .t-s { color: var(--white); font-size: 18px; } .tally.t16 .t-s b { color: var(--yellow); font-size: 24px; }
+.t16 .t16-bar { display: block; height: 8px; margin-top: 12px; background: #3a3935; } .t16 .t16-bar i { display: block; height: 100%; background: var(--yellow); transform: scaleX(0); transform-origin: left; transition: transform .3s ease-out; }
+.t16 .t16-ring { position: absolute; left: 30px; top: 40px; width: 120px; height: 120px; border-radius: 50%; box-shadow: inset 0 0 0 5px var(--yellow); pointer-events: none; }
+.t16-coin { position: absolute; z-index: 20; padding: 8px 16px; background: var(--yellow); color: var(--ink); font-size: 34px; border-radius: 999px; box-shadow: 0 0 0 4px var(--ink); pointer-events: none; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .t16 .t16-sun, .t16 .t16-bar i { transition: none; } }
+
+/* round 15: the Randomise button lost its right padding to a button reset; the label touched the edge */
+.su-h .su7-rnd { padding: 0 18px !important; }
+
+/* round 15: a rotated mid-cost tag also rotated its own translate (individual rotate applies before transform), so the
+   diamonds landed beside the map. The diamond is now a rotated backing; the tag itself stays unrotated. */
+.tag.cost12.mid14 { rotate: none; background: none; box-shadow: none; }
+.tag.cost12.mid14::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--paper); box-shadow: 0 0 0 2px var(--ink); rotate: 45deg; }
+.tag.cost12.mid14 .num { rotate: none; position: relative; }

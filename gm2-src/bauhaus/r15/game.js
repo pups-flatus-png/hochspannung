@@ -6,9 +6,13 @@ import { createController } from '../../studio/play.js';
 import { mountScreen, phaseOf } from './screen.js';
 import { mountStart } from './start.js';
 import { mountMoment } from './moments.js';
-import { CO_BH, MODE, MAP } from './tokens.js';
+import { CO_BH, MODE, MAP, RES_BH, PLANT_BH } from './tokens.js';
+import { MAPS } from './maps.js';
 import { D } from '../../studio/director.js';
 import { MAP_ID } from './mapdata.js';
+import { setLang } from './i18n.js';
+/* round 15 (user): on the deluxe maps garbage is natural gas, so every label says so */
+if (MAPS.find(m => m.id === MAP_ID)?.rules?.some(r => /natural gas/i.test(r.t))) { RES_BH.garbage.name = 'Natural gas'; PLANT_BH.garbage.label = 'Gas'; }
 
 /* Round 9: one saved game (gm2-save), settings (gm2-prefs) and lifetime records (gm2-stats) live in localStorage. */
 const LS = { get(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }, del(k) { try { localStorage.removeItem(k); } catch {} } };
@@ -26,6 +30,7 @@ export function mountGame(host, o = {}) {
   /* round 11: Monument is the opening (the other four stay reachable from the concept page's Opening buttons) */
   prefs.opening = o.opening != null ? o.opening : 1; /* round 15: the Sun is the default opening */
   if (prefs.motion === 'reduced') D.reduced = true;
+  setLang(prefs.lang);
   if (['cream', 'tone', 'color'].includes(prefs.map)) MAP.style = prefs.map; /* round 13 (q06): map style lives in Settings */
   const save = () => { if (C && cfg && phaseOf(C.ES) !== 'over') LS.set('gm2-14-save', { v: 1, cfg, ES: C.ES }); };
   const load = () => { const s = LS.get('gm2-14-save'); if (!s?.ES || !s.cfg || s.v !== 1) return false;

@@ -111,7 +111,8 @@ export function mountMoment(host, kind = 'round', o = {}) {
       A(pv, [{ background: 'rgba(17,17,17,0)' }, { background: 'rgba(17,17,17,.82)' }], 300); A(pv.querySelector('.pv14-slot'), [{ transform: 'scaleX(0)' }, { transform: 'none' }], 260);
       A(pv.querySelector('.pv14-sheet'), [{ clipPath: 'inset(0 0 100% 0)', transform: 'translateY(-40px)' }, { clipPath: 'inset(0 0 0 0)', transform: 'none' }], 1400, { delay: 220, easing: 'cubic-bezier(.5,0,.15,1)' });
       A(pv.querySelector('.pv14-b'), [{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], 300, { delay: 1500 });
-      pv.querySelector('.pv14-x').onclick = () => A(pv, [{ opacity: 1 }, { opacity: 0 }], 220).then(() => pv.remove());
+      const shut = () => { if (pv.dataset.out) return; pv.dataset.out = 1; A(pv, [{ opacity: 1 }, { opacity: 0 }], 220).then(() => pv.remove()); };
+      pv.onclick = (e) => { if (!e.target.closest('.pv14-s')) shut(); }; /* round 15 (user): a click anywhere but Save closes it */ pv.onkeydown = (e) => { if (e.key === 'Escape') shut(); };
       pv.querySelector('.pv14-s').onclick = (e) => savePoster(e.currentTarget, V, w, co, o.level); pv.querySelector('.pv14-s').focus(); }; root.querySelector('.w6-map').onclick = () => { root.classList.toggle('w6-full'); R.resize(); R.invalidate(); };
     const cv = root.querySelector('canvas'); R = createRenderer(cv, { shadowSize: 2048, post: true, preserve: true });
     const W = createStage(R, V, { plantType: (n) => E.PLANTS[n].type, style: MAP.style, me: co }); const cam = attachCamera(R, cv, { onMove: () => {}, lim: { dist: [4, 90], x: [-14, 14], z: [-14, 14], pitch: [.3, 1.4] } });
@@ -164,7 +165,7 @@ export function mountMoment(host, kind = 'round', o = {}) {
         A(b, [{ transform: 'translate(-50%, -50%) scale(.2) rotate(45deg)', opacity: 1 }, { transform: `translate(-50%, -50%) scale(${1.5 * k}) rotate(45deg)`, opacity: 0 }], 700, { delay: 80 });
         A(d, [{ transform: 'translate(-50%, -50%) scale(1.6)', opacity: 1 }, { transform: 'translate(-50%, -50%) scale(.6)', opacity: 0 }], 520).then(() => f.remove()); };
       /* round 12: no veil — the light-up plays on the bright paper map (q39) */
-      let skip = false; hud.querySelector('.w10-skip').onclick = () => { skip = true; };
+      let skip = false; hud.querySelector('.w10-skip').onclick = () => { skip = true; }; root.addEventListener('click', () => { skip = true; }); /* round 15 (user): a click anywhere skips to the result */
       const fC = W.frameIds([order[0]], asp()), fA = W.frameAll(asp()), fN = W.frameIds(order, asp()); let prog = 0, pv = 0, spin = true; const t0 = performance.now(); const stop = R.hold();
       const lerp2 = (a, b, k) => a + (b - a) * k; const sm = (x) => x * x * (3 - 2 * x);
       const cam9 = () => { if (!spin || !root.isConnected) { stop(); return; } pv += (prog - pv) * .06; const k = sm(Math.min(1, pv)); const t = (performance.now() - t0) / 1000;

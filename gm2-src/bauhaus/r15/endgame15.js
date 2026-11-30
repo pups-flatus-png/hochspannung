@@ -220,7 +220,7 @@ function finish(sv, C) { const { W, H, po, D } = C, Wd = D.W; const dur = 11.4, 
    04 THE LAST PULSE — storyboard: one pulse from the winner's first city runs through the network, waves leave the map,
    the board becomes a constructivist composition, the winner's bar rises highest, then ranking, statistics and a skyline under a red sun
    ====================================================================================================== */
-function lastPulse(sv, C) { const { W, H, po, D } = C, Wd = D.W; const s = po ? .5 : 1, b = (x) => x * s, dur = b(30);
+function lastPulse(sv, C) { const { W, H, po, D } = C, Wd = D.W; const s = .48, b = (x) => x * s, dur = b(30); /* round 15 (user): under 15 s, the same storyboard at 0.48 speed */
   S('rect', { width: W, height: H, fill: LP.iv }, sv); const dark = S('rect', { width: W, height: H, fill: LP.ink }, sv);
   const box = po ? { x: 30, y: H * .1, w: W - 60, h: H * .5 } : { x: W * .2, y: H * .04, w: W * .6, h: H * .92 }; const B = board(sv, box, D), F = B.F;
   const win = D.win, origin = win.net[0];

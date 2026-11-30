@@ -1,0 +1,160 @@
+/* Round 15 (user, q22): German or English, switched in Settings. The screens are written in English; in German a
+   MutationObserver swaps each text node, aria-label and title for its German form as it appears, and keeps the English
+   original so switching back restores it. Exact strings first, then patterns for strings with numbers or names.
+   shortcut: strings missing from WORDS stay English; add them here when they turn up. */
+const WORDS = {
+  // menu and setup
+  'Play': 'Spielen', 'PLAY': 'SPIELEN', 'New game': 'Neues Spiel', 'New': 'Neu', 'Continue': 'Weiter', 'Menu': 'Menü', 'Back': 'Zurück', 'Close': 'Schließen', 'Cancel': 'Abbrechen', 'Done': 'Fertig', 'Change': 'Ändern', 'Ready': 'Bereit', 'Skip': 'Überspringen',
+  'Settings': 'Einstellungen', 'Statistics': 'Statistik', 'How to play': 'Spielanleitung', 'The five steps of a round': 'Die fünf Schritte einer Runde', 'Your games and records': 'Deine Spiele und Rekorde', 'Rivals, pace, names, motion': 'Rivalen, Tempo, Namen, Bewegung',
+  'The energy strategy game': 'Das Energie-Strategiespiel', 'Abandon game': 'Spiel aufgeben', 'Abandon this game': 'Dieses Spiel aufgeben', 'Tap again to abandon': 'Zum Aufgeben noch einmal tippen', 'Tap again to abandon it': 'Zum Aufgeben noch einmal tippen', 'Save and leave': 'Speichern und verlassen',
+  'Tutorial game': 'Lernspiel', 'A guided first game is planned for a later round.': 'Ein geführtes erstes Spiel ist für eine spätere Runde geplant.',
+  'How do you want to play?': 'Wie willst du spielen?', 'Choose how you want to play.': 'Wähle, wie du spielen willst.', 'Classic': 'Klassisch', 'Classic table': 'Klassischer Tisch', 'Founders’ Era': 'Gründerzeit',
+  'The board game’s rules, nothing added. Companies are colours.': 'Die Regeln des Brettspiels, nichts dazu. Firmen sind Farben.',
+  'Lead a company with its own story, a bonus and a malus. Every game plays differently.': 'Führe eine Firma mit eigener Geschichte, einem Bonus und einem Malus. Jedes Spiel läuft anders.',
+  'Which company do you lead?': 'Welche Firma führst du?', 'Choose your colour': 'Wähle deine Farbe', 'Your colour': 'Deine Farbe', 'Colour': 'Farbe', 'Your company': 'Deine Firma', 'Your rivals, dealt at random': 'Deine Rivalen, zufällig verteilt',
+  'How many companies at the table?': 'Wie viele Firmen am Tisch?', 'Players': 'Spieler', 'players': 'Spieler', 'companies': 'Firmen',
+  'Duel': 'Duell', 'Head to head, 21 cities to end': 'Kopf an Kopf, 21 Städte bis zum Ende', 'Small table': 'Kleiner Tisch', 'Three companies, 17 cities': 'Drei Firmen, 17 Städte', 'The usual game, 17 cities': 'Das übliche Spiel, 17 Städte', 'Five companies, 15 cities': 'Fünf Firmen, 15 Städte', 'Six companies, 14 cities': 'Sechs Firmen, 14 Städte', 'Crowded': 'Volles Haus',
+  'How hard should the rivals play?': 'Wie stark sollen die Rivalen spielen?', 'Difficulty': 'Schwierigkeit', 'DIFFICULTY': 'SCHWIERIGKEIT', 'AI difficulty': 'KI-Stärke', 'Default difficulty': 'Standard-Schwierigkeit', 'Normal': 'Normal', 'Hard': 'Schwer', 'Expert': 'Experte',
+  'Rivals bid with discipline and build toward room to grow.': 'Rivalen bieten mit Disziplin und bauen dorthin, wo Platz zum Wachsen ist.', 'Rivals play a sound game and punish a weak turn.': 'Rivalen spielen solide und bestrafen einen schwachen Zug.', 'Rivals squeeze every euro and race you to the end.': 'Rivalen holen jeden Euro heraus und rennen mit dir ins Ziel.',
+  'Bid with care · build to their plants': 'Vorsichtig bieten · passend zu den Kraftwerken bauen', 'Never overpay · plan their routes': 'Nie zu viel zahlen · Routen planen', 'Tight bids · lean reserves · no mistakes': 'Knappe Gebote · schlanke Reserven · keine Fehler',
+  'Choose a map': 'Wähle eine Karte', 'Map': 'Karte', 'All maps ›': 'Alle Karten ›', 'Change map ›': 'Karte wechseln ›', 'Back to maps': 'Zurück zu den Karten', 'Play this map': 'Diese Karte spielen', 'Not yet playable': 'Noch nicht spielbar', 'Germany': 'Deutschland',
+  'Which regions are in play?': 'Welche Regionen sind im Spiel?', 'Regions': 'Regionen', 'regions': 'Regionen', 'Randomise': 'Zufällig', 'Randomise regions': 'Regionen zufällig', 'These regions must touch each other.': 'Diese Regionen müssen sich berühren.', 'Ready: the regions touch each other.': 'Bereit: die Regionen berühren sich.', 'Ready to play': 'Bereit zum Spielen',
+  'Standard rules': 'Grundregeln', 'Rules': 'Regeln', 'No special rules on this map: the classic game, as printed.': 'Keine Sonderregeln auf dieser Karte: das klassische Spiel, wie gedruckt.',
+  'Round 15 plays this board with the base rules. Its special rules come in the next round.': 'Runde 15 spielt diese Karte mit den Grundregeln. Ihre Sonderregeln kommen in der nächsten Runde.',
+  // settings
+  'Rival turns': 'Züge der Rivalen', 'Step': 'Schritt', 'Watch': 'Zuschauen', 'Fast': 'Schnell', 'Next phase': 'Nächste Phase', 'On tap': 'Auf Tippen', 'Automatic': 'Automatisch',
+  'Step waits for your tap before every rival move; Watch plays them at reading pace; Fast skips ahead.': 'Schritt wartet vor jedem Rivalenzug auf dein Tippen; Zuschauen spielt sie im Lesetempo; Schnell springt vor.',
+  'On tap waits for Continue when a phase is done.': 'Auf Tippen wartet auf Weiter, wenn eine Phase fertig ist.', 'City names': 'Städtenamen', 'Chosen only': 'Nur gewählte', 'All cities': 'Alle Städte', 'Show names only for the cities you are looking at, or always.': 'Namen nur für die Städte zeigen, die du ansiehst, oder immer.',
+  'Used when you start a new game.': 'Gilt, wenn du ein neues Spiel startest.', 'Map style': 'Kartenstil', 'Coloured': 'Farbig', 'Tone on tone': 'Ton in Ton', 'Cream': 'Creme', 'How the map is printed. Applies to the next screen you open.': 'Wie die Karte gedruckt wird. Gilt ab dem nächsten Bildschirm.',
+  'Motion': 'Bewegung', 'Full': 'Voll', 'Reduced': 'Reduziert', 'Reduced shows every finished picture at once.': 'Reduziert zeigt jedes fertige Bild sofort.', 'Round poster': 'Rundenplakat', 'Language': 'Sprache',
+  // phases and round
+  'Round': 'Runde', 'Rounds': 'Runden', 'ROUNDS': 'RUNDEN', 'Phases': 'Phasen', 'Steps': 'Schritte', 'This round': 'Diese Runde', 'Turn order': 'Spielreihenfolge', 'Turn order this round': 'Reihenfolge in dieser Runde', 'Order of play': 'Spielreihenfolge',
+  'Auction': 'Auktion', 'Resources': 'Rohstoffe', 'Build': 'Bauen', 'BUILD': 'BAUEN', 'Power': 'Strom', 'POWER': 'STROM', 'Bureaucracy': 'Bürokratie', 'Fuel': 'Brennstoff', 'Fuel & power': 'Brennstoff & Strom',
+  'Build a power network across the map. Every round has five steps.': 'Baue ein Stromnetz über die Karte. Jede Runde hat fünf Schritte.',
+  'Buy one power plant. Bid against the others or pass.': 'Kaufe ein Kraftwerk. Biete gegen die anderen oder passe.', 'Buy fuel for your plants. Last place buys first.': 'Kaufe Brennstoff für deine Kraftwerke. Der Letzte kauft zuerst.',
+  'Connect new cities to your network. Last place builds first.': 'Verbinde neue Städte mit deinem Netz. Der Letzte baut zuerst.', 'Connect new cities to your network, one at a time: you pay the city and the line to it.': 'Verbinde neue Städte mit deinem Netz, eine nach der anderen: du zahlst die Stadt und die Leitung dorthin.',
+  'Burn fuel, power your cities, collect your income.': 'Verbrenne Brennstoff, versorge deine Städte, kassiere dein Einkommen.', 'The leader opens the auction; fuel and building go the other way, last place first.': 'Der Führende eröffnet die Auktion; Brennstoff und Bauen laufen andersherum, der Letzte zuerst.',
+  'Take a look, then tap Continue.': 'Sieh es dir an, dann tippe auf Weiter.', 'Start Auction': 'Auktion starten', 'Your turn': 'Dein Zug', 'Next move': 'Nächster Zug', 'Previous step': 'Vorheriger Schritt',
+  'Step 2 starts after this build phase.': 'Stufe 2 beginnt nach dieser Bauphase.', 'One company per city': 'Eine Firma pro Stadt', 'Two companies per city': 'Zwei Firmen pro Stadt', 'Three companies per city': 'Drei Firmen pro Stadt', '17 ends the game': '17 beendet das Spiel',
+  // auction
+  'Market': 'Markt', 'The market': 'Der Markt', 'Market open': 'Markt offen', 'On sale now': 'Jetzt im Angebot', 'Future': 'Zukunft', 'Choose a plant': 'Wähle ein Kraftwerk', 'No plant chosen yet': 'Noch kein Kraftwerk gewählt', 'Moves up when a plant is sold.': 'Rückt auf, wenn ein Kraftwerk verkauft wird.',
+  'Bid': 'Gebot', 'Your bid': 'Dein Gebot', 'Your raise': 'Deine Erhöhung', 'Raise to': 'Erhöhen auf', 'Raise bid': 'Gebot erhöhen', 'Lower bid': 'Gebot senken', 'Raise by five': 'Um fünf erhöhen', 'Pass': 'Passen', 'PASS': 'PASSEN', 'Drop out': 'Aussteigen', 'DROP': 'RAUS', 'RAISE': 'ERHÖHEN', 'OPEN': 'ERÖFFNEN', 'BUY': 'KAUFEN',
+  'Open at': 'Eröffnen bei', 'Opens at': 'Startet bei', 'opens at': 'startet bei', 'Discount': 'Rabatt', 'Auction complete': 'Auktion beendet', 'Every company has its plants': 'Jede Firma hat ihre Kraftwerke', 'Every company’s plants': 'Die Kraftwerke aller Firmen',
+  'Choose a plant to give up': 'Wähle ein Kraftwerk zum Abgeben', 'Tap the plant you give up, then confirm.': 'Tippe auf das Kraftwerk, das du abgibst, dann bestätige.', 'Give up': 'Abgeben', 'DISCARD': 'ABGEBEN', 'Keep three plants': 'Drei Kraftwerke behalten', 'passed': 'gepasst', 'won': 'gewonnen', 'Won': 'Gewonnen', 'sold out': 'ausverkauft',
+  // fuel
+  'Coal': 'Kohle', 'Oil': 'Öl', 'Garbage': 'Müll', 'Uranium': 'Uran', 'Natural gas': 'Erdgas', 'Gas': 'Gas', 'Coal or oil': 'Kohle oder Öl', 'or oil': 'oder Öl', 'or': 'oder', 'Renewable': 'Erneuerbar',
+  'COAL': 'KOHLE', 'OIL': 'ÖL', 'GARBAGE': 'MÜLL', 'URANIUM': 'URAN', 'Fuel market': 'Brennstoffmarkt', 'Fuel prices': 'Brennstoffpreise', 'Fuel units': 'Brennstoffeinheiten', 'Fuel for one round': 'Brennstoff für eine Runde', 'Fuel for the next power': 'Brennstoff für die nächste Stromphase',
+  'Cheapest mix to run every plant once': 'Günstigste Mischung, um jedes Kraftwerk einmal zu betreiben', 'Cheapest units first · refills after Power': 'Günstigste Einheiten zuerst · Nachschub nach der Stromphase', 'Your plants are full': 'Deine Kraftwerke sind voll',
+  'Buy': 'Kaufen', 'You buy': 'Du kaufst', 'Buy nothing': 'Nichts kaufen', 'Confirm purchase': 'Kauf bestätigen', 'Bought': 'Gekauft', 'nothing': 'nichts', 'Your cash': 'Dein Geld', 'YOUR CASH': 'DEIN GELD', 'nothing in the cart': 'nichts im Korb', 'Not enough fuel for that': 'Dafür reicht der Brennstoff nicht',
+  'Refill next round': 'Nachschub nächste Runde', 'next round': 'nächste Runde', 'in the market': 'im Markt', 'not burned': 'nicht verbrannt', 'burned': 'verbrannt', 'Your plants don’t burn it': 'Deine Kraftwerke verbrennen das nicht', 'No plants yet: nothing to fuel.': 'Noch keine Kraftwerke: nichts zu befüllen.',
+  'Fuel complete': 'Brennstoff erledigt', 'Everyone has bought fuel': 'Alle haben Brennstoff gekauft', 'Per unit': 'Pro Einheit', 'Next unit': 'Nächste Einheit', 'Units': 'Einheiten', 'Resource': 'Rohstoff', 'Needs fuel': 'Braucht Brennstoff', 'READY': 'BEREIT', 'free': 'frei',
+  // build
+  'Where do you build?': 'Wo baust du?', 'Choose a city': 'Wähle eine Stadt', 'Tap cities on the map or in the list. You can choose several.': 'Tippe Städte auf der Karte oder in der Liste an. Du kannst mehrere wählen.', 'Not enough money for that city': 'Nicht genug Geld für diese Stadt',
+  'Everyone has built': 'Alle haben gebaut', 'Your network': 'Dein Netz', 'Network': 'Netz', 'Cities': 'Städte', 'cities': 'Städte', 'CITIES': 'STÄDTE', 'Show map': 'Karte zeigen', 'Hide map': 'Karte verbergen', 'Grow your grid': 'Bau dein Netz aus', 'built this turn': 'in diesem Zug gebaut',
+  // power
+  'Power your cities': 'Versorge deine Städte', 'Every plant is off. Tap one to charge it up.': 'Alle Kraftwerke sind aus. Tippe eins an, um es hochzufahren.', 'Tap a plant to switch it off again.': 'Tippe ein Kraftwerk an, um es wieder auszuschalten.', 'switched on': 'eingeschaltet', 'SWITCHED ON': 'EINGESCHALTET',
+  'Your cities are powered': 'Deine Städte sind versorgt', 'Powered': 'Versorgt', 'POWERED': 'VERSORGT', 'powered': 'versorgt', 'Can power': 'Kann versorgen', 'Power for': 'Strom für', 'Income': 'Einkommen', 'Earned': 'Verdient', 'Everyone is paid': 'Alle sind bezahlt', 'Cash': 'Geld', 'Your plants': 'Deine Kraftwerke', 'No plants': 'Keine Kraftwerke', 'No plants yet': 'Noch keine Kraftwerke', 'No plants: you earn the base income.': 'Keine Kraftwerke: du bekommst das Grundeinkommen.',
+  'Plant': 'Kraftwerk', 'Plants': 'Kraftwerke', 'Empty slot': 'Freier Platz', 'Best plant': 'Bestes Kraftwerk', 'Final count': 'Schlusswertung', 'The last round is over': 'Die letzte Runde ist vorbei',
+  // end and posters
+  'You win': 'Du gewinnst', 'win': 'gewinnt', 'Play again': 'Noch einmal', 'See the final map': 'Die Schlusskarte ansehen', 'Save poster': 'Plakat speichern', 'Poster saved': 'Plakat gespeichert', 'Could not save': 'Speichern fehlgeschlagen', 'Your poster': 'Dein Plakat', 'The winning grid': 'Das Siegernetz', 'Rank': 'Rang', 'finished': 'fertig', 'Total': 'Gesamt',
+  // statistics
+  'No finished games yet. Your records start with your first game.': 'Noch keine beendeten Spiele. Deine Rekorde beginnen mit deinem ersten Spiel.', 'Games': 'Spiele', 'games': 'Spiele', 'Wins': 'Siege', 'Win streak': 'Siegesserie', 'Achievements': 'Erfolge', 'Highlights': 'Höhepunkte', 'Game history': 'Spielverlauf', 'All': 'Alle', 'Rivals': 'Rivalen', 'Rival': 'Rivale',
+  // round 15, second pass: statistics, company bonuses, map rules, labels found in German play
+  'All games, newest first.': 'Alle Spiele, neueste zuerst.', 'All plants': 'Alle Kraftwerke', 'Auctions, money & rivals': 'Auktionen, Geld & Rivalen', 'Average cash at the end': 'Durchschnittliches Geld am Ende', 'Average cities': 'Durchschnittliche Städte', 'Average length': 'Durchschnittliche Dauer', 'Average rank': 'Durchschnittlicher Rang',
+  'Avg goal': 'Ziel im Schnitt', 'Avg goal reached': 'Ziel im Schnitt erreicht', 'Avg markup': 'Aufschlag im Schnitt', 'Avg place': 'Platz im Schnitt', 'Bargain hunter': 'Schnäppchenjäger', 'Best payday': 'Bester Zahltag', 'Best streak': 'Beste Serie', 'Big fuel stores': 'Große Brennstofflager', 'Big network': 'Großes Netz', 'Biggest network': 'Größtes Netz',
+  'Bronze': 'Bronze', 'Silver': 'Silber', 'Gold': 'Gold', 'bronze': 'Bronze', 'silver': 'Silber', 'gold': 'Gold', 'Budget': 'Budget', 'Build animation': 'Bauanimation', 'Burn the garbage': 'Verbrenn den Müll', 'By AI difficulty': 'Nach KI-Stärke', 'By difficulty': 'Nach Schwierigkeit', 'Calm': 'Ruhig', 'Cash into cities': 'Geld in Städte',
+  'Choose a game first': 'Wähle zuerst ein Spiel', 'Cities powered': 'Versorgte Städte', 'Clear': 'Klar', 'Coal +1 € per purchase': 'Kohle +1 € pro Kauf', 'Coal and hybrid plants store 3× fuel': 'Kohle- und Hybridkraftwerke lagern 3× Brennstoff', 'Earned, all time': 'Verdient, insgesamt', 'Eco plants +2 €': 'Ökokraftwerke +2 €',
+  'Economy per game': 'Wirtschaft pro Spiel', 'Energy collection': 'Energiesammlung', 'Every plant +1 € at auction': 'Jedes Kraftwerk +1 € in der Auktion', 'Expand fast': 'Schnell wachsen', 'Expand fast: a free connection every round makes long routes cheap. Claim the centre first.': 'Schnell wachsen: eine freie Verbindung pro Runde macht lange Wege billig. Sichere zuerst die Mitte.',
+  'Expert slayer': 'Expertenbezwinger', 'Fastest win': 'Schnellster Sieg', 'Favourite type': 'Lieblingstyp', 'For you:': 'Für dich:', 'Form · last 10': 'Form · letzte 10', 'Four fuels': 'Vier Brennstoffe', 'Fuel, power, auction and money figures start with your next finished game.': 'Zahlen zu Brennstoff, Strom, Auktion und Geld beginnen mit deinem nächsten beendeten Spiel.',
+  'Full house': 'Volles Haus', 'Game': 'Spiel', 'Garbage plants −2 €': 'Müllkraftwerke −2 €', 'Go green: renewable plants burn nothing, so your cash goes into cities instead of fuel.': 'Werde grün: erneuerbare Kraftwerke verbrennen nichts, also fließt dein Geld in Städte statt in Brennstoff.', 'Green grid': 'Grünes Netz', 'Grid operator no. 1': 'Netzbetreiber Nr. 1',
+  'How often you win and how your form looks.': 'Wie oft du gewinnst und wie deine Form aussieht.', 'Leads': 'Führt', 'Live on oil': 'Leb vom Öl', 'Live on oil: buy every round at a discount and keep rivals short when the market runs thin.': 'Leb vom Öl: kauf jede Runde mit Rabatt und lass die Rivalen knapp, wenn der Markt dünn wird.',
+  'Milestones across all your games, counted retroactively.': 'Meilensteine über all deine Spiele, rückwirkend gezählt.', 'Mines earn money instead of powering cities: count them as income, not as power.': 'Minen bringen Geld statt Strom: zähl sie als Einkommen, nicht als Strom.', 'Money at end': 'Geld am Ende', 'Most cities powered': 'Meiste versorgte Städte', 'Most money earned': 'Meistes Geld verdient', 'Most played': 'Am meisten gespielt',
+  'No cheap first plant: every plant costs at least its number.': 'Kein billiges erstes Kraftwerk: jedes kostet mindestens seine Nummer.', 'Oil plants +2 €': 'Ölkraftwerke +2 €', 'Oil −1 € per purchase': 'Öl −1 € pro Kauf', 'One connection up to 3 € free each round': 'Eine Verbindung bis 3 € pro Runde gratis', 'Patterns from your games.': 'Muster aus deinen Spielen.', 'Paymaster': 'Zahlmeister',
+  'Per powered city': 'Pro versorgte Stadt', 'Per round': 'Pro Runde', 'Plants bought': 'Gekaufte Kraftwerke', 'Plants bought per type': 'Gekaufte Kraftwerke nach Typ', 'Plants leave the market faster, so wait less for the one you want.': 'Kraftwerke verlassen den Markt schneller, du wartest also kürzer auf das gewünschte.', 'Rate': 'Quote',
+  'Renewable plants −3 €': 'Erneuerbare Kraftwerke −3 €', 'Richest finish': 'Reichstes Ende', 'Rivals, per unit': 'Rivalen, pro Einheit', 'Share of income': 'Anteil am Einkommen', 'Some links skip over regions, so distances work differently.': 'Manche Verbindungen überspringen Regionen, Entfernungen funktionieren also anders.', 'Some plants can be bought earlier than usual.': 'Manche Kraftwerke gibt es früher als sonst.',
+  'Spent': 'Ausgegeben', 'Steady current': 'Stetiger Strom', 'The fuel market works differently here: plan what you buy, and when.': 'Der Brennstoffmarkt funktioniert hier anders: plane, was du wann kaufst.', 'The game speeds up earlier: more cities fit in each region sooner.': 'Das Spiel beschleunigt früher: in jede Region passen eher mehr Städte.',
+  'This changes where and how cheaply you can grow your network.': 'Das ändert, wo und wie billig du dein Netz ausbauen kannst.', 'This changes which plants come up for sale.': 'Das ändert, welche Kraftwerke zum Verkauf kommen.', 'Thriftiest network': 'Sparsamstes Netz', 'Turn order changes, so being behind helps less or more than you are used to.': 'Die Spielreihenfolge ändert sich, Zurückliegen hilft also weniger oder mehr als gewohnt.',
+  'Uranium +1 € per unit': 'Uran +1 € pro Einheit', 'Uranium plants +3 €': 'Urankraftwerke +3 €', 'Uranium plants depend on where you have built.': 'Urankraftwerke hängen davon ab, wo du gebaut hast.', 'Uranium plants −6 €, uranium −1 € per unit': 'Urankraftwerke −6 €, Uran −1 € pro Einheit', 'Wait for reactors': 'Warte auf Reaktoren',
+  'What fuel costs you and how you make power.': 'Was dich Brennstoff kostet und wie du Strom erzeugst.', 'What stands out': 'Was auffällt', 'Where your money goes and whom you play against.': 'Wohin dein Geld geht und gegen wen du spielst.', 'Who bought what': 'Wer hat was gekauft', 'Win streak now': 'Aktuelle Siegesserie', 'You lead': 'Du führst', 'You, per unit': 'Du, pro Einheit',
+  'Your best moments.': 'Deine besten Momente.', 'Your game': 'Dein Spiel', 'Your power mix': 'Dein Strommix', 'Your record': 'Deine Bilanz', 'lost': 'verloren', 'wins': 'Siege', 'in play with': 'im Spiel mit', 'regions in play with': 'Regionen im Spiel mit', 'wins from': 'Siege aus', 'regions ·': 'Regionen ·', 'cities ·': 'Städte ·', 'powered · round': 'versorgt · Runde',
+  'A win': 'Ein Sieg', 'Back to start': 'Zurück zum Start', 'Round start': 'Rundenbeginn', 'Opening': 'Eröffnung', 'Play opening': 'Eröffnung abspielen', 'Moment': 'Moment', 'city': 'Stadt', 'Midwest': 'Mittlerer Westen', 'fuel →': 'Brennstoff →', 'left · cart': 'übrig · Korb', 'Confirm purchase ·': 'Kauf bestätigen ·', 'Power nothing ·': 'Nichts versorgen ·',
+  'Power all: switch on every plant you have fuel for': 'Alle einschalten: jedes Kraftwerk, für das du Brennstoff hast', 'one bale = one unit': 'ein Ballen = eine Einheit', 'one barrel = one unit': 'ein Fass = eine Einheit', 'one briquette = one unit': 'ein Brikett = eine Einheit', 'one rod = one unit': 'ein Stab = eine Einheit', 'Renewable': 'Erneuerbar',
+  'Whoever powers the most cities goes first, and that is a disadvantage: the leader buys and builds last.': 'Wer die meisten Städte versorgt, ist zuerst dran, und das ist ein Nachteil: der Führende kauft und baut zuletzt.',
+  'Each player may put one power plant up for auction. Bid or pass; you can own up to three plants.': 'Jeder darf ein Kraftwerk zur Auktion stellen. Biete oder passe; du kannst bis zu drei Kraftwerke besitzen.',
+  'Buy coal, oil, garbage and uranium for your plants. The last in turn order buys first; prices rise as the market empties.': 'Kaufe Kohle, Öl, Müll und Uran für deine Kraftwerke. Der Letzte in der Reihenfolge kauft zuerst; die Preise steigen, wenn der Markt leerer wird.',
+  'Plants burn their fuel and power your cities; you are paid for each city powered. The biggest powered network at the end wins.': 'Kraftwerke verbrennen ihren Brennstoff und versorgen deine Städte; du bekommst Geld für jede versorgte Stadt. Das größte versorgte Netz am Ende gewinnt.',
+  'Grab cheap coal plants early; your big stores let you buy fuel when it is cheapest and ride out shortages.': 'Schnapp dir früh billige Kohlekraftwerke; deine großen Lager lassen dich kaufen, wenn Brennstoff am billigsten ist, und Engpässe aussitzen.',
+  'Wait for the big uranium plants; one reactor powers many cities on very little fuel.': 'Warte auf die großen Urankraftwerke; ein Reaktor versorgt viele Städte mit sehr wenig Brennstoff.',
+  'Use the garbage nobody wants; cheap garbage plants keep your fuel bill low all game.': 'Nutze den Müll, den keiner will; billige Müllkraftwerke halten deine Brennstoffkosten das ganze Spiel niedrig.',
+  'Players': 'Spieler', 'Randomise': 'Zufällig', 'Start game': 'Spiel starten',
+  // colours and names
+  'You': 'Du', 'Yellow': 'Gelb', 'Blue': 'Blau', 'Green': 'Grün', 'Red': 'Rot', 'Brown': 'Braun', 'Orange': 'Orange', 'First': 'Erster', '1st': '1.', '2nd': '2.', '3rd': '3.', '4th': '4.', '5th': '5.', '6th': '6.',
+  'North': 'Nord', 'South': 'Süd', 'East': 'Ost', 'West': 'West', 'Northwest': 'Nordwest', 'Northeast': 'Nordost', 'Southwest': 'Südwest', 'Southeast': 'Südost', 'Mexico': 'Mexiko',
+};
+const COL = { Yellow: 'Gelb', Blue: 'Blau', Green: 'Grün', Red: 'Rot', Brown: 'Braun', Orange: 'Orange', Purple: 'Lila', You: 'Du' };
+const FUEL = { Coal: 'Kohle', Oil: 'Öl', Gas: 'Gas', Garbage: 'Müll', Uranium: 'Uran', Renewable: 'Erneuerbar', 'Coal or oil': 'Kohle oder Öl', coal: 'Kohle', oil: 'Öl', garbage: 'Müll', uranium: 'Uran' };
+const w = (s) => WORDS[s] || COL[s] || s;
+const PAT = [
+  [/^Round (\d+)$/, (m, n) => `Runde ${n}`],
+  [/^Step (\d+) of (\d+)$/, (m, a, b) => `Schritt ${a} von ${b}`],
+  [/^Next · (.+)$/, (m, a) => `Weiter · ${w(a)}`],
+  [/^Start · (.+)$/, (m, a) => `Start · ${w(a)}`],
+  [/^Choose (\d+) regions that touch each other\.$/, (m, a) => `Wähle ${a} Regionen, die sich berühren.`],
+  [/^(\d+) cities · (\d+) links · tap a city$/, (m, a, b) => `${a} Städte · ${b} Verbindungen · tippe eine Stadt an`],
+  [/^(\d+) of (\d+) (?:city|cities)( · (\d+) (spare|short))?$/, (m, a, b, x, k, t) => `${a} von ${b} ${+b === 1 ? 'Stadt' : 'Städten'}${x ? ` · ${k} ${t === 'spare' ? 'frei' : 'zu wenig'}` : ''}`],
+  [/^(\d+) of (\d+) cities powered, income (\d+)$/, (m, a, b, c) => `${a} von ${b} Städten versorgt, Einkommen ${c}`],
+  [/^(\d+) cit(?:y|ies) within reach$/, (m, a) => `${a} ${+a === 1 ? 'Stadt' : 'Städte'} in Reichweite`],
+  [/^from (.+) · line (\d+) \+ city (\d+)$/, (m, c, a, b) => `von ${c} · Leitung ${a} + Stadt ${b}`],
+  [/^(\d+) cities · first city: (.+)$/, (m, a, c) => `${a} Städte · erste Stadt: ${c}`],
+  [/^first city · (\d+)$/, (m, a) => `erste Stadt · ${a}`],
+  [/^(\d+) after$/, (m, a) => `${a} danach`],
+  [/^left · \+(\d+) next round$/, (m, a) => `übrig · +${a} nächste Runde`],
+  [/^Give up plant (\d+)$/, (m, a) => `Kraftwerk ${a} abgeben`],
+  [/^One (\w+) (less|more)( for plant (\d+))?$/, (m, f, d, x, n) => `${d === 'less' ? 'Eine Einheit weniger' : 'Eine Einheit mehr'} ${FUEL[f] || (f === 'fuel' ? 'Brennstoff' : f)}${x ? ` für Kraftwerk ${n}` : ''}`],
+  [/^Plant (\d+): buy its fuel$/, (m, a) => `Kraftwerk ${a}: Brennstoff kaufen`],
+  [/^Plant (\d+): (on|off), powers (\d+) cit(?:y|ies)$/, (m, a, o, c) => `Kraftwerk ${a}: ${o === 'on' ? 'an' : 'aus'}, versorgt ${c} ${+c === 1 ? 'Stadt' : 'Städte'}`],
+  [/^Plant (\d+) at auction$/, (m, a) => `Kraftwerk ${a} in der Auktion`],
+  [/^(needs|burns) (\d+) fuel$/, (m, v, a) => `${v === 'needs' ? 'braucht' : 'verbrennt'} ${a} Brennstoff`],
+  [/^(.+), (\d+)$/, (m, c, a) => (/[a-z]/.test(c) ? `${c}, ${a}` : null)],
+  [/^(\w+) chooses$/, (m, c) => `${w(c)} wählt`],
+  [/^Power (\d+) for$/, (m, a) => `Versorge ${a} für`],
+  [/^(\d) (Sun|Network|Fuels|Monument|Market)$/, (m, n, k) => `${n} ${{ Sun: 'Sonne', Network: 'Netz', Fuels: 'Brennstoffe', Monument: 'Monument', Market: 'Markt' }[k]}`],
+  [/^Stage (\d) of 3 · (.+)$/, (m, n, r) => `Stufe ${n} von 3 · ${w(r)}`],
+  [/^(\w+) (builds|buys|bids|passes|wins)$/, (m, c, v) => `${w(c)} ${{ builds: 'baut', buys: 'kauft', bids: 'bietet', passes: 'passt', wins: 'gewinnt' }[v]}`],
+  [/^(\w+): company card$/, (m, c) => `${w(c)}: Firmenkarte`],
+  [/^(\d)\. (\w+)(, finished)?$/, (m, n, c, f) => `${n}. ${w(c)}${f ? ', fertig' : ''}`],
+  [/^burns (\d) (.+)$/, (m, n, f) => `verbrennt ${n} ${FUEL[f] || f}`],
+  [/^powers (\d+) cities$/, (m, n) => `versorgt ${n} Städte`],
+  [/^(\d+) fuel → (\d+) cities$/, (m, a, b) => `${a} Brennstoff → ${b} Städte`],
+  [/^no fuel → (\d+) cities$/, (m, b) => `kein Brennstoff → ${b} Städte`],
+  [/^(\w+) plant$/, (m, f) => `${FUEL[f] || w(f)}kraftwerk`],
+  [/^Renewable plant$/, () => 'Erneuerbares Kraftwerk'],
+  [/^(\d+) left · \+(\d+) next round$/, (m, a, b) => `${a} übrig · +${b} nächste Runde`],
+  [/^of (\d+) to end the game$/, (m, n) => `von ${n} bis Spielende`],
+  [/^(.+) · (\d+) cities$/, (m, a, n) => `${w(a)} · ${n} Städte`],
+  [/^Game over · Round (\d+) · (\w+)$/, (m, n, d) => `Spiel vorbei · Runde ${n} · ${w(d)}`],
+  [/^Plant (\d+), discount: opens at (\d+)$/, (m, a, b) => `Kraftwerk ${a}, Rabatt: startet bei ${b}`],
+  [/^Continue to (.+)$/, (m, a) => `Weiter zu ${w(a)}`],
+  [/^Round (\d+) · (.+)$/, (m, n, a) => `Runde ${n} · ${w(a)}`],
+  [/^· (\w+)$/, (m, a) => `· ${w(a)}`],
+];
+export function tr(s) { if (WORDS[s]) return WORDS[s]; for (const [re, f] of PAT) { const m = s.match(re); if (m) return f(...m); } return null; }
+
+const ORIG = new WeakMap(); let lang = 'en', obs = null;
+const ATTR = ['aria-label', 'title', 'placeholder'];
+function text(n) { const v = n.nodeValue, t = v.trim(); if (!t || !/[A-Za-z]/.test(t)) return; const o = ORIG.get(n);
+  if (o && o.de === v) return; const g = tr(t); if (!g) return; const nv = v.replace(t, g); ORIG.set(n, { en: v, de: nv }); n.nodeValue = nv; }
+function attrs(e) { for (const a of ATTR) { const v = e.getAttribute?.(a); if (!v) continue; const g = tr(v.trim()); if (g && g !== v) { const k = '_en' + a; if (!e[k]) e[k] = v; e.setAttribute(a, g); } } }
+function walk(root) { if (root.nodeType === 3) return text(root); if (root.nodeType !== 1) return; attrs(root);
+  const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT); let n; while ((n = tw.nextNode())) n.nodeType === 3 ? text(n) : attrs(n); }
+function restore() { const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT); let n;
+  while ((n = tw.nextNode())) { if (n.nodeType === 3) { const o = ORIG.get(n); if (o && n.nodeValue === o.de) n.nodeValue = o.en; ORIG.delete(n); } else for (const a of ATTR) if (n['_en' + a]) { n.setAttribute(a, n['_en' + a]); delete n['_en' + a]; } } }
+
+export function setLang(l) { l = l === 'de' ? 'de' : 'en'; if (l === lang) return; lang = l; document.documentElement.lang = l;
+  if (l === 'de') { walk(document.body); obs = new MutationObserver((ms) => { for (const m of ms) {
+      if (m.type === 'characterData') text(m.target); else if (m.type === 'attributes') attrs(m.target); else m.addedNodes.forEach(walk); } });
+    obs.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTR }); }
+  else { obs?.disconnect(); obs = null; restore(); } }
+
+/* self-check */
+console.assert(tr('Round 3') === 'Runde 3' && tr('burns 2 Coal or oil') === 'verbrennt 2 Kohle oder Öl' && tr('Yellow builds') === 'Gelb baut' && tr('xyz') === null, 'i18n');
