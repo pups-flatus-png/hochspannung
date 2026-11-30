@@ -53,7 +53,7 @@ void main(){ mat4 M=mat4(iM0,iM1,iM2,iM3); vec4 w=M*vec4(aPos,1.);
 const FS = `#version 300 es
 precision highp float; precision highp sampler2DShadow;
 in vec3 vN; in vec3 vW; in vec4 vCol; in float vEmit; in vec4 vEx; in vec4 vL; in vec3 vLocal; in float vTm;
-uniform vec3 uEye, uLdir, uKey, uSky, uGround, uFog, uEmitCol, uRim; uniform float uFogD, uWrap, uShadowOn, uAmb, uSat, uExpo, uShK;
+uniform vec3 uEye, uLdir, uKey, uSky, uGround, uFog, uEmitCol, uRim; uniform float uFogD, uWrap, uShadowOn, uAmb, uSat, uExpo, uShK, uShoulder;
 uniform sampler2DShadow uShadow; uniform vec4 uTerr[8]; uniform vec3 uTerrCol[8]; uniform int uTerrN; uniform vec3 uField[4]; uniform float uTime;
 out vec4 o;
 float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
@@ -91,7 +91,7 @@ void main(){
   vec3 ec=mix(uEmitCol,vCol.rgb,step(.5,vTm)); col=mix(col,col*.25+ec*1.05,clamp(vEmit*vEx.x,0.,1.)*step(.5,vTm)); col+=ec*vEmit*vEx.x*(1.-step(.5,vTm))*1.6;
   float g=dot(col,vec3(.299,.587,.114)); col=mix(vec3(g),col,uSat);
   float fd=length(uEye-vW); col=mix(col,uFog,1.-exp(-max(fd-uFogD,0.)*.055));
-  col*=uExpo; col=col/(1.+max(col-.8,0.)*.9); // gentle shoulder only above .8
+  col*=uExpo; col=col/(1.+max(col-.8,0.)*uShoulder); // gentle shoulder only above .8 (0 = off, for flat graphic looks)
   o=vec4(pow(clamp(col,0.,1.),vec3(1./1.0)),vEx.y); }`;
 const VS_SH = `#version 300 es
 layout(location=0) in vec3 aPos; layout(location=4) in vec4 iM0; layout(location=5) in vec4 iM1; layout(location=6) in vec4 iM2; layout(location=7) in vec4 iM3; layout(location=9) in vec4 iEx;
@@ -237,7 +237,7 @@ export function createRenderer(canvas, opt = {}) {
     gl.uniformMatrix4fv(u.uVP, false, R.vp); gl.uniformMatrix4fv(u.uLVP, false, lvp);
     gl.uniform3fv(u.uEye, eye); gl.uniform3fv(u.uLdir, ld); gl.uniform3fv(u.uKey, L.key); gl.uniform3fv(u.uSky, L.sky); gl.uniform3fv(u.uGround, L.ground);
     gl.uniform3fv(u.uFog, L.fog); gl.uniform1f(u.uFogD, L.fogD + c.dist * .75); // fog starts relative to the camera, so far framings stay crisp gl.uniform1f(u.uWrap, L.wrap); gl.uniform1f(u.uShadowOn, L.shadows ? 1 : 0);
-    gl.uniform1f(u.uAmb, L.amb); gl.uniform3fv(u.uEmitCol, L.emit); gl.uniform3fv(u.uRim, L.rim); gl.uniform1f(u.uSat, L.sat ?? 1); gl.uniform1f(u.uShK, L.shadowK ?? .35); gl.uniform1f(u.uExpo, L.expo ?? 1);
+    gl.uniform1f(u.uAmb, L.amb); gl.uniform3fv(u.uEmitCol, L.emit); gl.uniform3fv(u.uRim, L.rim); gl.uniform1f(u.uSat, L.sat ?? 1); gl.uniform1f(u.uShK, L.shadowK ?? .35); gl.uniform1f(u.uExpo, L.expo ?? 1); gl.uniform1f(u.uShoulder, L.shoulder ?? .9);
     gl.uniform1f(u.uTime, t / 1000);
     if (L.terr) { gl.uniform4fv(u.uTerr, L.terr.pos); gl.uniform3fv(u.uTerrCol, L.terr.col); gl.uniform1i(u.uTerrN, L.terr.n); gl.uniform3fv(u.uField, L.field); }
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, shTex); gl.uniform1i(u.uShadow, 0);

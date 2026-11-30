@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>GM2 Bauhaus Round 12</title>
+<link rel="stylesheet" href="bauhaus/r12/r9.css">
+<link rel="stylesheet" href="bauhaus/r12/page.css">
+<link rel="stylesheet" href="bauhaus/r12/r11.css">
+<link rel="stylesheet" href="bauhaus/r12/r12.css">
+</head>
+<body class="bh3 page">
+<header class="pg-h">
+  <div class="pg-logo" aria-hidden="true"><i class="c"></i><i class="s"></i><i class="t"></i></div>
+  <div><h1>Round 12: a tactile map, braver building, a race to the finish.</h1>
+  <p class="pg-lead">The table is now a thick plate on light paper: dark walls, cities as round sockets, regions out of play set lower and darker. Pick Cream, Tone on tone or Coloured above the table. A city grows with every company that connects: a tower in the socket, then a stone terrace with two towers, then a second terrace and a yellow crown. Building runs a light along the rail, draws a ring round the socket and grows a white block that takes your colour. Power frames each plant, sends pulses down the lines and drops a beam of light on every city. Setup runs Game, Colour, Players, Map (a carousel), Regions, Difficulty (Expert by default) and shows your rivals before you start. The bid banner, the fuel market and the win have no black; the win crosses a finish line, counts its stats in with particles and prints the level on the poster.</p></div>
+</header>
+
+<section class="pg-s" id="screen">
+  <div class="pg-sh"><span class="pg-k">01</span><div><h2>Play a game</h2><p>Press PLAY, then New game. Back to start returns to the menu; the game is saved at every phase, so Continue picks it up even after a reload. Rivals play their turns on screen; switch them to Fast here or in the game menu. Tap any company mark for its card.</p></div></div>
+  <div class="ctl" id="ctl">
+    <div class="seg" id="rvseg"><span class="lbl">Rival turns</span><button data-v="watch" class="on" aria-pressed="true">Watch</button><button data-v="fast" aria-pressed="false">Fast</button></div>
+    <div class="seg" id="auseg"><span class="lbl">Next phase</span><button data-v="" class="on" aria-pressed="true">On tap</button><button data-v="1" aria-pressed="false">Automatic</button></div>
+    <div class="seg"><span class="lbl">Game</span><button id="restart">Back to start</button><button id="opening">Play opening</button></div>
+    <div class="seg" id="mapseg"><span class="lbl">Map</span><button data-v="cream">Cream</button><button data-v="tone" class="on">Tone on tone</button><button data-v="color">Coloured</button></div>
+    <div class="seg" id="opseg"><span class="lbl">Opening</span><button data-v="1">1 Sun</button><button data-v="2">2 Network</button><button data-v="3">3 Fuels</button><button data-v="4">4 Monument</button><button data-v="5">5 Market</button></div>
+  </div>
+  <div class="frame-wrap" id="frame"></div>
+</section>
+
+<section class="pg-s" id="postermode">
+  <div class="pg-sh"><span class="pg-k">02</span><div><h2>Big moments</h2><p>The round poster and the win, on their own. The win starts dark: the winner’s mark grows out of one point, moves aside, then their network lights on a dark map.</p></div></div>
+  <div class="ctl"><div class="seg" id="mseg"><span class="lbl">Moment</span><button data-v="round" class="on">Round start</button><button data-v="win">A win</button></div></div>
+  <div class="poster-wrap" id="poster"></div>
+</section>
+
+<section class="pg-s" id="posters">
+  <div class="pg-sh"><span class="pg-k">03</span><div><h2>Plant cards, fuel and marks</h2><p>Each card shows the plant itself. Fuel icons show one unit, so "2 + one briquette" reads as two coal. Figures are bigger. Company marks are initials only.</p></div></div>
+  <div class="pos" id="pos"></div>
+  <div class="sys" style="margin-top:24px"><div class="tk" id="res"></div><div class="tk" id="cos"></div></div>
+</section>
+<footer class="pg-f"><p>No audio. Futura ships with iPadOS; Barlow and IBM Plex Mono are open-licence and vendored in <code>fonts/</code>. Earlier rounds: <a href="bauhaus9.html">round 10</a>, <a href="bauhaus8.html">round 8</a>, <a href="bauhaus7.html">round 7</a>, <a href="bauhaus6.html">round 6</a>, <a href="bauhaus5.html">round 5</a>, <a href="bauhaus4.html">round 4</a>, <a href="bauhaus3.html">round 3</a>, <a href="bauhaus2.html">round 2</a>, <a href="bauhaus.html">round 1</a>.</p></footer>
+<script type="module" src="bauhaus/r12/page.js"></script>
+</body>
+</html>

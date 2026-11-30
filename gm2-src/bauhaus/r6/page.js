@@ -1,0 +1,31 @@
+/* GM2 Bauhaus round 6 — concept page: a whole playable game, the big moments on their own, plant cards and marks. */
+import { poster } from './screen.js';
+import { mountGame } from './game.js';
+import { mountMoment } from './moments.js';
+import { ENGINE } from '../../studio/play.js';
+import { createAI } from '../../engine/ai.js';
+import { D } from '../../studio/director.js';
+import { RES, RES_BH, CO_BH, fuel, coMark } from './tokens.js';
+
+const Q = new URLSearchParams(location.search); const $ = (s) => document.querySelector(s);
+if (Q.get('reduced') === '1') D.reduced = true;
+const frame = $('#frame'); let pst = null;
+const scaleTo = (el, wrap, W, H) => { const s = Math.min(1, wrap.parentElement.clientWidth / W); el.style.transform = `scale(${s})`; el.style.transformOrigin = '0 0'; wrap.style.height = H * s + 'px'; wrap.style.width = W * s + 'px'; };
+function fit() { const g = window.game; if (g?.root) { scaleTo(g.root, frame, 1180, 820); g.R.resize?.(); } if (pst) scaleTo(pst.root, $('#poster'), 1180, 820); }
+const auto = Q.get('auto') ? { players: 4, me: 'kohle', rivals: ['eco', 'atom', 'petro'], level: 'normal', mode: Q.get('auto'), seed: +(Q.get('seed') || 4242) } : null;
+const game = mountGame(frame, { autostart: auto, gate: Q.has('nogate') ? false : undefined, preserve: Q.has('shot'), seed: Q.get('seed') ? +Q.get('seed') : undefined, rivals: Q.get('rivals') || 'watch', onMount: () => requestAnimationFrame(fit) });
+window.game = game; fit();
+document.querySelectorAll('#rvseg button').forEach(b => b.onclick = () => { game.prefs.rivals = b.dataset.v; document.querySelectorAll('#rvseg button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); });
+$('#restart').onclick = () => game.start();
+addEventListener('resize', fit);
+
+function showMoment(k) { pst?.destroy(); $('#poster').replaceChildren(); pst = mountMoment($('#poster'), k); fit(); window.pst = pst;
+  document.querySelectorAll('#mseg button').forEach(b => { b.classList.toggle('on', b.dataset.v === k); b.setAttribute('aria-pressed', b.dataset.v === k); }); }
+document.querySelectorAll('#mseg button').forEach(b => b.onclick = () => showMoment(b.dataset.v));
+showMoment('round'); window.showMoment = showMoment;
+$('#pos').innerHTML = [4, 5, 6, 10, 11, 13, 22, 29].map(n => poster(ENGINE, n, { store: n === 10 ? { coal: 2 } : n === 11 ? { uranium: 1 } : {} })).join('');
+$('#res').innerHTML = RES.map(r => `<div class="tk-i">${fuel(r, 48)}<b>${RES_BH[r].name}</b><small>one ${RES_BH[r].obj.replace(/s$/, '')} = one unit</small></div>`).join('');
+$('#cos').innerHTML = Object.entries(CO_BH).map(([k, c]) => `<div class="tk-i">${coMark(k, 52)}<b>${c.name}</b><small>${c.ability}</small></div>`).join('');
+/* review helper: play the engine forward (AI for everyone) until cond, then mount that phase */
+window.jump = (cond) => { const C = game.C, AI = createAI(C.E); let g = 0; while (!cond(C.ES) && C.ES.fsm !== 'GAME_OVER' && g++ < 9000) C.ES = C.E.apply(C.ES, AI.decide(C.ES, C.E.actor(C.ES))).state; game.next ? game.next() : game.phase(); };
+window.bh = { game, ready: true };

@@ -1,0 +1,362 @@
+/* GM2 Bauhaus round 6 — the live play screen. One screen is mounted per phase and driven by the rules engine (C.ES).
+   Your turn: the desk takes your decision and sends it to the engine. A rival's turn: the AI decides, the screen shows
+   the move (a bid flies in, a plant is sold, fuel leaves the market, a line is built, a network lights), then the next.
+   When the phase changes the screen calls onDone and the game shell mounts the next one.
+   Round 5 review: cash on a yellow plate; the company mark opens a bigger card (rivals' marks too); the gate is shapes and
+   lines; a slimmer bid panel; the sale banner sits on the plant; fuel columns are taller with square light keys; rivals'
+   purchases are shown only once made. */
+import { createAI } from '../../engine/ai.js';
+import { createRenderer } from '../../studio/gl.js';
+import { attachCamera } from '../../studio/world.js';
+import { DE } from '../../studio/state.js';
+import { tween, wait, D } from '../../studio/director.js';
+import { createStage } from './stage.js';
+import { ST } from '../../engine/engine.js';
+import { PAL, RES, RES_BH, PLANT_BH, CO_BH, PHASES, shapeSVG, fuel, coMark, motif } from './tokens.js';
+
+export const GROUP = { [ST.SELECT]: 'auction', [ST.BID]: 'auction', [ST.DISCARD]: 'auction', [ST.BUY]: 'resources', [ST.BUILD]: 'build', [ST.BUREAU]: 'power', [ST.OVER]: 'over' };
+export const phaseOf = (S) => GROUP[S.fsm] || 'over';
+const CITY = Object.fromEntries(DE.cities.map(c => [c.id, c]));
+const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const eur = (v) => `<span class="eur">€</span>${v}`;
+export const PAY = [10, 22, 33, 44, 54, 64, 73, 82, 90, 98, 105, 112, 118, 124, 129, 134, 138, 142, 145, 148, 150];
+const MECH = 'cubic-bezier(.7,0,.2,1)';
+const sp = () => Math.max(.25, D.speed || 1);
+const A = (el, kf, ms, o = {}) => el ? el.animate(kf, { duration: D.reduced ? 1 : ms / sp(), easing: MECH, fill: 'both', ...o, delay: D.reduced ? 0 : (o.delay || 0) / sp() }).finished : Promise.resolve();
+const DESK = { auction: 620, resources: 620, build: 480, power: 520 };
+const ME = 0;
+const pad2 = (n) => String(n).padStart(2, '0');
+const nameOf = (co) => CO_BH[co].name;
+
+/* company card: short tag and an icon for the ability (Founders' Era only) */
+export const TAG = { kohle: 'Big fuel stores', eco: 'Cash into cities', petro: 'Live on oil', atom: 'Wait for reactors', netz: 'Expand fast', recy: 'Burn the garbage' };
+const lineIc = (s = 30) => `<svg viewBox="0 0 30 30" width="${s}" height="${s}" aria-hidden="true"><path d="M5 24 L13 12 L25 12" stroke="currentColor" stroke-width="4" fill="none"/><rect x="1" y="20" width="8" height="8"/><rect x="21" y="8" width="8" height="8"/></svg>`;
+export const abilityIc = (co, s = 30) => ({ kohle: fuel('coal', s), eco: `<span class="ic-sq" style="width:${s}px;height:${s}px;background:${PAL.green}"></span>`, petro: fuel('oil', s), atom: fuel('uranium', s), netz: lineIc(s), recy: fuel('garbage', s) })[co];
+
+/* plant poster: colour ground with the plant drawn in, huge number; white foot: fuel in → cities out; storage slots */
+export function poster(E, n, o = {}) {
+  const q = E.PLANTS[n]; const t = PLANT_BH[q.type]; const fl = q.type === 'hybrid' ? ['coal', 'oil'] : RES.includes(q.type) ? [q.type] : [];
+  const st = []; for (const r of RES) for (let i = 0; i < (o.store?.[r] || 0); i++) st.push(r);
+  const slots = q.need && o.slots !== false ? `<div class="po-sl">${Array.from({ length: q.need * 2 }, (_, i) => `<i class="${st[i] ? 'on' : ''}">${st[i] ? fuel(st[i], 18) : ''}</i>`).join('')}</div>` : '';
+  const fz = o.size === 'sm' ? 20 : 26;
+  return `<div class="po ${o.size || 'md'}${o.sel ? ' sel' : ''}" data-n="${n}" style="--bg:${t.bg};--k:${t.ink}">
+    <div class="po-top">${motif(q.type)}<b class="po-n num">${n}</b><span class="po-t">${t.label}</span></div>
+    <div class="po-foot"><span class="po-in" aria-label="burns ${q.need} ${t.label}">${q.need ? `<b class="num">${q.need}</b>${fl.map(r => fuel(r, fz)).join('<i>or</i>')}` : '<em>free</em>'}</span><span class="po-ar" aria-hidden="true"></span><span class="po-out" aria-label="powers ${q.cities} cities"><b class="num">${q.cities}</b><i class="city-ic" aria-hidden="true"></i></span></div>${slots}</div>`;
+}
+/* one plant as a row: number | fuel it holds (aligned slots) | cities it powers */
+export function plantRow(E, pl) { const q = E.PLANTS[pl.n], t = PLANT_BH[q.type]; const st = RES.flatMap(r => Array(pl.store?.[r] || 0).fill(r)); const cap = q.need * 2;
+  return `<li class="pr"><span class="pr-n num" style="--bg:${t.bg};--k:${t.ink}">${pl.n}</span><span class="pr-f">${cap ? Array.from({ length: cap }, (_, i) => st[i] ? `<i class="on">${fuel(st[i], 14)}</i>` : '<i></i>').join('') : '<em>free</em>'}</span><span class="pr-o num">${q.cities}<i class="city-ic" aria-hidden="true"></i></span></li>`; }
+
+export function mountScreen(host, o = {}) {
+  const C = o.C, E = C.E, Q = C.Q, AI = createAI(E); const prefs = o.prefs || (o.prefs = { rivals: 'watch' }); const founders = o.mode === 'founders';
+  const phase = phaseOf(C.ES); const ph = PHASES.findIndex(p => p.id === phase);
+  const w = 1180, hh = 820; const root = h('div', `bh3 bh4 bh5 bh6 screen ph-${phase} sty-relief`); Object.assign(root.style, { width: w + 'px', height: hh + 'px' }); root.style.setProperty('--desk', DESK[phase] + 'px'); host.appendChild(root);
+  const St = () => C.ES; const view = () => C.view(); const me = () => view().players[ME];
+  const order = () => phase === 'auction' ? St().order.slice() : St().seq.slice();
+  const income = () => { const P = St().players[ME]; return PAY[Math.min(P.cities.length, Q.capacity(P), 20)]; };
+  const fast = () => prefs.rivals === 'fast';
+
+  /* ---------- desk ---------- */
+  const desk = h('section', 'desk'); const stage = h('section', 'stage'); root.append(desk, stage);
+  desk.innerHTML = `<header class="d-head"><div class="round"><span class="lbl">Round</span><b class="num">${pad2(St().round)}</b></div>
+    <ol class="rail" aria-label="Phases">${PHASES.map((p, i) => `<li class="${i < ph ? 'done' : i === ph ? 'now' : ''}"${i === ph ? ' aria-current="step"' : ''}>${shapeSVG(p.shape, 'currentColor', 16)}<span>${p.name}</span></li>`).join('')}</ol></header>
+    <div class="dec"></div><section class="you" aria-label="Your company"></section><div class="commit"></div>`;
+  const dec = desk.querySelector('.dec'), you = desk.querySelector('.you'), commit = desk.querySelector('.commit');
+
+  /* the company card (round 6): bigger, icons, little text. Your mark and every rival's mark open the same card. */
+  const coCard = (pid) => { const V = view(), p = V.players[pid], P = St().players[pid], c = CO_BH[p.co];
+    return `<div class="cc6" style="--c:${c.col};--k:${c.ink}"><div class="cc6-h">${coMark(p.co, 84)}<div><span class="lbl">${pid === ME ? 'You' : 'Rival'}</span><b>${c.name}</b></div></div>
+      <div class="cc6-s"><div class="cc6-cash"><span class="lbl">Cash</span><b class="num">${eur(p.money)}</b></div><div class="cc6-k" title="Cities"><i class="city-ic" aria-hidden="true"></i><b class="num">${p.cities.length}</b><span class="lbl">Cities</span></div><div class="cc6-k" title="Can power"><i class="bolt" aria-hidden="true"></i><b class="num">${Q.capacity(P)}</b><span class="lbl">Power</span></div></div>
+      ${p.plants.length ? `<ul class="cc6-p">${p.plants.map(pl => plantRow(E, pl)).join('')}</ul>` : '<p class="cc6-none">No plants yet</p>'}
+      ${founders ? `<div class="cc6-a">${abilityIc(p.co, 34)}<div><b>${TAG[p.co]}</b><span>${c.ability}</span></div></div>` : ''}</div>`; };
+  function toggleMine() { const was = desk.querySelector('.co-pop'); was?.remove(); const mb = you.querySelector('.mat-mk'); mb?.setAttribute('aria-expanded', !was); if (was) return;
+    const pop = h('div', 'co-pop co-pop6', coCard(ME)); pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', nameOf(me().co)); desk.appendChild(pop); A(pop, [{ transform: 'translateY(16px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 280); }
+  function drawYou() { const p = me(), P = St().players[ME]; const sm = phase === 'auction' ? 'sm' : 'md'; const open = !!desk.querySelector('.co-pop');
+    you.innerHTML = `<div class="mat5 mat6"><button class="mat-mk" aria-expanded="${open}" aria-label="${nameOf(p.co)}: company card">${coMark(p.co, 60)}</button>
+        <div class="mat-id"><b>${nameOf(p.co)}</b><small>You</small></div>
+        <div class="mat-cash"><span class="lbl">Cash</span><b class="num" data-cash>${eur(p.money)}</b></div>
+        <dl class="mat-sub"><div><dt class="lbl">Income</dt><dd class="num" data-inc>${eur(income())}</dd></div><div><dt class="lbl">Cities</dt><dd class="num" data-cities>${p.cities.length}</dd></div><div><dt class="lbl">Power for</dt><dd class="num">${Q.capacity(P)}</dd></div></dl></div>
+      <div class="mine-r" style="grid-template-columns:repeat(${Math.max(3, p.plants.length)}, minmax(0, 1fr))">${p.plants.map(pl => poster(E, pl.n, { store: pl.store, size: sm })).join('')}${Array.from({ length: Math.max(0, 3 - p.plants.length) }, () => '<div class="po empty"><span>Empty slot</span></div>').join('')}</div>`;
+    you.querySelector('.mat-mk').onclick = toggleMine;
+    if (open) { desk.querySelector('.co-pop').innerHTML = coCard(ME); } }
+
+  /* ---------- stage: order of play + world ---------- */
+  stage.innerHTML = `<ol class="order" aria-label="Order of play"></ol><div class="world"><canvas></canvas><div class="regs"></div><div class="tags"></div><div class="pins"></div></div>`;
+  const ob = stage.querySelector('.order'), world = stage.querySelector('.world'), cv = world.querySelector('canvas'), tags = world.querySelector('.tags'), pins = world.querySelector('.pins'), regs = world.querySelector('.regs');
+  /* menu: rival turns (watch or fast) and the rest live here, out of the map */
+  const menuLi = h('li', 'menu-li', `<button class="menu-b" aria-expanded="false" aria-label="Menu"><i></i><i></i><i></i></button>`);
+  { const mb = menuLi.querySelector('button'); mb.onclick = () => { const was = stage.querySelector('.menu'); was?.remove(); mb.setAttribute('aria-expanded', !was); if (was) return;
+      const m = h('div', 'menu', `<div class="mn-g" role="group" aria-label="Rival turns"><span class="lbl">Rival turns</span><div class="mn-seg"><button aria-pressed="${!fast()}" data-v="watch">Watch</button><button aria-pressed="${fast()}" data-v="fast">Fast</button></div></div>
+        <button class="mn-i" data-k="rules">Rules</button><button class="mn-i" data-k="leave">Save and leave</button>`); stage.appendChild(m); A(m, [{ transform: 'translateY(-10px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 240);
+      m.querySelectorAll('.mn-seg button').forEach(b => b.onclick = () => { prefs.rivals = b.dataset.v; m.querySelectorAll('.mn-seg button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+      m.querySelector('[data-k="leave"]').onclick = () => { m.remove(); o.onLeave?.(); }; m.querySelector('[data-k="rules"]').onclick = () => { m.remove(); mb.setAttribute('aria-expanded', 'false'); }; }; }
+  function drawOrder() { const V = view(); const a = phaseOf(St()) === phase ? E.actor(St()) : null; const done = V.done; const openPid = stage.querySelector('.rv-pop')?.dataset.pid;
+    ob.innerHTML = order().map((pid, i) => { const p = V.players[pid]; const fin = done.includes(pid) && pid !== a; const act = pid === a;
+      return `<li class="${act ? 'act' : ''}${fin ? ' fin' : ''}${pid === ME ? ' me' : ''}" style="--c:${CO_BH[p.co].col}"><button class="pl" data-pid="${pid}" aria-expanded="${String(openPid) === String(pid)}" aria-label="${i + 1}. ${nameOf(p.co)}${fin ? ', finished' : ''}"><span class="pl-k num">${i + 1}</span>${coMark(p.co, act ? 50 : 42)}
+        <span class="pl-t">${act ? `<span class="pl-n">${pid === ME ? 'Your turn' : nameOf(p.co)}</span>` : ''}<span class="pl-s"><b class="num pl-cash">${eur(p.money)}</b><b class="num" title="Cities">${p.cities.length}<i class="city-ic"></i></b><b class="num pl-cap" title="Can power">${Q.capacity(St().players[pid])}<i class="bolt" aria-hidden="true"></i></b></span>
+        ${act ? `<span class="pl-p">${p.plants.map(pl => `<i style="--bg:${PLANT_BH[E.PLANTS[pl.n].type].bg};--k:${PLANT_BH[E.PLANTS[pl.n].type].ink}">${pl.n}</i>`).join('')}</span>` : ''}</span>
+        ${fin ? '<span class="pl-f" aria-label="finished">✓</span>' : ''}</button></li>`; }).join('');
+    ob.appendChild(menuLi); ob.querySelectorAll('.pl').forEach(b => b.onclick = () => togglePlayer(+b.dataset.pid, b));
+    const pop = stage.querySelector('.rv-pop'); if (pop) pop.innerHTML = coCard(+pop.dataset.pid); }
+  function togglePlayer(pid, b) { const open = stage.querySelector('.rv-pop'); const was = open && +open.dataset.pid === pid; open?.remove(); stage.querySelectorAll('.pl').forEach(x => x.setAttribute('aria-expanded', 'false')); W.setSpot(null);
+    if (was) return; const p = view().players[pid]; const pop = h('div', 'rv-pop rv-pop6', coCard(pid)); pop.dataset.pid = pid; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', nameOf(p.co)); b.setAttribute('aria-expanded', 'true'); W.setSpot(p.co);
+    pop.style.setProperty('--c', CO_BH[p.co].col); stage.appendChild(pop); const sr = stage.getBoundingClientRect(), sc = sr.width / stage.offsetWidth, br = b.getBoundingClientRect();
+    const cx = (br.left - sr.left + br.width / 2) / sc; const pw = pop.offsetWidth; const left = Math.max(12, Math.min(stage.offsetWidth - pw - 12, cx - pw / 2));
+    pop.style.left = left + 'px'; pop.style.top = ((br.bottom - sr.top) / sc + 12) + 'px'; pop.style.setProperty('--nx', (cx - left) + 'px'); }
+
+  const R = createRenderer(cv, { shadowSize: 2048, post: true, preserve: !!o.preserve });
+  const W = createStage(R, view(), { plantType: (n) => E.PLANTS[n].type, style: 'relief', me: me().co }); const asp = () => world.clientWidth / Math.max(1, world.clientHeight);
+  const cam = attachCamera(R, cv, { onMove: () => place(), lim: { dist: [8, 90], x: [-12, 12], z: [-12, 12], pitch: [.4, 1.35] } });
+  cam.set(W.frameAll(asp()), true); R.resize(); R.onFrame = () => place();
+  regs.innerHTML = W.regionLabels.map((r, i) => r.on ? `<span class="reg" data-i="${i}">${r.name}</span>` : '').join('');
+  const shake = () => A(world, [{ transform: 'translate(0,0)' }, { transform: 'translate(-5px,3px)' }, { transform: 'translate(4px,-2px)' }, { transform: 'translate(-2px,1px)' }, { transform: 'none' }], 280, { easing: 'linear' });
+  W.onLand = () => { shake(); };
+  const T = { root, C, R, W, cam, phase, prefs };
+  const rootLoc = (e) => { const rr = root.getBoundingClientRect(), sc = rr.width / root.offsetWidth; const r = e.getBoundingClientRect(); return [(r.left - rr.left) / sc, (r.top - rr.top) / sc, r.width / sc, r.height / sc]; };
+
+  const setCommit = (ghost, go, onGhost, onGo, dis = {}) => { commit.className = 'commit' + (ghost ? '' : ' one');
+    commit.innerHTML = `${ghost ? `<button class="btn ghost"${dis.ghost ? ' disabled' : ''}>${ghost}</button>` : ''}<button class="btn go"${dis.go ? ' disabled' : ''}>${go}</button>`;
+    if (ghost && onGhost) commit.querySelector('.ghost').onclick = onGhost; if (onGo) commit.querySelector('.go').onclick = onGo; return commit; };
+  const waiting = (pid) => { const co = St().players[pid].co; commit.className = 'commit one';
+    commit.innerHTML = `<div class="wait6" style="--c:${CO_BH[co].col}" role="status">${coMark(co, 44)}<b>${nameOf(co)}</b><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span></div>`; };
+  const head = (title, sub) => `<div class="d-h"><span class="lbl">${PHASES[ph].name}</span><h2>${title}</h2>${sub ? `<p class="d-p">${sub}</p>` : ''}</div>`;
+  const flash = (msg) => { desk.querySelector('.flash6')?.remove(); const f = h('div', 'flash6', msg); f.setAttribute('role', 'alert'); desk.appendChild(f); A(f, [{ opacity: 0, transform: 'translateY(-8px)' }, { opacity: 1, transform: 'none' }], 200); setTimeout(() => f.remove(), 2200); };
+
+  /* ---------- the turn loop: rivals act until it is your turn or the phase is over ---------- */
+  let alive = true, busy = false; let render = () => {}; const pre = {}, post = {};
+  async function act(a) { const s0 = D.speed; if (a.pid !== ME && fast()) D.speed = 4;
+    try { await pre[phase]?.(a); if (!alive || !E.validate(C.ES, a).ok) return; const before = C.ES; const r = E.apply(C.ES, a); C.ES = r.state; C.log.push({ a, ev: r.events }); if (!alive) return;
+      await post[phase]?.(a, r.events, before); if (!alive) return; drawOrder(); drawYou(); }
+    finally { D.speed = s0; } }
+  async function loop() { if (busy || !alive) return; busy = true;
+    try { while (alive) { if (phaseOf(C.ES) !== phase) { await finish(); return; }
+        const pid = E.actor(C.ES); drawOrder(); render(); if (pid === ME) return;
+        await wait(fast() ? 120 : 650); if (!alive) return; await act(AI.decide(C.ES, pid)); } }
+    catch (e) { console.error(e); } finally { busy = false; } }
+  async function human(a) { if (busy || !alive) return false; const a0 = { ...a, pid: ME }; const v = E.validate(C.ES, a0); if (!v.ok) { flash(v.reason); return false; }
+    busy = true; commit.querySelectorAll('button').forEach(b => b.disabled = true);
+    try { await act(a0); } catch (e) { console.error(e); } finally { busy = false; } loop(); return true; }
+  async function finish() { alive = false; drawOrder(); await wait(phase === 'power' ? 1300 : 500); o.onDone?.(phaseOf(C.ES)); }
+  T.human = human;
+
+  /* ================= AUCTION ================= */
+  if (phase === 'auction') {
+    let sel = null, bid = 0, lastSel = null, lastMin = 0, rivalSel = null, prevCur = null;
+    const cols = (cur) => cur.map(n => n === sel ? '1.5fr' : '1fr').join(' ');
+    const bidPanel = (au, mine, min) => { const t = PLANT_BH[E.PLANTS[sel].type]; const hi = au ? St().players[au.high].co : null;
+      return `<div class="bid6"><span class="b6-pl num" style="--bg:${t.bg};--k:${t.ink}">${sel}</span>
+        <div class="b6-who">${au ? `${coMark(hi, 34)}<span><span class="lbl">${au.high === ME ? 'You lead' : 'Leads'}</span><b class="num">${eur(au.bid)}</b></span>` : `<span><span class="lbl">Min</span><b class="num">${eur(min)}</b></span>`}</div>
+        <div class="bid-win"><b class="num bid-v" aria-live="polite"><span>${eur(mine ? bid : au ? au.bid : min)}</span></b></div>
+        ${mine ? `<div class="b6-k"><button class="b-st" data-d="-1" aria-label="Lower bid">−</button><button class="b-st" data-d="1" aria-label="Raise bid">+</button><button class="b-st five" data-d="5" aria-label="Raise by five">+5</button></div>` : ''}</div>`; };
+    const goLabel = (au) => { const g = commit.querySelector('.go'); if (g) { g.innerHTML = `${au ? 'Raise to' : 'Open at'} ${eur(bid)}`; g.disabled = bid > St().players[ME].money; } };
+    function setBid(v, dir, au, min) { const nb = Math.max(min, Math.min(St().players[ME].money, v)); const vv = dec.querySelector('.bid-v');
+      if (nb === bid) { A(vv, [{ transform: 'translateX(0)' }, { transform: `translateX(${dir > 0 ? 6 : -6}px)` }, { transform: 'none' }], 200); return; }
+      bid = nb; goLabel(au); const old = vv.querySelector(':scope > span:last-child'); const nw = h('span', 'in', eur(bid)); vv.appendChild(nw); const up = dir > 0 ? -1 : 1;
+      A(old, [{ transform: 'none' }, { transform: `translateY(${up * 105}%)` }], 240).then(() => old.remove()); A(nw, [{ transform: `translateY(${-up * 105}%)` }, { transform: 'none' }], 240).then(() => nw.classList.remove('in')); }
+    function drawDiscard(mine) { const s = St(); const pid = E.actor(s);
+      if (!mine) { dec.innerHTML = `${head(`${nameOf(s.players[pid].co)} keeps three`)}`; waiting(pid); return; }
+      dec.innerHTML = `${head('Keep three plants', 'Tap the plant you give up.')}<div class="dsc">${s.players[ME].plants.map(n => `<button class="dsc-b" data-n="${n}" aria-label="Give up plant ${n}">${poster(E, n, { slots: false })}</button>`).join('')}</div>`;
+      dec.querySelectorAll('.dsc-b').forEach(b => b.onclick = () => human({ type: 'DISCARD', plant: +b.dataset.n })); commit.className = 'commit'; commit.innerHTML = ''; }
+    render = () => { const s = St(), V = view(), a = E.actor(s), mine = a === ME; const money = s.players[ME].money;
+      if (s.fsm === ST.DISCARD) { drawDiscard(mine); return; }
+      const cur = V.plantMarket.current, fut = V.plantMarket.future; const au = s.fsm === ST.BID ? s.auc : null;
+      if (au) sel = au.plant; else if (mine) { if (!cur.includes(sel)) sel = cur.find(n => Q.minBid(s, n) <= money) ?? cur[0]; } else sel = rivalSel;
+      const min = sel == null ? 0 : au ? au.bid + 1 : Q.minBid(s, sel);
+      if (sel !== lastSel || min !== lastMin) { bid = min; lastSel = sel; lastMin = min; } bid = Math.max(min, Math.min(bid, money));
+      const title = au ? `Plant ${au.plant} at auction` : mine ? 'Choose a plant' : `${nameOf(s.players[a].co)} chooses`;
+      dec.innerHTML = `${head(title)}
+        <div class="mk-now" role="listbox" aria-label="On sale now" style="grid-template-columns:${cols(cur)}">${cur.map(n => { const off = (!mine || au) && n !== sel; return `<button class="mk${n === sel ? ' sel' : ''}${off ? ' off' : ''}" role="option" aria-selected="${n === sel}" data-n="${n}"${off ? ' aria-disabled="true"' : ''}>${poster(E, n, { slots: false })}</button>`; }).join('')}</div>
+        <div class="mk-fut"><div class="mk-l"><b>Future</b><span>Moves up when a plant is sold.</span></div><div class="mk-fr">${fut.map(n => poster(E, n, { size: 'xs', slots: false })).join('')}</div></div>
+        ${sel != null ? bidPanel(au, mine, min) : '<div class="bid6 idle"></div>'}`;
+      if (prevCur) dec.querySelectorAll('.mk').forEach((b, i) => { if (!prevCur.includes(+b.dataset.n)) A(b, [{ transform: 'translateY(40px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 480, { delay: 80 * i }); }); prevCur = cur.slice();
+      if (mine && !au) dec.querySelectorAll('.mk').forEach(b => b.onclick = () => { const n = +b.dataset.n; if (n === sel) return; sel = n; render(); });
+      dec.querySelectorAll('.b-st').forEach(b => b.onclick = () => { A(b, [{ transform: 'scale(.9)' }, { transform: 'none' }], 160); setBid(bid + +b.dataset.d, +b.dataset.d, au, min); });
+      if (!mine) { waiting(a); return; }
+      if (au) setCommit('Drop out', `Raise to ${eur(bid)}`, () => human({ type: 'DROP' }), () => human({ type: 'RAISE', bid }), { go: min > money });
+      else setCommit('Pass', `Open at ${eur(bid)}`, () => human({ type: 'PASS' }), () => human({ type: 'OPEN', plant: sel, bid }), { ghost: Q.mustBuyR1(s, ME), go: sel == null || min > money }); };
+    /* a rival's bid: their mark and figure fly from the order strip into the bid window */
+    async function flyBid(pid, value) { const co = St().players[pid].co; const chip = stage.querySelector(`.pl[data-pid="${pid}"]`), win = dec.querySelector('.bid-win'); if (!chip || !win) return;
+      const [cx, cy] = rootLoc(chip), [wx, wy, ww, wh] = rootLoc(win); const fly = h('div', 'bid-fly', `${coMark(co, 44)}<b class="num">${eur(value)}</b>`); Object.assign(fly.style, { left: cx + 'px', top: cy + 'px' }); root.appendChild(fly);
+      A(chip, [{ transform: 'none' }, { transform: 'translateY(6px)' }, { transform: 'none' }], 300); const fw = fly.offsetWidth, fh = fly.offsetHeight; const ty = wy + (wh - fh) / 2 - cy, tx = wx + ww - fw - cx;
+      await A(fly, [{ transform: 'translate(0,-30px)', opacity: 0 }, { transform: 'translate(0,0)', opacity: 1, offset: .15 }, { transform: `translate(0, ${ty}px)`, offset: .55 }, { transform: `translate(${tx}px, ${ty}px)` }], 900);
+      const v = dec.querySelector('.bid-v'); v.innerHTML = `<span>${eur(value)}</span>`; await A(fly, [{ opacity: 1 }, { opacity: 0 }], 220); fly.remove(); A(win, [{ background: PAL.yellow }, { background: 'var(--white)' }], 500); }
+    /* a plant is sold: a banner on the plant names the buyer and the price, then the card flies to the buyer */
+    async function sold(ev) { const card = dec.querySelector(`.mk[data-n="${ev.plant}"]`); const co = St().players[ev.pid].co; if (!card) return;
+      const [x0, y0, w0, h0] = rootLoc(card); const tag = h('div', 'sold-tag sold6', `${coMark(co, 30)}<span>${ev.pid === ME ? 'You buy' : nameOf(co) + ' buys'}</span><b class="num">${eur(ev.price)}</b>`); root.appendChild(tag);
+      Object.assign(tag.style, { left: (x0 + w0 / 2) + 'px', top: (y0 + h0 * .32) + 'px' }); await A(tag, [{ transform: 'translate(-50%, -50%) scaleX(0)' }, { transform: 'translate(-50%, -50%)' }], 320); await wait(fast() ? 200 : 700);
+      const dst = ev.pid === ME ? you.querySelector('.mine-r') : stage.querySelector(`.pl[data-pid="${ev.pid}"]`); const [x1, y1, w1, h1] = rootLoc(dst || card);
+      const fly = h('div', 'sold-fly', poster(E, ev.plant, { slots: false })); Object.assign(fly.style, { left: x0 + 'px', top: y0 + 'px', width: w0 + 'px', height: h0 + 'px' }); fly.firstElementChild.style.height = '100%'; root.appendChild(fly); card.style.visibility = 'hidden';
+      A(tag, [{ opacity: 1 }, { opacity: 0 }], 260).then(() => tag.remove());
+      await A(fly, [{ transform: 'none' }, { transform: 'translateY(-24px) rotate(-3deg)', offset: .25 }, { transform: `translate(${x1 + w1 / 2 - x0 - w0 / 2}px, ${y1 + h1 / 2 - y0 - h0 / 2}px) scale(${Math.min(.5, h1 / h0)})`, opacity: .9 }], 800);
+      fly.remove(); if (dst) A(dst, [{ transform: 'scale(1.05)', background: PAL.yellow }, { transform: 'none' }], 420); }
+    pre.auction = async (a) => { if (a.pid === ME) return;
+      if (a.type === 'OPEN') { rivalSel = a.plant; render(); await wait(300); await flyBid(a.pid, a.bid); }
+      if (a.type === 'RAISE') await flyBid(a.pid, a.bid);
+      if (a.type === 'DROP' || a.type === 'PASS') { const chip = stage.querySelector(`.pl[data-pid="${a.pid}"]`); await A(chip, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(8px)', opacity: .5 }, { transform: 'none', opacity: 1 }], 420); } };
+    post.auction = async (a, ev) => { const won = ev.find(x => x.type === 'PlantWon'); if (won) { await sold(won); rivalSel = null; sel = null; } };
+    T.sel = (n) => { sel = n; render(); };
+  }
+
+  /* ================= RESOURCES ================= */
+  if (phase === 'resources') {
+    const hist = { coal: [], oil: [], garbage: [], uranium: [] }; const bought = {}; let basket = null;
+    const zero = () => ({ coal: 0, oil: 0, garbage: 0, uranium: 0 });
+    const cost = (b) => RES.reduce((s, r) => s + (b[r] ? Q.buyCost(St(), r, b[r]) : 0), 0);
+    const fits = (b) => { const P = St().players[ME]; const pool = { ...P.pool }; RES.forEach(r => pool[r] += b[r]); return Q.canHold(P, pool) && RES.every(r => b[r] <= St().resMarket[r]); };
+    const prefill = () => { const s = St(), P = s.players[ME]; const b = zero(); let hy = 0; const need = zero();
+      P.plants.forEach(n => { const q = E.PLANTS[n]; if (q.type === 'hybrid') hy += q.need; else if (need[q.type] != null) need[q.type] += q.need; });
+      RES.forEach(r => b[r] = Math.max(0, need[r] - P.pool[r])); const hyLeft = Math.max(0, hy - Math.max(0, P.pool.coal - need.coal) - Math.max(0, P.pool.oil - need.oil));
+      if (hyLeft) { const c = Q.nextPrice(s, 'coal', b.coal) ?? 99, oi = Q.nextPrice(s, 'oil', b.oil) ?? 99; b[c <= oi ? 'coal' : 'oil'] += hyLeft; }
+      RES.forEach(r => b[r] = Math.min(b[r], s.resMarket[r])); let g = 0; while ((cost(b) > P.money || !fits(b)) && g++ < 40) { const r = RES.filter(x => b[x]).sort((x, y) => Q.nextPrice(s, y, b[y] - 1) - Q.nextPrice(s, x, b[x] - 1))[0]; if (!r) break; b[r]--; } return b; };
+    /* rival strip: each rival is a column. Plants are stacked, the fuel they hold is aligned beside them; what a rival bought
+       this round appears only once they have bought it. */
+    const strip = h('div', 'rv-strip rs6'); world.appendChild(strip);
+    function drawStrip() { const s = St(), V = view(), a = E.actor(s); const done = s.seq.slice(0, s.seqIdx);
+      strip.innerHTML = s.seq.filter(pid => pid !== ME).map(pid => { const p = V.players[pid], got = bought[pid];
+        return `<div class="rs6-c${done.includes(pid) ? ' done' : ''}${a === pid ? ' now' : ''}" data-pid="${pid}" style="--c:${CO_BH[p.co].col}"><div class="rs6-h">${coMark(p.co, 32)}<b>${nameOf(p.co)}</b><span class="num">${eur(p.money)}</span></div>
+          <ul class="rs6-p">${p.plants.map(pl => plantRow(E, pl)).join('') || '<li class="pr none">No plants</li>'}</ul>
+          <div class="rs6-b"><span class="lbl">Bought</span>${got ? (RES.filter(r => got[r]).map(r => `<span>${fuel(r, 16)}<b class="num">${got[r]}</b></span>`).join('') || '<em>nothing</em>') : '<em>—</em>'}</div></div>`; }).join(''); }
+    const ladder = (r, k, on, mine) => { const s = St(); const capR = E.CAP[r], left = s.resMarket[r], first = capR - left; const per = r === 'uranium' ? 1 : 3, nc = capR / per;
+      const by = new Array(capR).fill(null); let q = first; for (const x of [...hist[r]].reverse()) for (let j = 0; j < x.k && q > 0; j++) by[--q] = x.co;
+      return `<div class="lr${on ? '' : ' off'}" data-r="${r}"><div class="lr-h">${fuel(r, 26)}<b class="lr-n">${RES_BH[r].name}</b>
+          ${on ? `<span class="qty"><button data-r="${r}" data-d="-1" aria-label="One ${RES_BH[r].name} less">−</button><b class="num">${k}</b><button data-r="${r}" data-d="1" aria-label="One ${RES_BH[r].name} more">+</button></span><b class="num lr-c">${k ? eur(Q.buyCost(s, r, k)) : ''}</b>` : `<span class="lr-x">${mine ? 'Not burned by your plants' : ''}</span>`}
+          <span class="lr-left"><b class="num">${left}</b> left</span></div>
+        <div class="lr-l" style="--cols:${nc}">${Array.from({ length: nc }, (_, ci) => `<div class="lc"><div>${Array.from({ length: per }, (_, j) => { const i = ci * per + j; const sold = i < first, inB = !sold && i < first + k; const co = sold ? by[i] : null;
+            return `<i class="${sold ? (co ? 'by' : 'sold') : inB ? 'buy' : 'av'}"${co ? ` style="--c:${CO_BH[co].col}"` : ''}>${fuel(r, 16, sold ? 'empty' : 'on')}</i>`; }).join('')}</div><span class="num">${E.PRICES[r][ci * per]}</span></div>`).join('')}</div></div>`; };
+    render = () => { const s = St(), a = E.actor(s), mine = a === ME; const P = s.players[ME];
+      if (mine && !basket) basket = prefill(); const b = mine ? basket : zero();
+      const caps = Q.caps(P); const used = RES.filter(r => caps[r] || ((r === 'coal' || r === 'oil') && caps.hybrid)); const tot = cost(b);
+      dec.innerHTML = `${head(mine ? 'Fuel for the next power' : `${nameOf(s.players[a].co)} buys`)}<div class="lad lad6">${RES.map(r => ladder(r, b[r], mine && used.includes(r), mine)).join('')}</div>`;
+      dec.querySelectorAll('.qty button').forEach(btn => btn.onclick = () => { const r = btn.dataset.r; const nb = { ...basket, [r]: Math.max(0, basket[r] + +btn.dataset.d) }; if (fits(nb)) { basket = nb; render(); } else A(btn, [{ transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'none' }], 200); });
+      drawStrip();
+      if (!mine) { waiting(a); return; }
+      setCommit('Skip', `Buy for ${eur(tot)}`, () => { basket = null; human({ type: 'BUY', cart: {} }); }, () => snapAll(), { go: !tot || tot > P.money }); };
+    /* your purchase: each unit leaves the ladder and snaps into a free slot on one of your plants */
+    async function snapAll() { const fx = h('div', 'fx'); root.appendChild(fx); const cart = { ...basket }; const tot = cost(cart); const cash = desk.querySelector('[data-cash]'); const m0 = St().players[ME].money; let n = 0; const all = RES.reduce((a, x) => a + cart[x], 0);
+      commit.querySelectorAll('button').forEach(b => b.disabled = true);
+      for (const r of RES) { const srcs = [...dec.querySelectorAll(`.lr[data-r="${r}"] i.buy`)]; for (const src of srcs) {
+        const slot = [...you.querySelectorAll('.mine-r .po')].flatMap(p => { const q = E.PLANTS[+p.dataset.n]; return q && (q.type === r || (q.type === 'hybrid' && (r === 'coal' || r === 'oil'))) ? [...p.querySelectorAll('.po-sl i:not(.on)')] : []; })[0];
+        if (!slot) break; const [x0, y0, w0] = rootLoc(src), [x1, y1, w1] = rootLoc(slot); const tok = h('i', 'fly', fuel(r, 16)); Object.assign(tok.style, { left: x0 + 'px', top: y0 + 'px', width: w0 + 'px', height: w0 + 'px' }); fx.appendChild(tok); src.className = 'sold'; src.innerHTML = fuel(r, 16, 'empty');
+        await A(tok, [{ transform: 'none' }, { transform: `translate(${x1 - x0}px, 0) rotate(90deg)`, offset: .55 }, { transform: `translate(${x1 - x0}px, ${y1 - y0}px) rotate(180deg) scale(${w1 / w0})` }], 420);
+        tok.remove(); slot.classList.add('on'); slot.innerHTML = fuel(r, 18); A(slot, [{ transform: 'scale(1.5)', background: PAL.yellow }, { transform: 'none', background: PAL.paper }], 260);
+        n++; cash.innerHTML = eur(m0 - Math.round(tot * n / Math.max(1, all))); } }
+      fx.remove(); basket = null; await human({ type: 'BUY', cart }); }
+    T.snapAll = snapAll;
+    /* a rival's purchase: the units they take leave the ladder and fly to their column */
+    pre.resources = async (a) => { if (a.pid === ME) return; const s = St(); const dst = strip.querySelector(`.rs6-c[data-pid="${a.pid}"]`); if (!dst) return; const [dx, dy, dw] = rootLoc(dst); const flights = [];
+      const fx = h('div', 'fx'); root.appendChild(fx);
+      for (const r of RES) { const k = a.cart?.[r] || 0; if (!k) continue; const first = E.CAP[r] - s.resMarket[r]; const cells = [...dec.querySelectorAll(`.lr[data-r="${r}"] .lc i`)].slice(first, first + k);
+        cells.forEach((c, i) => { const [x0, y0, w0] = rootLoc(c); const tok = h('i', 'fly', fuel(r, 16)); Object.assign(tok.style, { left: x0 + 'px', top: y0 + 'px', width: w0 + 'px', height: w0 + 'px' }); fx.appendChild(tok);
+          c.className = 'by'; c.style.setProperty('--c', CO_BH[s.players[a.pid].co].col); c.innerHTML = fuel(r, 16, 'empty');
+          flights.push(A(tok, [{ transform: 'none' }, { transform: `translate(${dx + dw / 2 - x0}px, ${dy + 20 - y0}px) scale(.7)`, opacity: .2 }], 620, { delay: (flights.length) * 70 })); }); }
+      await Promise.all(flights); fx.remove(); };
+    post.resources = async (a, ev) => { const e = ev.find(x => x.type === 'ResourcesBought'); if (!e) return; const co = St().players[e.pid].co; bought[e.pid] = e.got; RES.forEach(r => { if (e.got[r]) hist[r].push({ co, k: e.got[r] }); });
+      if (e.pid !== ME) { render(); await A(strip.querySelector(`.rs6-c[data-pid="${e.pid}"] .rs6-b`), [{ background: PAL.yellow }, { background: 'transparent' }], 600); } };
+  }
+
+  /* ================= BUILD ================= */
+  if (phase === 'build') {
+    let plan = [], focus = null, opts = [], routes = {};
+    const simOf = (list) => { const Tt = JSON.parse(JSON.stringify(C.ES)); const p = Tt.players[ME]; for (const c of list) { p.cities.push(c); (Tt.owners[c] ??= []).push(ME); } return Tt; };
+    const adjIn = (Tt, id) => (E.ADJ[id] || []).filter(([to]) => Q.activeIds(Tt).includes(to)).length;
+    const left = () => St().players[ME].money - plan.reduce((a, x) => a + x.cost, 0);
+    function recompute() { const Tt = simOf(plan.map(x => x.city)); const p = Tt.players[ME]; let all = Q.buildOptions(Tt, p);
+      if (!p.cities.length) all = all.slice().sort((x, y) => adjIn(Tt, y.city) - adjIn(Tt, x.city) || (x.city < y.city ? -1 : 1));
+      opts = all.slice(0, 10); routes = {}; opts.forEach(x => routes[x.city] = Q.linkPath(Tt, p, x.city)); plan.forEach(x => routes[x.city] = x.route); }
+    const fromOf = (id) => routes[id]?.[0]?.[0];
+    const row = (x, i) => { const can = i >= 0 || x.cost <= left(); const f = fromOf(x.city);
+      return `<li><button class="op${i >= 0 ? ' on' : ''}${can ? '' : ' no'}${focus === x.city ? ' foc' : ''}" data-c="${x.city}"${can ? '' : ' aria-disabled="true"'}><b class="op-i num">${i >= 0 ? i + 1 : ''}</b><span class="op-n">${CITY[x.city].name}</span><span class="op-d">${f ? `from ${CITY[f].name} · line ${x.conn} + city ${x.slot}` : `first city · ${x.slot}`}</span><b class="num op-c">${x.cost}</b></button></li>`; };
+    render = () => { const s = St(), a = E.actor(s), mine = a === ME;
+      if (!mine) { pins.replaceChildren(); tags.replaceChildren(); dec.innerHTML = `${head(`${nameOf(s.players[a].co)} builds`)}<div class="bld-w" style="--c:${CO_BH[s.players[a].co].col}">${coMark(s.players[a].co, 132)}</div>`; waiting(a); return; }
+      recompute(); const l = left(); const reach = opts.filter(x => x.cost <= l).length; const spent = St().players[ME].money - l;
+      dec.innerHTML = `${head('Grow your grid')}<div class="budget"><span class="lbl">Budget</span><b class="num">${eur(l)}</b><span>${reach} ${reach === 1 ? 'city' : 'cities'} within reach</span></div>
+        <ol class="opts">${[...plan.map((x, i) => row(x, i)), ...opts.map(x => row(x, -1))].join('')}</ol>`;
+      dec.querySelectorAll('.op').forEach(b => b.onclick = () => pick(b.dataset.c));
+      setCommit(plan.length ? 'Undo' : 'Pass', plan.length ? `Build ${plan.length} for ${eur(spent)}` : 'Choose a city', () => { if (plan.length) { plan.pop(); focus = null; W.clearPreview(); render(); } else human({ type: 'BUILD', cities: [] }); }, () => buildAll(), { go: !plan.length });
+      drawPins(); };
+    function pick(id) { const i = plan.findIndex(c => c.city === id);
+      if (i >= 0) { plan = plan.slice(0, i); focus = null; W.clearPreview(); }
+      else { const x = opts.find(c => c.city === id); if (!x) return; if (x.cost <= left()) { plan.push({ ...x, route: routes[id] }); } focus = id; W.preview(routes[id] || []); }
+      render(); }
+    function drawPins() { pins.replaceChildren(); tags.replaceChildren(); const l = left(); const lineSet = new Set(); opts.forEach(x => (routes[x.city] || []).forEach(([a, b]) => lineSet.add(a + '|' + b)));
+      W.lines.filter(L => L.on && !L.co).forEach(L => { if (!lineSet.has(L.a + '|' + L.b) && !lineSet.has(L.b + '|' + L.a)) return;
+        const onRoute = focus && (routes[focus] || []).some(([a, b]) => (a === L.a && b === L.b) || (a === L.b && b === L.a)); const t = h('span', `tag${onRoute ? ' route' : ''}`, `<span class="num">${L.cost}</span>`); t._l = L; tags.appendChild(t); });
+      if (focus && fromOf(focus)) { const f = fromOf(focus); const b = h('span', 'pin from', `<b>From</b><span>${CITY[f].name}</span>`); b.dataset.c = f; pins.appendChild(b); }
+      [...plan, ...opts].forEach(x => { const i = plan.findIndex(c => c.city === x.city); const can = i >= 0 || x.cost <= l; const named = i >= 0 || focus === x.city;
+        const b = h('button', `pin${i >= 0 ? ' on' : ''}${can ? '' : ' no'}${named ? ' named' : ''}`, `<b class="num">${i >= 0 ? '✓ ' + x.cost : x.cost}</b>${named ? `<span>${CITY[x.city].name}</span>` : ''}`); b.dataset.c = x.city;
+        b.setAttribute('aria-label', `${CITY[x.city].name}, ${x.cost}${can ? '' : ', over budget'}`); b.onclick = () => pick(x.city); pins.appendChild(b); });
+      place(); }
+    async function buildAll() { const list = plan.map(x => x.city); plan = []; focus = null; pins.replaceChildren(); tags.replaceChildren(); W.clearPreview(); await human({ type: 'BUILD', cities: list }); }
+    /* every connected city: the camera goes there, pylons rise along the route, the stamp lands on the city */
+    post.build = async (a, ev) => { const cs = ev.filter(x => x.type === 'CityConnected'); if (!cs.length) return; const co = St().players[a.pid].co;
+      for (const c of cs) { const path = c.path || []; const ids = path.length ? [...new Set(path.flat())] : [c.city]; await cam.fly(W.frameIds(ids, asp()), 800);
+        if (!path.length) await W.build(co, null, c.city);
+        for (const [x, y] of path) { const L = W.lines.find(l => (l.a === x && l.b === y) || (l.a === y && l.b === x)); const last = y === c.city;
+          if (L && L.co) { if (last) await W.build(co, null, y); continue; } await W.build(co, x, y, last); } }
+      if (a.pid === ME) { const cash = you.querySelector('[data-cash]'); const m0 = St().players[ME].money + cs.reduce((s, x) => s + x.cost, 0); await tween(D.reduced ? 0 : 700, k => { cash.innerHTML = eur(Math.round(m0 - (m0 - St().players[ME].money) * k)); }, { ease: 'out' }); }
+      await cam.fly(W.frameAll(asp()), 900); };
+    T.enter = async () => { const p = St().players[ME]; if (p.cities.length) { recompute(); await cam.fly(W.frameIds([...p.cities, ...opts.map(x => x.city)], asp()), 1000); } };
+    T.pick = pick; T.buildAll = buildAll;
+  }
+
+  /* ================= POWER ================= */
+  if (phase === 'power') {
+    let use = null; let o2 = null, pay = 0;
+    const calc = () => { const P = St().players[ME]; const list = P.plants.filter(n => use.has(n)); o2 = (list.length && Q.powerOptions(St(), P, list)) || { powered: 0 }; pay = PAY[Math.min(o2.powered, 20)]; };
+    const payRow = (tgt, n) => `<div class="pay" aria-label="Income table">${PAY.slice(0, Math.max(8, n + 3)).map((v, i) => `<span class="pc${i === tgt ? ' tgt' : ''}" data-i="${i}"><small class="num">${i}</small><b class="num">${v}</b></span>`).join('')}</div>`;
+    render = () => { const s = St(), a = E.actor(s), mine = a === ME; const P = s.players[ME];
+      if (!mine) { const done = s.powered.includes(ME); dec.innerHTML = `${head(done ? 'Your cities are powered' : 'Power your cities')}${payRow(done ? P.lastPowered : -1, P.cities.length)}`; waiting(a); return; }
+      if (!use) use = new Set(Q.bestPower(s, P)); calc();
+      dec.innerHTML = `${head('Power your cities', 'Tap a plant to switch it on or off.')}<div class="pw" role="group" aria-label="Your plants">${P.plants.map(n => { const on = use.has(n); const q = E.PLANTS[n]; return `<button class="pw-r${on ? ' on' : ''}" aria-pressed="${on}" data-n="${n}">${poster(E, n, { size: 'sm', slots: false })}<span class="pw-u"><b>${on ? 'Powering' : 'Idle'}</b><span>${on ? (q.need ? `burns ${q.need} ${q.type === 'hybrid' ? 'coal or oil' : RES_BH[q.type]?.name.toLowerCase() || ''}` : 'free') : 'tap to switch on'}</span></span><b class="num pw-c">${on ? q.cities : 0}<i class="city-ic"></i></b></button>`; }).join('') || '<p class="d-p">No plants: you earn the base income.</p>'}</div>
+        ${payRow(o2.powered, P.cities.length)}`;
+      dec.querySelectorAll('.pw-r').forEach(b => b.onclick = () => { const n = +b.dataset.n; const nx = new Set(use); nx.has(n) ? nx.delete(n) : nx.add(n); const list = P.plants.filter(k => nx.has(k));
+        if (list.length && !Q.powerOptions(St(), P, list)) { flash('Not enough fuel for that'); return; } use = nx; render(); W.focusPlant(n); clearTimeout(T._fp); T._fp = setTimeout(() => W.focusPlant(null), 1400); });
+      setCommit(null, `Power ${o2.powered} for ${eur(pay)}`, null, () => human({ type: 'POWER', plants: P.plants.filter(n => use.has(n)) })); };
+    T.enter = () => W.showPlants(true, 900);
+    /* your power: the camera sweeps low, each city fills strip by strip and steps the income table; then the cash */
+    async function powerSeq(ids, income, m0) { W.netSet.delete(me().co); const cells = [...dec.querySelectorAll('.pc')];
+      const tl = h('div', 'tally', `<span class="lbl">Income</span><b class="num">${eur(PAY[0])}</b><span class="t-s"><b class="num">0</b> <i>cities</i> powered</span>`); root.appendChild(tl); const tb = tl.querySelector(':scope > b'), tc = tl.querySelector('.t-s b'), tw = tl.querySelector('.t-s i');
+      const step = (i) => { cells.forEach((c, j) => c.classList.toggle('cur', j === i)); A(cells[i], [{ transform: 'translateY(-8px)' }, { transform: 'none' }], 260); tb.innerHTML = eur(PAY[i]); tc.textContent = i; tw.textContent = i === 1 ? 'city' : 'cities'; A(tb, [{ transform: 'scale(1.15)' }, { transform: 'none' }], 260); };
+      step(0);
+      if (ids.length) { const f = W.frameIds(ids, asp()); await cam.fly({ ...f, yaw: -.9, pitch: .5, dist: f.dist * .75 }, 1300); await W.light(ids, me().co, (i) => step(i + 1)); W.netSet.add(me().co); await cam.fly({ ...f, yaw: .5, pitch: .68, dist: f.dist * .9 }, 1500); }
+      const cash = you.querySelector('[data-cash]'); await tween(D.reduced ? 0 : 700, k => { cash.innerHTML = eur(Math.round(m0 + income * k)); }, { ease: 'out' });
+      A(tl, [{ opacity: 1 }, { opacity: 0, transform: 'translateY(-30px)' }], 400).then(() => tl.remove()); await cam.fly(W.frameAll(asp()), 1000); }
+    post.power = async (a, ev, before) => { const e = ev.find(x => x.type === 'IncomePaid' && x.pid === a.pid); if (!e) return; const p = before.players[a.pid]; const ids = p.cities.slice(0, e.powered);
+      if (a.pid === ME) await powerSeq(ids, e.income, p.money); else if (ids.length) await W.glowAll(ids, p.co, 700); };
+    T.powerSeq = () => commit.querySelector('.go')?.click();
+  }
+
+  /* ---------- DOM overlays over the world ---------- */
+  function place() {
+    regs.querySelectorAll('.reg').forEach(e => { const r = W.regionLabels[+e.dataset.i]; const p = W.projectRegion(r); e.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -50%)`; });
+    tags.querySelectorAll('.tag').forEach(t => { const p = W.projectLine(t._l); const vis = p.x > 10 && p.y > 10 && p.x < world.clientWidth - 10 && p.y < world.clientHeight - 10; t.style.transform = `translate(${p.x}px, ${p.y}px)`; t.hidden = !vis; });
+    const boxes = []; const items = [...pins.querySelectorAll('.pin')].sort((a, b) => (a.classList.contains('no') - b.classList.contains('no')));
+    for (const b of items) { const p = W.project(b.dataset.c); const bw = b.offsetWidth || 80, bh = b.offsetHeight || 40; let y = p.y - bh - 8, x = p.x - 10, n = 0;
+      const hit = () => boxes.some(q => x < q.x + q.w + 2 && x + bw + 2 > q.x && y < q.y + q.h + 2 && y + bh + 2 > q.y);
+      while (hit() && n++ < 12) y -= bh * .55 + 2; boxes.push({ x, y, w: bw, h: bh }); b.style.transform = `translate(${x}px, ${y}px)`; b.style.setProperty('--stem', (p.y - y - bh) + 'px'); } }
+
+  /* ---------- phase gate (round 6): shapes and lines only. The phase's shape rolls in, the order of play is a line of
+     marks joined by arrows, yours on a yellow plate. It lifts by itself, or on a tap. ---------- */
+  const arrow = `<svg viewBox="0 0 40 16" width="40" height="16" aria-hidden="true"><path d="M0 8 H32" stroke="currentColor" stroke-width="4"/><path d="M28 1 L38 8 L28 15 Z" fill="currentColor"/></svg>`;
+  T.gate = () => new Promise(res => { const p = PHASES[ph]; const s = St(); const ord = order(); const g = h('div', `gate gate6 g-${p.id}`); g.setAttribute('role', 'dialog'); g.setAttribute('aria-label', `Round ${s.round}, ${p.name}`);
+    g.innerHTML = `<div class="g-shape">${shapeSVG(p.shape, 'currentColor', 520)}</div><div class="g-echo">${shapeSVG(p.shape, 'none', 520).replace('fill="none"', 'fill="none" stroke="currentColor" stroke-width=".35"')}</div><div class="g-bar"></div>
+      <div class="g-t"><span class="g-r"><span class="lbl">Round</span><b class="num">${pad2(s.round)}</b></span><h1>${p.name}</h1>
+        <ol class="g-o6" aria-label="Order of play">${ord.map((pid, i) => `<li class="g-p6${pid === ME ? ' me' : ''}" style="--c:${CO_BH[s.players[pid].co].col}" aria-label="${i + 1}. ${pid === ME ? 'You' : nameOf(s.players[pid].co)}">${pid === ME ? '<span class="g-you">You</span>' : ''}${coMark(s.players[pid].co, 64)}<b class="num">${i + 1}</b></li>`).join(`<li class="g-ar" aria-hidden="true">${arrow}</li>`)}</ol>
+        <button class="g-go" aria-label="Continue"><i class="g-tm"></i>${arrow}</button></div>`;
+    root.appendChild(g); const sh = g.querySelector('.g-shape'), ec = g.querySelector('.g-echo'); const AUTO = 2600;
+    A(sh, [{ transform: 'translateX(-130%) rotate(-180deg)' }, { transform: 'translateX(6%) rotate(8deg)', offset: .8 }, { transform: 'none' }], 1000);
+    A(ec, [{ transform: 'translateX(-130%) rotate(-90deg)', opacity: 0 }, { transform: 'translate(40px, -30px) rotate(12deg)', opacity: 1 }], 1200, { delay: 200 });
+    A(g.querySelector('.g-bar'), [{ transform: 'scaleX(0)' }, { transform: 'none' }], 600, { delay: 450 });
+    A(g.querySelector('.g-t'), [{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0)' }], 600, { delay: 600 });
+    g.querySelectorAll('.g-p6, .g-ar').forEach((e, i) => A(e, [{ transform: 'translateY(30px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 380, { delay: 800 + i * 70 }));
+    g.querySelector('.g-tm').animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: AUTO, easing: 'linear', fill: 'both' });
+    const go = g.querySelector('.g-go'); setTimeout(() => go.focus({ preventScroll: true }), 50); let gone = false;
+    const close = async () => { if (gone) return; gone = true; clearTimeout(tm); await Promise.all([A(sh, [{ transform: 'none' }, { transform: 'translateX(140%) rotate(180deg)' }], 560), A(g, [{ transform: 'none' }, { transform: 'translateY(-100%)' }], 600, { delay: 200 })]); g.remove(); res(); };
+    const tm = setTimeout(() => { if (alive) close(); }, AUTO); go.onclick = close; g.onclick = (e) => { if (e.target === g) close(); }; T.closeGate = close; });
+
+  T.destroy = () => { alive = false; R.destroy(); root.remove(); };
+  drawYou(); drawOrder(); render();
+  const start = async () => { if (!alive) return; if (T.enter) await T.enter(); loop(); };
+  if (o.gate !== false) T.gate().then(start); else start();
+  return T;
+}

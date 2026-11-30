@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GM2 Bauhaus Round 3</title>
+<link rel="stylesheet" href="bauhaus/r3/r3.css">
+<link rel="stylesheet" href="bauhaus/r3/page.css">
+</head>
+<body class="bh3 page">
+<header class="pg-h">
+  <div class="pg-logo" aria-hidden="true"><i class="c"></i><i class="s"></i><i class="t"></i></div>
+  <div><h1>Round 3: the map steps back, the decision steps forward.</h1>
+  <p class="pg-lead">Built from your round 2 answers. The black stage is gone (pick one of three tones below). Cities are clusters that grow with every company that connects. Build stays in the diagram and shows what you can afford and where you connect from. Power lights the whole network and walks you along the income table. Below the play screen: Auction as a printed poster.</p></div>
+</header>
+
+<section class="pg-s" id="screen">
+  <div class="pg-sh"><span class="pg-k">01</span><div><h2>Play screen</h2><p>Pick a phase and press the yellow buttons to play its moments. Tap a player in the strip on the map to see their plants and light their network.</p></div></div>
+  <div class="ctl" id="ctl">
+    <div class="seg" data-k="phase"><span class="lbl">Phase</span><button data-v="auction">Auction</button><button data-v="resources">Resources</button><button data-v="build">Build</button><button data-v="power">Power</button></div>
+    <div class="seg" data-k="tone"><span class="lbl">Stage</span><button data-v="concrete">Concrete</button><button data-v="slate">Slate</button><button data-v="stone">Light stone</button></div>
+    <div class="seg" data-k="bid" id="bidseg"><span class="lbl">Bid control</span><button data-v="buttons">Buttons</button><button data-v="slider">Slider</button><button data-v="dial">Dial</button></div>
+    <div class="seg" id="acts"><span class="lbl">Play</span></div>
+  </div>
+  <div class="frame-wrap" id="frame"></div>
+</section>
+
+<section class="pg-s" id="postermode">
+  <div class="pg-sh"><span class="pg-k">02</span><div><h2>Poster mode: Auction as a printed poster</h2><p>Your brave idea. No panels and no map: the plant on offer is the headline, the market is a typographic list, the bid is a giant figure. Tap a plant in the list; − and + change the bid.</p></div></div>
+  <div class="poster-wrap" id="poster"></div>
+</section>
+
+<section class="pg-s" id="posters">
+  <div class="pg-sh"><span class="pg-k">03</span><div><h2>Plant cards, fuel and marks</h2><p>Each card shows the plant itself. Fuel icons show one unit, so "2 + one briquette" reads as two coal. Figures are bigger. Company marks are initials only.</p></div></div>
+  <div class="pos" id="pos"></div>
+  <div class="sys" style="margin-top:24px"><div class="tk" id="res"></div><div class="tk" id="cos"></div></div>
+</section>
+<footer class="pg-f"><p>No audio. Futura ships with iPadOS; Barlow and IBM Plex Mono are open-licence and vendored in <code>fonts/</code>. Earlier rounds: <a href="bauhaus2.html">round 2</a>, <a href="bauhaus.html">round 1</a>.</p></footer>
+<script type="module" src="bauhaus/r3/page.js"></script>
+</body>
+</html>

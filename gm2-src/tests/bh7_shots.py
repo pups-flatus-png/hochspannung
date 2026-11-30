@@ -1,0 +1,48 @@
+"""GM2 Bauhaus round 7: play a whole game in WebKit through the real UI (start, setup, every phase, round posters, win),
+report errors, and screenshot the first time each moment appears."""
+import sys, json, time
+from playwright.sync_api import sync_playwright
+RED = '--reduced' in sys.argv
+BASE = 'http://127.0.0.1:8779/bauhaus7.html'; OUT = 'studio/shots/bauhaus7/' + ('reduced/' if RED else '')
+MAXR = next((int(a.split('=')[1]) for a in sys.argv if a.startswith('--rounds=')), 99)
+STEP = r"""() => { const g = window.game; const k = g.kind; const q = (s) => g.root && g.root.querySelector(s);
+  if (k === 'round') { const b = q('.mr-go'); if (!b) return 'round-wait'; b.click(); return 'round'; }
+  if (k === 'win') return 'win';
+  if (k === 'start') return 'start';
+  if (q('.gate')) { q('.g-go').click(); return 'gate'; }
+  const S = g.C.ES; const E = g.C.E; if (E.actor(S) !== 0) return 'rival';
+  const go = q('.commit .go'), gh = q('.commit .ghost');
+  if (k === 'auction') { if (S.fsm === 'PHASE_2_DISCARD') { const d = q('.dsc-b'); if (d) { d.click(); return 'discard'; } return 'busy'; }
+    if (S.fsm === 'PHASE_2_BIDDING') { const r = S.round % 3 === 0 && S.auc.bid < 30; if (r && go && !go.disabled) { go.click(); return 'raise'; } if (gh) { gh.click(); return 'drop'; } return 'busy'; }
+    if (go && !go.disabled) { go.click(); return 'open'; } if (gh && !gh.disabled) { gh.click(); return 'pass'; } return 'busy'; }
+  if (k === 'resources') { if (go && !go.disabled) { go.click(); return 'buy'; } if (gh) { gh.click(); return 'skip'; } return 'busy'; }
+  if (k === 'build') { const planned = g.root.querySelectorAll('.op.on').length; const op = q('.op:not(.no):not(.on)');
+    if (op && planned < 2 && g.C.ES.players[0].money > 12) { op.click(); return 'pick'; } if (go && !go.disabled) { go.click(); return 'build'; } if (gh) { gh.click(); return 'pass'; } return 'busy'; }
+  if (k === 'power') { if (go && !go.disabled) { go.click(); return 'power'; } return 'busy'; }
+  return 'idle'; }"""
+with sync_playwright() as p:
+    b = p.webkit.launch(); pg = b.new_page(viewport={'width': 1300, 'height': 1000}, device_scale_factor=1)
+    errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: m.type == 'error' and errs.append(m.text))
+    pg.goto(BASE + '?shot=1&seed=4242&rivals=fast' + ('&reduced=1' if RED else '')); pg.wait_for_function('window.bh && window.bh.ready', timeout=30000)
+    shot = lambda n: pg.locator('#frame').screenshot(path=f'{OUT}{n}.png')
+    pg.wait_for_timeout(900); shot('00-start-dot'); pg.wait_for_timeout(2300); shot('01-start-globe'); pg.wait_for_timeout(3600); shot('02-start-aside'); pg.wait_for_timeout(4000); shot('02b-start-lit')
+    pg.click('#frame .s5-new'); pg.wait_for_timeout(900); shot('03-setup-modes')
+    pg.click('#frame .su7-m.m-founders'); pg.wait_for_timeout(700); pg.click('#frame .su-seg6[data-k="level"] button[data-v="hard"]'); pg.wait_for_timeout(300); shot('04-setup-founders')
+    pg.click('#frame .su-mapb'); pg.wait_for_timeout(900); shot('05-picker'); pg.evaluate('() => game.cur.picker.go(3, 0)'); pg.wait_for_timeout(200)
+    pg.click('#frame .pk-card:nth-child(4) .pk-rule >> nth=0'); pg.wait_for_timeout(200); shot('06-picker-rule'); pg.evaluate('() => game.cur.picker.go(0, 0)'); pg.click('#frame .pk-use'); pg.wait_for_timeout(600)
+    pg.click('#frame .su-go'); pg.wait_for_timeout(1200); shot('07-round-poster')
+    seen = set(); t0 = time.time(); last = None; n = 0
+    while time.time() - t0 < 1500:
+        st = pg.evaluate(STEP); k = pg.evaluate('() => game.kind'); r = pg.evaluate('() => game.C && game.C.ES.round')
+        if k in ('auction', 'resources', 'build', 'power') and (k, r) not in seen and r in (1, 2, 5):
+            seen.add((k, r)); pg.wait_for_timeout(150); shot(f'r{r}-{k}-a')
+        if st in ('open', 'buy', 'build', 'power', 'pick', 'gate') and (st, r) not in seen and r in (1, 2, 5):
+            seen.add((st, r)); pg.wait_for_timeout(900); shot(f'r{r}-{k}-{st}')
+        if st == 'rival' and ('rival', k, r) not in seen and r in (2, 5):
+            seen.add(('rival', k, r)); pg.wait_for_timeout(500); shot(f'r{r}-{k}-rival')
+        if k == 'win': pg.wait_for_timeout(1300); shot('90-win-dark'); pg.wait_for_timeout(2600); shot('91-win-name'); pg.wait_for_timeout(3000); shot('92-win-aside'); pg.wait_for_timeout(9000); shot('93-win-lit'); break
+        if r and r > MAXR: break
+        n += 1; pg.wait_for_timeout(250 if st in ('rival', 'busy', 'round-wait') else 350)
+    res = pg.evaluate('() => ({ kind: game.kind, round: game.C && game.C.ES.round, fsm: game.C && game.C.ES.fsm, ranking: game.C && game.C.ES.ranking, cities: game.C && game.C.ES.players.map(p => p.cities.length), money: game.C && game.C.ES.players.map(p => p.money) })')
+    print(json.dumps({'errors': errs[:20], 'n_errors': len(errs), 'end': res, 'secs': round(time.time() - t0)}, indent=1))
+    b.close()

@@ -243,7 +243,7 @@ export function createWorld(R, look, S, opt = {}) {
 
 /* ---------- camera: player-owned orbit with soft limits ---------- */
 export function attachCamera(R, el, o = {}) {
-  const cam = R.cam, tgt = { ...cam }; const lim = { dist: [4.5, 24], pitch: [.45, 1.32], x: [-7, 8], z: [-8.5, 8.5] };
+  const cam = R.cam, tgt = { ...cam }; const lim = { dist: [4.5, 24], pitch: [.45, 1.32], x: [-7, 8], z: [-8.5, 8.5], ...(o.lim || {}) };
   let touched = false; const ptrs = new Map(); let last = null;
   const clamp = (v, [a, b]) => Math.min(b, Math.max(a, v));
   const soft = (v, [a, b]) => v < a ? a - (a - v) * .35 : v > b ? b + (v - b) * .35 : v; // rubber band while dragging

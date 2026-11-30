@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GM2 Bauhaus Round 4</title>
+<link rel="stylesheet" href="bauhaus/r4/r4.css">
+<link rel="stylesheet" href="bauhaus/r4/page.css">
+</head>
+<body class="bh3 page">
+<header class="pg-h">
+  <div class="pg-logo" aria-hidden="true"><i class="c"></i><i class="s"></i><i class="t"></i></div>
+  <div><h1>Round 4: the diagram becomes the map.</h1>
+  <p class="pg-lead">Built from your round 3 answers. The diagram is now the map for the whole game: three studies of what it is made of (Transit, Relief, Night). The order of play is a solid band with cash, cities and capacity for everyone. Bidding uses round keys and a display window; a rival's bid drops out of the order band into it. Power: tap a whole plant row; cities fill strip by strip.</p></div>
+</header>
+
+<section class="pg-s" id="screen">
+  <div class="pg-sh"><span class="pg-k">01</span><div><h2>Play screen</h2><p>Pick a phase and press the yellow buttons to play its moments. Tap a player in the strip on the map to see their plants and light their network.</p></div></div>
+  <div class="ctl" id="ctl">
+    <div class="seg" data-k="phase"><span class="lbl">Phase</span><button data-v="auction">Auction</button><button data-v="resources">Resources</button><button data-v="build">Build</button><button data-v="power">Power</button></div>
+    <div class="seg" data-k="style"><span class="lbl">Map</span><button data-v="transit">Transit</button><button data-v="relief">Relief</button><button data-v="night">Night</button></div>
+    <div class="seg" data-k="bid" id="bidseg"><span class="lbl">Bid control</span><button data-v="buttons">Buttons</button><button data-v="slider">Slider</button><button data-v="dial">Dial</button></div>
+    <div class="seg" id="acts"><span class="lbl">Play</span></div>
+  </div>
+  <div class="frame-wrap" id="frame"></div>
+</section>
+
+<section class="pg-s" id="start">
+  <div class="pg-sh"><span class="pg-k">02</span><div><h2>Start screen and map picker</h2><p>The 3D map turns slowly behind a printed title panel. Tap the map to open the picker: one big map at a time, swipe or use the arrows. All 15 maps from the original game are listed; only Germany is playable until the map port.</p></div></div>
+  <div class="ctl"><div class="seg" id="stseg"><span class="lbl">Show</span><button data-v="start" class="on">Start screen</button><button data-v="picker">Map picker</button></div></div>
+  <div class="poster-wrap" id="startw"></div>
+</section>
+
+<section class="pg-s" id="postermode">
+  <div class="pg-sh"><span class="pg-k">03</span><div><h2>Poster mode for big moments</h2><p>Your answer: poster mode for big moments. A round start, a win, and the Resources phase composed as a poster (with your plants, rivals and a slice of the map). The Auction poster from round 3 is kept for comparison.</p></div></div>
+  <div class="ctl"><div class="seg" id="mseg"><span class="lbl">Moment</span><button data-v="round" class="on">Round start</button><button data-v="win">A win</button><button data-v="resources">Resources</button><button data-v="auction">Auction</button></div></div>
+  <div class="poster-wrap" id="poster"></div>
+</section>
+
+<section class="pg-s" id="posters">
+  <div class="pg-sh"><span class="pg-k">04</span><div><h2>Plant cards, fuel and marks</h2><p>Each card shows the plant itself. Fuel icons show one unit, so "2 + one briquette" reads as two coal. Figures are bigger. Company marks are initials only.</p></div></div>
+  <div class="pos" id="pos"></div>
+  <div class="sys" style="margin-top:24px"><div class="tk" id="res"></div><div class="tk" id="cos"></div></div>
+</section>
+<footer class="pg-f"><p>No audio. Futura ships with iPadOS; Barlow and IBM Plex Mono are open-licence and vendored in <code>fonts/</code>. Earlier rounds: <a href="bauhaus3.html">round 3</a>, <a href="bauhaus2.html">round 2</a>, <a href="bauhaus.html">round 1</a>.</p></footer>
+<script type="module" src="bauhaus/r4/page.js"></script>
+</body>
+</html>

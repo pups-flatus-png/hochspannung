@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GM2 Bauhaus Concepts</title>
+<link rel="stylesheet" href="bauhaus/bh.css">
+<link rel="stylesheet" href="bauhaus/page.css">
+</head>
+<body class="bh page" data-type="dessau">
+<header class="pg-h">
+  <div class="pg-logo" aria-hidden="true"><i class="c"></i><i class="s"></i><i class="t"></i></div>
+  <div><p class="lbl">Grid Master 2 · Bauhaus restart · concept round 1</p><h1>Power, built from circles, squares and triangles.</h1>
+  <p class="pg-lead">Contemporary Bauhaus on the real engine: an abstract 3D world of primitives, refined primaries, an asymmetric grid, large geometric type and mechanical motion. Everything on this page runs on a seeded engine game; tap, switch and replay.</p></div>
+</header>
+
+<section class="pg-s" id="screen">
+  <div class="pg-sh"><span class="pg-k">01</span><div><h2>Play screen</h2><p>One decision panel on the right, your company along the bottom, rivals and the phase rail on top. The world takes the large field.</p></div></div>
+  <div class="ctl" id="ctl">
+    <div class="seg" data-k="phase"><span class="lbl">Phase</span><button data-v="auction">Auction</button><button data-v="resources">Resources</button><button data-v="build">Build</button></div>
+    <div class="seg" data-k="map"><span class="lbl">Map</span><button data-v="geo">Geography</button><button data-v="mosaic">Geography · regions</button><button data-v="diagram">Diagram</button></div>
+    <div class="seg" data-k="type"><span class="lbl">Type</span><button data-v="dessau">A · Dessau</button><button data-v="norm">B · Norm</button><button data-v="werkbund">C · Werkbund</button></div>
+    <div class="seg" data-k="orient"><span class="lbl">iPad</span><button data-v="land">Landscape</button><button data-v="port">Portrait</button></div>
+  </div>
+  <div class="frame-wrap" id="frame"></div>
+</section>
+
+<section class="pg-s" id="maps">
+  <div class="pg-sh"><span class="pg-k">02</span><div><h2>Two maps, one game</h2><p>The same Germany game, round 4. Drag to pan, pinch or scroll to zoom.</p></div></div>
+  <div class="maps">
+    <figure><div class="mapc" id="map-diagram"></div><figcaption><b>A · Diagram.</b> Cities snap to the construction grid; lines run at 0°, 45° and 90°, like a transit map. Costs and connections read at a glance; geography becomes a hint.</figcaption></figure>
+    <figure><div class="mapc" id="map-geo"></div><figcaption><b>B · Geography.</b> Germany as one faceted slab on a flat blue sea, rivers as blue bars, the Alps as cones, straight lines. Your chosen direction.</figcaption></figure>
+    <figure><div class="mapc" id="map-mosaic"></div><figcaption><b>B2 · Geography with regions.</b> The country built from square cells, each belonging to its nearest city's region. Regions in play stand higher; borders sink into a groove.</figcaption></figure>
+  </div>
+</section>
+
+<section class="pg-s" id="system">
+  <div class="pg-sh"><span class="pg-k">03</span><div><h2>Colour and shape</h2><p>Refined primaries plus black and paper. Every resource and company also has a primitive of its own, so nothing depends on colour alone.</p></div></div>
+  <div class="sys">
+    <div class="sw-row" id="swatches"></div>
+    <div class="sys-g"><div><p class="lbl">Resources</p><div class="tk" id="res"></div></div><div><p class="lbl">Companies (Founders' Era)</p><div class="tk" id="cos"></div></div><div><p class="lbl">Plant types</p><div class="tk" id="pts"></div></div></div>
+  </div>
+</section>
+
+<section class="pg-s" id="type">
+  <div class="pg-sh"><span class="pg-k">04</span><div><h2>Three type pairings</h2><p>All three are already on every iPad, or open-licence and vendored with the game. No downloads, no CDN.</p></div></div>
+  <div class="specs" id="specs"></div>
+</section>
+
+<section class="pg-s" id="motion">
+  <div class="pg-sh"><span class="pg-k">05</span><div><h2>Kinetic geometry</h2><p>Shapes slide, turn and snap on the grid. Firm start, exact stop, no bounce. With reduced motion every sample becomes a short cross-fade.</p></div></div>
+  <div class="mo" id="mo"></div>
+</section>
+<footer class="pg-f"><p>No audio. Fonts: Futura, Avenir Next, DIN Alternate and DIN Condensed ship with iPadOS; Barlow and IBM Plex Mono are open-licence and vendored in <code>fonts/</code>.</p></footer>
+<script type="module" src="bauhaus/page.js"></script>
+</body>
+</html>

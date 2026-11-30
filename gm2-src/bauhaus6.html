@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GM2 Bauhaus Round 6</title>
+<link rel="stylesheet" href="bauhaus/r6/r6.css">
+<link rel="stylesheet" href="bauhaus/r6/page.css">
+</head>
+<body class="bh3 page">
+<header class="pg-h">
+  <div class="pg-logo" aria-hidden="true"><i class="c"></i><i class="s"></i><i class="t"></i></div>
+  <div><h1>Round 6: the whole game, start to finish.</h1>
+  <p class="pg-lead">Built from your round 5 answers. Start a game, pick Classic or Founders’ Era and a difficulty, and play every round against the computer until someone wins. The map now stands up: regions in play are raised in stronger colours, the land out of play sits low and dark, and networks glow in Power. Cash sits on a yellow plate, your company mark opens a bigger card, the gate is shapes and lines.</p></div>
+</header>
+
+<section class="pg-s" id="screen">
+  <div class="pg-sh"><span class="pg-k">01</span><div><h2>Play a game</h2><p>Press New game. Rivals play their turns on screen; switch them to Fast here or in the game menu. Tap any company mark for its card.</p></div></div>
+  <div class="ctl" id="ctl">
+    <div class="seg" id="rvseg"><span class="lbl">Rival turns</span><button data-v="watch" class="on" aria-pressed="true">Watch</button><button data-v="fast" aria-pressed="false">Fast</button></div>
+    <div class="seg"><span class="lbl">Game</span><button id="restart">Back to start</button></div>
+  </div>
+  <div class="frame-wrap" id="frame"></div>
+</section>
+
+<section class="pg-s" id="postermode">
+  <div class="pg-sh"><span class="pg-k">02</span><div><h2>Poster mode for big moments</h2><p>The round poster and the win, on their own. In the win only the winner’s network lights: it builds out from their first city, slowly and then faster, and everyone else stays dark.</p></div></div>
+  <div class="ctl"><div class="seg" id="mseg"><span class="lbl">Moment</span><button data-v="round" class="on">Round start</button><button data-v="win">A win</button></div></div>
+  <div class="poster-wrap" id="poster"></div>
+</section>
+
+<section class="pg-s" id="posters">
+  <div class="pg-sh"><span class="pg-k">03</span><div><h2>Plant cards, fuel and marks</h2><p>Each card shows the plant itself. Fuel icons show one unit, so "2 + one briquette" reads as two coal. Figures are bigger. Company marks are initials only.</p></div></div>
+  <div class="pos" id="pos"></div>
+  <div class="sys" style="margin-top:24px"><div class="tk" id="res"></div><div class="tk" id="cos"></div></div>
+</section>
+<footer class="pg-f"><p>No audio. Futura ships with iPadOS; Barlow and IBM Plex Mono are open-licence and vendored in <code>fonts/</code>. Earlier rounds: <a href="bauhaus5.html">round 5</a>, <a href="bauhaus4.html">round 4</a>, <a href="bauhaus3.html">round 3</a>, <a href="bauhaus2.html">round 2</a>, <a href="bauhaus.html">round 1</a>.</p></footer>
+<script type="module" src="bauhaus/r6/page.js"></script>
+</body>
+</html>
