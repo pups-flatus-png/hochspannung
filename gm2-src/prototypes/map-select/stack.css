@@ -1,0 +1,7 @@
+.c-stack { display: block; }
+.st-cv { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.st-info { position: absolute; right: 0; top: 50%; translate: 0 -50%; width: min(22%, 300px); pointer-events: none; }
+.st-info .fx-n { font-size: clamp(28px, 3vw, 44px); }
+.st-hint { position: absolute; left: 0; bottom: 4px; margin: 0; max-width: 220px; font: 600 14px/1.3 var(--f-t); color: var(--grey); }
+@media (max-height: 560px) { .st-info .fx-ru { display: none; } .st-hint { display: none; } }
+@media (max-width: 620px) { .st-info { top: auto; bottom: 0; translate: none; width: 55%; right: 0; } .st-info .fx-r, .st-info .fx-ru { display: none; } .st-hint { display: none; } }

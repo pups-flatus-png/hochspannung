@@ -80,10 +80,11 @@ export function mountMoment(host, kind = 'round', o = {}) {
     A(root.querySelector('.mr10-in'), [{ transform: 'translateY(40%)', clipPath: 'inset(0 0 100% 0)' }, { transform: 'none', clipPath: 'inset(0)' }], 700, { delay: 300 });
     root.querySelectorAll('.mr-bar').forEach((b, i) => A(b, [{ transform: 'translateX(40px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 600, { delay: 700 + i * 140 }));
     root.querySelectorAll('.mr10-ph li').forEach((b, i) => A(b, [{ transform: 'translateY(16px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 500, { delay: 1200 + i * 110 }));
-    const go = root.querySelector('.mr-go'); if (go) { A(go, [{ opacity: 0 }, { opacity: 1 }], 400, { delay: 1300 }); go.querySelector('.g-tm')?.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: 3200, easing: 'linear', fill: 'both' }); setTimeout(() => go.focus({ preventScroll: true }), 60); }
+    const go = root.querySelector('.mr-go'); const t0 = performance.now();
+    /* Start shows once the next screen is built (o.ready), never earlier than its place in the sequence */
+    if (go) { go.style.visibility = 'hidden'; Promise.resolve(o.ready).then(() => { go.style.visibility = ''; A(go, [{ opacity: 0 }, { opacity: 1 }], 400, { delay: Math.max(0, 1300 - (performance.now() - t0)) }); go.querySelector('.g-tm')?.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: 3200, easing: 'linear', fill: 'both' }); go.focus({ preventScroll: true }); if (o.auto) tm = setTimeout(done, 3200); }); }
     /* in a game the poster waits for Continue (or lifts by itself when the player chose automatic) */
-    if (o.onDone) { let gone = false; const done = () => { if (gone || !root.isConnected) return; gone = true; clearTimeout(tm); o.onDone(); };
-      const tm = o.auto ? setTimeout(done, 3200) : null; go.onclick = done; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', `Round ${V.round}`); T.done = done; } }
+    let tm = null; if (o.onDone) { let gone = false; var done = () => { if (gone || !root.isConnected) return; gone = true; clearTimeout(tm); o.onDone(); }; go.onclick = done; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', `Round ${V.round}`); T.done = done; } }
 
   /* round 7: the win, with drama. The screen starts dark; the winner's mark rises out of a single point in the middle and
      their name is set under it; then the mark moves aside into its column, and on the dark map the winner's first city

@@ -69,8 +69,11 @@ export function mountGame(host, o = {}) {
     C = prioView(createController({ players: cos.length, humans: [0], seed, level: s.level })); T.recorded = false;
     C.ES = C.E.newGame({ seed, regions: s.regions?.length ? s.regions.slice() : undefined, players: cos.map((co, i) => ({ name: CO_BH[co].name, co, ai: i ? s.level : null })) });
     T.mode = s.mode; save(); round(); }
-  function round() { const fromTable = T.kind && T.kind !== 'start'; T.played = true; swap('round', () => mountMoment(host, 'round', { C, auto: !!prefs.auto, onDone: () => phase(true) }), fromTable ? 'in' : null);
-    setTimeout(() => T.kind === 'round' && prebuild(true), D.reduced ? 0 : 2300); /* after the poster's last row lands: building the next 3D scene earlier stalled the turn-order reveal */ }
+  function round() { const fromTable = T.kind && T.kind !== 'start'; T.played = true; let ready; const built = new Promise(r => { ready = r; });
+    swap('round', () => mountMoment(host, 'round', { C, auto: !!prefs.auto, ready: built, onDone: () => phase(true) }), fromTable ? 'in' : null);
+    /* the next 3D scene is built while the poster comes in, and Start appears only once it is ready: a tap during the
+       build used to land on a frozen page and seemed lost (user, 30 Nov: "buttons react only after repeated presses") */
+    setTimeout(() => { if (T.kind === 'round') prebuild(true); ready(); }, D.reduced ? 0 : 950); }
   function phase(fromPoster) { const r0 = C.ES.round; T.r0 = r0; save(); T.played = true; const usePre = T.pre && T.preFor === phaseOf(C.ES);
     swap(phaseOf(C.ES), usePre ? 'pre' : () => mountScreen(host, screenOpts(r0, false, fromPoster ? false : undefined)), fromPoster ? 'out' : T.kind && T.kind !== 'start' && T.kind !== 'round' ? 'gate' : null); }
   function quit() { C = null; LS.del('gm2-14-save'); T.played = true; start(); }

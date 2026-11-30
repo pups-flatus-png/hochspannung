@@ -12,6 +12,7 @@ import { MAPS, LANDS } from './maps.js';
 import { abilityIc, TAG } from './screen.js';
 import { mountMenu, panel } from './home.js';
 import { mountPrint, morphPrint } from './print.js';
+import { mount as mountRail } from './rail15.js';
 const HOME = { seen: false };
 
 const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
@@ -250,7 +251,7 @@ export function mountStart(host, o = {}) {
         A(sh.querySelector('.su7-tbl'), [{ opacity: 0 }, { opacity: 1 }], 400, { delay: 400 }); }
       if (anim === 'back') sh.querySelectorAll('.su7-m').forEach((b, i) => A(b, [{ transform: 'translateY(20px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 420, { delay: i * 90 }));
       anim = null; };
-    const close = () => A(sh, [{ transform: 'none' }, { transform: 'translateX(100%)' }], 420).then(() => sh.remove());
+    const close = () => { T._rail?.(); T._rail = null; return A(sh, [{ transform: 'none' }, { transform: 'translateX(100%)' }], 420).then(() => sh.remove()); };
     draw(); root.appendChild(sh); A(sh, [{ transform: 'translateX(100%)' }, { transform: 'none' }], 520); T.setup = { draw, close, state: setup }; return sh; }
 
   /* ---------- round 10: setup in stages. "Colours, players, difficulty, rivals, maps — subsequent blocks or a sequence of
@@ -261,10 +262,13 @@ export function mountStart(host, o = {}) {
   const LVD = { normal: ['Normal', 'Rivals play a sound game and punish a weak turn.', 'Bid with care · build to their plants'], hard: ['Hard', 'Rivals bid with discipline and build toward room to grow.', 'Never overpay · plan their routes'], expert: ['Expert', 'Rivals squeeze every euro and race you to the end.', 'Tight bids · lean reserves · no mistakes'] };
   /* ---------- round 11: setup. "Map first, braver"; "choose regions yourself or randomise until you like it"; "get rid of the
      rival option"; Normal / Hard / Expert. Steps: Map, Game, Colour, Players, Difficulty, Regions. Rivals are dealt at random. ---------- */
-  const RADJ = (() => { const reg = Object.fromEntries(DE.cities.map(c => [c.id, c.reg])); const A = {}; DE.edges.forEach(([a, b]) => { const x = reg[a], y = reg[b]; if (x !== y) { (A[x] ??= new Set()).add(y); (A[y] ??= new Set()).add(x); } }); return A; })();
-  const linked = (set) => { const a = [...set]; if (a.length < 2) return true; const seen = new Set([a[0]]), q = [a[0]]; while (q.length) { const r = q.shift(); for (const n of RADJ[r] || []) if (set.has(n) && !seen.has(n)) { seen.add(n); q.push(n); } } return seen.size === a.length; };
-  const randRegions = (m, n) => { const keys = Object.keys(m.regs); for (let t = 0; t < 60; t++) { const out = [keys[Math.floor(Math.random() * keys.length)]];
-      while (out.length < n) { const fr = [...new Set(out.flatMap(r => [...(RADJ[r] || keys)]))].filter(r => !out.includes(r) && keys.includes(r)); if (!fr.length) break; out.push(fr[Math.floor(Math.random() * fr.length)]); }
+  /* fix 30 Nov: adjacency came from the loaded map (DE), not the chosen one, so on any other map the regions never "touched" and Start stayed off */
+  const adjFrom = (d) => { const reg = Object.fromEntries(d.cities.map(c => [c.id, c.reg])); const A = {}; d.edges.forEach(([a, b]) => { const x = reg[a], y = reg[b]; if (x !== y) { (A[x] ??= new Set()).add(y); (A[y] ??= new Set()).add(x); } }); return A; };
+  const ADJ = { [DE.id]: adjFrom(DE) };
+  const adjLoad = (id) => ADJ[id] ? Promise.resolve(false) : fetch(new URL(`./maps/${id}.json`, import.meta.url)).then(r => r.json()).then(j => { ADJ[id] = adjFrom(j); return true; }).catch(() => false);
+  const linked = (set) => { const a = [...set], R = ADJ[MAPS[mapI].id]; if (a.length < 2 || !R) return true; const seen = new Set([a[0]]), q = [a[0]]; while (q.length) { const r = q.shift(); for (const n of R[r] || []) if (set.has(n) && !seen.has(n)) { seen.add(n); q.push(n); } } return seen.size === a.length; };
+  const randRegions = (m, n) => { const keys = Object.keys(m.regs), R = ADJ[m.id] || {}; for (let t = 0; t < 60; t++) { const out = [keys[Math.floor(Math.random() * keys.length)]];
+      while (out.length < n) { const fr = [...new Set(out.flatMap(r => [...(R[r] || keys)]))].filter(r => !out.includes(r) && keys.includes(r)); if (!fr.length) break; out.push(fr[Math.floor(Math.random() * fr.length)]); }
       if (out.length === n) return new Set(out); } return regionsFor(m, setup.players); };
   function openSetup() { const sh = h('div', 'setup su10 su11'); sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-label', 'New game');
     /* round 12: Game → Colour → Players → Map → Regions → Difficulty (the user's order) */
@@ -278,7 +282,8 @@ export function mountStart(host, o = {}) {
         : `<b class="num">${regs.size}</b> of ${Object.keys(m.regs).length}`;
       const i = STEPS.findIndex(x => x[0] === k); return `<li class="${has ? 'set' : ''}${i === st ? ' now' : ''}"><button data-s="${i}"${has || i <= Math.max(0, ...[...chosen].map(c => STEPS.findIndex(x => x[0] === c) + 1)) ? '' : ' disabled'}><span class="num">${String(i + 1).padStart(2, '0')}</span><span class="lbl">${STEPS[i][1]}</span><span class="su10-v">${v || '<i></i>'}</span></button></li>`; };
     const body = () => { const k = STEPS[st][0]; const m = MAPS[mapI]; const fe = setup.mode === 'founders';
-            if (k === 'map') return ['Where do you build?', `<div class="su11-map su13-grid"><div class="su13-maps" role="radiogroup" aria-label="Map">${MAPS.map((x, j) => `<button role="radio" aria-checked="${j === mapI}" data-mi="${j}">${silhouette(x, 200, 200, { size: 5, pad: 1, stroke: 1.8, border: 1.8 })}<b>${x.name}</b><small class="mp14-n">${x.rules.length ? `${x.rules.length} special rule${x.rules.length > 1 ? 's' : ''}` : 'Standard rules'}</small></button>`).join('')}</div><div class="su11-mt"><span class="lbl">Map ${String(mapI + 1).padStart(2, '0')} of ${MAPS.length}</span><b class="su11-mn">${m.name}</b><p><b class="num">${m.c.length}</b> cities · <b class="num">${Object.keys(m.regs).length}</b> regions</p><ul class="su11-rk">${Object.values(m.regs).map(r => `<li><i style="background:${mix(r.col, '#F2EFE7', .12)}"></i>${r.name}</li>`).join('')}</ul><button class="su-mapb su10-mb">All maps ›</button></div></div>`];
+            /* round 15 (user, 30 Nov: "I like the plinth rail most"): the map step is the plinth rail from prototypes/map-select */
+            if (k === 'map') return ['Where do you build?', '<div class="su15-rail"></div>'];
       if (k === 'mode') return ['How do you want to play?', `<div class="su10-modes">${['classic', 'founders'].map(x => `<button class="su7-m m-${x}" role="radio" aria-checked="${setup.mode === x}" data-m="${x}">${modeArt(x)}<span class="su7-mt"><b>${MODES[x][0]}</b><small>${MODES[x][1]}</small></span></button>`).join('')}</div>`];
       if (k === 'me') return [fe ? 'Which company do you lead?' : 'Choose your colour', fe ? `<div class="su7-cos su10-cos su11-cos" role="radiogroup" aria-label="Your company">${KEYS.map(x => { const c = CO_BH[x]; return `<button role="radio" aria-checked="${chosen.has('me') && x === setup.me}" data-co="${x}" style="--c:${c.col};--k:${c.ink}"><span class="su7-ch">${coMark(x, 52)}<b>${c.name}</b></span><span class="su7-st">${c.strategy}</span><span class="su7-bm up"><i aria-hidden="true">▲</i>${c.ability}</span><span class="su7-bm dn"><i aria-hidden="true">▼</i>${c.malus}</span></button>`; }).join('')}</div>`
         : `<div class="su10-cols su11-cols" role="radiogroup" aria-label="Your colour">${KEYS.map(x => `<button role="radio" aria-checked="${chosen.has('me') && x === setup.me}" data-co="${x}" style="--c:${CO_BH[x].col};--k:${CO_BH[x].ink}" aria-label="${CO_BH[x].colName}"><span class="su11-sw" aria-hidden="true"></span><b>${CO_BH[x].colName}</b></button>`).join('')}</div>`];
@@ -289,7 +294,8 @@ export function mountStart(host, o = {}) {
         <ul class="su11-rl">${Object.entries(m.regs).map(([key, r]) => `<li><button class="su11-rb" data-reg="${key}" aria-pressed="${regs.has(key)}" style="--rc:${mix(r.col, '#F2EFE7', .12)}"><i></i>${r.name}</button></li>`).join('')}</ul>
         <p class="su11-msg${ok ? ' ok' : ''}" role="status">${ok ? 'Ready: the regions touch each other.' : regs.size !== need() ? `Choose ${need()} regions that touch each other.` : 'These regions must touch each other.'}</p>
         <button class="su11-shuf">Randomise regions</button><div class="su11-rv"><span class="lbl">Your rivals, dealt at random</span><span>${setup.rivals.slice(0, setup.players - 1).map(r => coMark(r, 30)).join('')}</span></div></div></div>`]; };
-    const draw = (anim) => { MODE.classic = setup.mode === 'classic'; const [title, html] = body(); const k = STEPS[st][0]; const ready = setup.mode && STEPS.every(x => chosen.has(x[0]) || x[0] === 'regions') && regs.size === need() && linked(regs);
+    const want = () => adjLoad(MAPS[mapI].id).then(n => { if (n && sh.isConnected) { fixRegs(); if (STEPS[st][0] !== 'map') draw(); } });
+    const draw = (anim) => { want(); T._rail?.(); T._rail = null; MODE.classic = setup.mode === 'classic'; const [title, html] = body(); const k = STEPS[st][0]; const ready = setup.mode && STEPS.every(x => chosen.has(x[0]) || x[0] === 'regions') && regs.size === need() && linked(regs);
       sh.innerHTML = `<header class="su-h"><button class="su-back" aria-label="${st ? 'Previous step' : 'Close'}">‹</button><h2>New game</h2><button class="su7-rnd"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="2" y="2" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5"/><rect x="6" y="6" width="4" height="4" fill="currentColor"/><rect x="14" y="14" width="4" height="4" fill="currentColor"/><rect x="14" y="6" width="4" height="4" fill="currentColor"/><rect x="6" y="14" width="4" height="4" fill="currentColor"/></svg>Randomise</button></header>
         <div class="su10-b"><aside class="su10-t"><span class="lbl">Your game</span><ol>${STEPS.map(x => tick(x[0])).join('')}</ol><div class="su10-prog"><i style="transform:scaleX(${chosen.size / STEPS.length})"></i></div></aside>
           <section class="su10-s" data-k="${k}"><div class="su10-sh"><span class="su10-n num">${String(st + 1).padStart(2, '0')}</span><span class="lbl">Step ${st + 1} of ${STEPS.length}</span><h3>${title}</h3></div><div class="su10-c">${html}</div></section></div>
@@ -314,6 +320,7 @@ export function mountStart(host, o = {}) {
       sh.querySelector('.su7-rnd').onclick = () => { const r = (a) => a[Math.floor(Math.random() * a.length)]; setup.mode ||= r(['classic', 'founders']); setup.me = r(KEYS); setup.rivals = KEYS.filter(x => x !== setup.me).sort(() => Math.random() - .5); regs = randRegions(MAPS[mapI], need()); STEPS.forEach(x => chosen.add(x[0])); go(LAST); };
       sh.querySelector('.su-go')?.addEventListener('click', () => { if (setup.mode) o.onPlay?.({ ...setup, rivals: setup.rivals.slice(0, setup.players - 1), map: MAPS[mapI].id, regions: [...regs] }); });
       sh.querySelectorAll('svg[data-net]').forEach(sv => netLight(sv));
+      const rl = sh.querySelector('.su15-rail'); if (rl) { const api = { i: mapI, on: () => () => {}, set(j) { mapI = api.i = j; chosen.add('map'); want(); regs = regionsFor(MAPS[mapI], setup.players); fixRegs(); sh.querySelector('.su10-t ol').innerHTML = STEPS.map(x => tick(x[0])).join(''); sh.querySelectorAll('.su10-t button').forEach(b => b.onclick = () => go(+b.dataset.s)); } }; T._rail = mountRail(rl, api); }
       if (anim) { A(sh.querySelector('.su10-s'), [{ transform: `translateX(${dir * 60}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], 380);
         sh.querySelectorAll('.su10-c > * > button').forEach((b, i) => A(b, [{ transform: 'translateY(18px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 360, { delay: 80 + i * 45 }));
         const nw = sh.querySelector('.su10-t li.now'); if (nw) A(nw, [{ transform: 'translateX(-10px)' }, { transform: 'none' }], 300); } };

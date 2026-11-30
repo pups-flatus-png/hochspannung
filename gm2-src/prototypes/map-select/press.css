@@ -1,0 +1,9 @@
+.c-press { display: grid; grid-template-columns: 1fr minmax(220px, 290px); gap: clamp(14px, 2.6vw, 36px); }
+.pr-sheet { position: relative; min-height: 0; background: linear-gradient(160deg, #F7F5EF, #EBE6DA); box-shadow: 0 1px 0 #fff inset, 0 24px 40px -30px rgba(60,45,25,.55), 0 2px 4px rgba(60,45,25,.08); padding: 10px; }
+.pr-cv { width: 100%; height: 100%; display: block; touch-action: none; cursor: pointer; }
+.pr-info { align-self: end; padding-bottom: 14px; }
+.pr-ring { position: absolute; left: 0; top: 0; width: 88px; height: 88px; margin: -44px 0 0 -44px; border-radius: 50%; pointer-events: none; opacity: 0; scale: .6;
+  background: radial-gradient(circle, rgba(22,22,22,.10), rgba(22,22,22,0) 70%); transition: opacity .2s, scale .45s var(--out); }
+.pr-ring.on { opacity: 1; scale: 1; }
+@media (max-height: 560px) { .c-press { grid-template-columns: 1fr 190px; } .pr-sheet { padding: 4px; } .pr-info .fx-ru { display: none; } }
+@media (max-width: 620px) { .c-press { grid-template-columns: 1fr; grid-template-rows: 1fr auto; } .pr-info { padding: 0; } .pr-info .fx-r, .pr-info .fx-ru { display: none; } }

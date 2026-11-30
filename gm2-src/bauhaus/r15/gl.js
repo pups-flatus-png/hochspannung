@@ -171,9 +171,11 @@ export function createRenderer(canvas, opt = {}) {
   function fbo(colorTex, depthTex) { const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); if (colorTex) gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, colorTex, 0); if (depthTex) gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, depthTex, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null); return f; }
   function postSize(W, H) {
     if (!POST || (POST.w === W && POST.h === H)) return; POST.w = W; POST.h = H; const samples = Math.min(4, gl.getParameter(gl.MAX_SAMPLES));
+    /* free the previous size's buffers first: a resize animation used to leak ~50 MB of GPU memory per frame and crashed iPad Safari */
+    [POST.ms, POST.resolve, POST.f1, POST.f2].forEach(f => f && gl.deleteFramebuffer(f)); [POST.rc, POST.rd].forEach(b => b && gl.deleteRenderbuffer(b)); [POST.color, POST.depth, POST.b1, POST.b2].forEach(t => t && gl.deleteTexture(t));
     POST.ms = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, POST.ms);
-    const rc = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, rc); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, gl.RGBA8, W, H); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, rc);
-    const rd = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, rd); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, gl.DEPTH_COMPONENT24, W, H); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rd);
+    const rc = POST.rc = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, rc); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, gl.RGBA8, W, H); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, rc);
+    const rd = POST.rd = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, rd); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, gl.DEPTH_COMPONENT24, W, H); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rd);
     POST.color = tex(W, H, gl.RGBA8); POST.depth = tex(W, H, gl.DEPTH_COMPONENT24, 0, 0, gl.NEAREST); POST.resolve = fbo(POST.color, POST.depth);
     const qw = Math.max(1, W >> 2), qh = Math.max(1, H >> 2); POST.b1 = tex(qw, qh, gl.RGBA8); POST.b2 = tex(qw, qh, gl.RGBA8); POST.f1 = fbo(POST.b1); POST.f2 = fbo(POST.b2); POST.qw = qw; POST.qh = qh;
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);

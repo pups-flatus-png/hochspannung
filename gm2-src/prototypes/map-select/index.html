@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#F2EFE7">
+<title>GM2 · Map selection prototypes</title>
+<style>
+/* VOICE  a plaster-cast board game in a design museum: you lift the map off the table
+   COLOUR paper #F2EFE7, plaster #EEEAE0 / #C9C1AF, ink #161616, red #D7301F only for the map in your hand, region colours appear only once a map is lifted
+   TYPE   Futura (the game's display face) for names and buttons, Barlow for facts
+   LAYOUT game wizard frame kept (step, back, Next at bottom right); the middle of the screen is a physical table
+   MOTION mechanical: inertia, detents, rise past the seat then settle; one payoff per selection, nothing ambient */
+@font-face { font-family: Barlow; font-weight: 400; src: url(../../fonts/barlow-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: Barlow; font-weight: 600; src: url(../../fonts/barlow-latin-600-normal.woff2) format('woff2'); }
+@font-face { font-family: Barlow; font-weight: 700; src: url(../../fonts/barlow-latin-700-normal.woff2) format('woff2'); }
+:root { --paper: #F2EFE7; --paper2: #E7E2D6; --paper3: #D9D3C5; --stone: #B3AD9F; --grey: #6A665F; --ink: #161616; --red: #D7301F; --red2: #9A1E12;
+  --f-d: Futura, 'Futura PT', 'Century Gothic', 'Avenir Next', sans-serif; --f-t: Barlow, 'Avenir Next', sans-serif;
+  --mech: cubic-bezier(.7,0,.2,1); --out: cubic-bezier(.16,1,.3,1); --pad: clamp(14px, 3.2vw, 44px); }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--paper); color: var(--ink); font-family: var(--f-t); -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
+body { overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; }
+::selection { background: var(--ink); color: var(--paper); }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; padding: 0; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+.scr { position: fixed; inset: 0; display: grid; grid-template-rows: auto 1fr auto; padding: max(env(safe-area-inset-top), 10px) max(env(safe-area-inset-right), var(--pad)) max(env(safe-area-inset-bottom), 12px) max(env(safe-area-inset-left), var(--pad));
+  background: radial-gradient(120% 90% at 30% 10%, #F6F3EC, var(--paper) 55%, #E9E4D9); }
+.scr::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .35; mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .5 0 0 0 0 .42 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); }
+
+.wz-h { display: flex; align-items: center; gap: 18px; padding: 8px 0 6px; position: relative; z-index: 3; }
+.wz-back { width: 52px; height: 52px; border-radius: 50%; background: var(--ink); color: var(--paper); display: grid; place-items: center; flex: none; transition: transform .12s var(--out); }
+.wz-back:active { transform: scale(.93); }
+.wz-t h1 { margin: 0; font: 700 clamp(26px, 3.6vw, 44px)/1 var(--f-d); letter-spacing: -.01em; }
+.wz-step { display: flex; gap: 5px; align-items: center; margin-top: 8px; font: 600 13px/1 var(--f-t); color: var(--grey); }
+.wz-step i { width: 22px; height: 4px; background: var(--paper3); } .wz-step i.on { background: var(--ink); } .wz-step i.now { background: var(--red); }
+.wz-step span { margin-left: 8px; font-variant-numeric: tabular-nums; }
+.host { position: relative; min-height: 0; z-index: 1; }
+.wz-f { display: flex; gap: 14px; justify-content: flex-end; align-items: center; padding-top: 10px; position: relative; z-index: 3; }
+.wz-f .btn { height: 64px; padding: 0 34px; font: 700 22px/1 var(--f-d); display: inline-flex; align-items: center; gap: 12px; transition: transform .12s var(--out), box-shadow .12s var(--out); }
+.wz-prev { border: 3px solid var(--ink); background: transparent; min-width: 160px; justify-content: center; }
+.wz-next { background: var(--red); color: #fff; min-width: min(46vw, 520px); justify-content: center; box-shadow: 0 6px 0 -1px var(--red2), 0 14px 22px -12px rgba(80,20,10,.5); }
+.wz-next:active { transform: translateY(5px); box-shadow: 0 1px 0 -1px var(--red2), 0 4px 10px -8px rgba(80,20,10,.5); }
+.wz-prev:active { transform: translateY(2px); }
+.wz-next .nm { font-weight: 500; opacity: .85; }
+
+/* prototype switcher: not part of any design */
+.pt { position: fixed; top: max(env(safe-area-inset-top), 10px); right: max(env(safe-area-inset-right), 12px); z-index: 50; display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 999px; background: rgba(22,22,22,.9); color: #eee; font: 600 13px/1 var(--f-t); }
+.pt button { padding: 9px 12px; border-radius: 999px; min-height: 36px; white-space: nowrap; } .pt button[aria-pressed="true"] { background: #F2EFE7; color: var(--ink); }
+.pt b { font-weight: 700; margin-right: 4px; }
+.pt-note { position: fixed; z-index: 50; top: calc(max(env(safe-area-inset-top), 10px) + 50px); right: max(env(safe-area-inset-right), 12px); max-width: 300px; padding: 10px 12px; background: rgba(22,22,22,.9); color: #ddd; font: 400 13px/1.35 var(--f-t); border-radius: 10px; transition: opacity .4s; }
+.pt-note.off { opacity: 0; pointer-events: none; }
+.toast { position: fixed; left: 50%; bottom: 110px; translate: -50% 0; z-index: 60; background: var(--ink); color: var(--paper); padding: 12px 18px; font: 600 15px var(--f-t); opacity: 0; transition: opacity .25s; pointer-events: none; }
+.toast.on { opacity: 1; }
+
+/* shared facts block */
+.fx-n { margin: 0; font: 700 clamp(30px, 3.8vw, 52px)/.95 var(--f-d); letter-spacing: -.015em; }
+.fx-c { margin: 10px 0 0; font: 400 17px/1.3 var(--f-t); color: var(--grey); } .fx-c b { color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+.fx-r { list-style: none; margin: 16px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; font: 600 14px/1 var(--f-t); }
+.fx-r li { display: flex; align-items: center; gap: 6px; } .fx-r i { width: 12px; height: 12px; display: block; box-shadow: inset 0 -2px 0 rgba(0,0,0,.18); }
+.fx-ru { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 8px; font: 600 15px/1.25 var(--f-t); }
+.fx-ru li { display: flex; gap: 10px; align-items: flex-start; } .fx-ru svg { flex: none; margin-top: -2px; color: var(--red); } .fx-ru li.std svg { color: var(--grey); }
+
+@media (max-height: 560px) { /* iPhone landscape */
+  .wz-h { padding: 0; gap: 12px; } .wz-back { width: 40px; height: 40px; } .wz-t h1 { font-size: 22px; } .wz-step { margin-top: 5px; font-size: 11px; } .wz-step i { width: 14px; height: 3px; }
+  .wz-f { padding-top: 4px; } .wz-f .btn { height: 46px; font-size: 17px; padding: 0 20px; } .wz-prev { min-width: 104px; border-width: 2px; } .wz-next { min-width: 280px; }
+  .fx-n { font-size: 26px; } .fx-c { font-size: 14px; margin-top: 6px; } .fx-r { display: none; } .fx-ru { font-size: 13px; gap: 5px; margin-top: 10px; }
+  .pt { font-size: 11px; } .pt button { padding: 6px 8px; min-height: 30px; } .pt-note { display: none; } }
+@media (max-width: 620px) { /* iPhone portrait */
+  .wz-f .btn { flex: 1; min-width: 0; } .wz-prev { flex: 0 0 96px !important; } .wz-t h1 { font-size: 24px; }
+  .pt { top: auto; bottom: 92px; left: 50%; right: auto; translate: -50% 0; } .host { margin-bottom: 50px; } .pt .lbl { display: none; } .pt-note { display: none; } }
+</style>
+</head>
+<body>
+<main class="scr" id="scr">
+  <header class="wz-h">
+    <button class="wz-back" aria-label="Back to players"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="square"/></svg></button>
+    <div class="wz-t"><h1>Where do you build?</h1><div class="wz-step" aria-label="Step 4 of 6"><i class="on"></i><i class="on"></i><i class="on"></i><i class="now"></i><i></i><i></i><span>Step 4 of 6</span></div></div>
+  </header>
+  <section class="host" id="host" aria-live="polite"></section>
+  <footer class="wz-f"><button class="btn wz-prev">Back</button><button class="btn wz-next">Next · Regions</button></footer>
+</main>
+<nav class="pt" id="pt" aria-label="Prototype concept"></nav>
+<p class="pt-note" id="ptn"></p>
+<div class="toast" id="toast"></div>
+<script type="module">
+import { MAPS } from './core.js';
+const CONCEPTS = [
+  ['rail', 'A', 'Plinth rail', 'Drag the rail. It runs on with inertia and clicks into detents; the plate in the middle lifts and turns red, then its regions rise.'],
+  ['cabinet', 'B', 'Specimen cabinet', 'Pull a drawer from the index. The old map sinks into the table, the new one is assembled region by region on the plinth.'],
+  ['press', 'C', 'Letterpress', 'Every map is pressed into the paper. Press and hold a plate: it embosses out of the sheet under your finger and locks when you let go.'],
+  ['dial', 'D', 'Rotary dial', 'Turn the dial. A ratchet clicks at every map; the map at the notch is lifted onto the centre of the disc.'],
+  ['stack', 'E', 'Tile stack', 'All maps are one stack of plaster tiles. Flick the top tile off the pile, or drag the strata on the side to cut the deck.'],
+];
+const S = { i: Math.max(0, MAPS.findIndex(m => m.id === (new URLSearchParams(location.search).get('map') || 'de'))), subs: new Set() };
+const api = { get i() { return S.i; }, maps: MAPS, set(i, src) { i = (i + MAPS.length) % MAPS.length; if (i === S.i) return; S.i = i; S.subs.forEach(f => f(i, src)); syncNext(); }, on(f) { S.subs.add(f); return () => S.subs.delete(f); } };
+const host = document.getElementById('host'), pt = document.getElementById('pt'), ptn = document.getElementById('ptn'), nx = document.querySelector('.wz-next');
+const syncNext = () => nx.innerHTML = `Next · Regions`;
+let cur = null, curKey = null, css = null;
+async function show(key) { if (key === curKey) return; curKey = key; const c = CONCEPTS.find(x => x[0] === key);
+  cur?.(); S.subs.clear(); host.innerHTML = ''; host.className = 'host c-' + key; css?.remove();
+  css = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: `./${key}.css` }); document.head.appendChild(css); await new Promise(r => { css.onload = r; css.onerror = r; });
+  const mod = await import(`./${key}.js`); cur = mod.mount(host, api) || null;
+  pt.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === key));
+  ptn.textContent = c[3]; ptn.classList.remove('off'); clearTimeout(show.t); show.t = setTimeout(() => ptn.classList.add('off'), 6000);
+  const u = new URL(location); u.searchParams.set('c', key); history.replaceState(null, '', u); }
+pt.innerHTML = CONCEPTS.map(([k, l, n]) => `<button data-k="${k}"><b>${l}</b><span class="lbl">${n}</span></button>`).join('');
+pt.onclick = (e) => { const b = e.target.closest('button'); if (b) show(b.dataset.k); };
+const toast = (t) => { const el = document.getElementById('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 1600); };
+nx.onclick = () => toast(`Prototype: would continue to Regions with ${MAPS[S.i].name} (map "${MAPS[S.i].id}")`);
+document.querySelector('.wz-prev').onclick = document.querySelector('.wz-back').onclick = () => toast('Prototype: would go back to Players');
+addEventListener('keydown', (e) => { const k = +e.key; if (k >= 1 && k <= 5 && !e.metaKey) show(CONCEPTS[k - 1][0]); });
+syncNext(); show(new URLSearchParams(location.search).get('c') || 'rail');
+</script>
+</body>
+</html>

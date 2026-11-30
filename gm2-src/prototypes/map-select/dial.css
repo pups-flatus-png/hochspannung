@@ -1,0 +1,8 @@
+.c-dial { display: block; }
+.dl-cv { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.dl-info { position: absolute; right: 0; top: 50%; translate: 0 -50%; width: min(34%, 380px); pointer-events: none; }
+.dl-nav { position: absolute; right: 0; bottom: 6px; display: flex; gap: 10px; }
+.dl-a { width: 52px; height: 52px; display: grid; place-items: center; border: 2px solid var(--ink); background: var(--paper); }
+.dl-a:active { transform: translateY(2px); }
+@media (max-height: 560px) { .dl-info { width: 38%; } .dl-info .fx-ru { display: none; } .dl-a { width: 40px; height: 40px; } }
+@media (max-width: 620px) { .dl-info { top: auto; bottom: 0; translate: none; width: 100%; } .dl-info .fx-r, .dl-info .fx-ru { display: none; } .dl-nav { bottom: auto; top: 0; } }

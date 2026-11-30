@@ -152,3 +152,31 @@ body.page.play { padding: 0; height: 100dvh; overflow: hidden; display: grid; pl
 /* round 15, the Sun opening edge to edge: the title sits in the sky, PLAY on the line where the art now puts it */
 .p9-poster.p15-sun .p9-title { top: 92px; }
 .home8 .p9-poster.p15-sun .p9-play { top: 629px; }
+
+/* MOTION-TILES.md, approved verbs wired in (2026-11-30) */
+/* hop: the red triangle under the next price; it jumps when units leave the market or go into your cart */
+.lad6.lad10 .lc, .ws13-tray i { position: relative; }
+.pm15 { position: absolute; left: 50%; bottom: -9px; width: 0; height: 0; margin-left: -6px; border: solid transparent; border-width: 0 6px 8px; border-bottom-color: var(--red, #D7301F); pointer-events: none; z-index: 2; }
+/* turn: a rival deciding, a half-disc turning in an open ring instead of the three dots */
+.wait6 .turn15 { margin-left: auto; position: relative; width: 40px; height: 40px; flex: none; }
+.wait6 .turn15 svg { position: absolute; inset: 0; width: 40px; height: 40px; overflow: visible; }
+.wait6 .t15-r path { fill: none; stroke: var(--ink, #161616); stroke-width: 4; }
+.wait6 .t15-h circle { fill: var(--c); } .wait6 .t15-h path { fill: var(--paper, #F2EFE7); }
+
+/* round 15: map step = plinth rail (rail15.js; from prototypes/map-select, user's pick 30 Nov) */
+.su10-s[data-k="map"] .su10-c { align-content: stretch; overflow: hidden; }
+.su15-rail { position: relative; height: 100%; min-height: 420px; }
+.su15-rail .ra-cv { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.su15-rail .ra-cv:active { cursor: grabbing; }
+.su15-rail .ra-info { position: absolute; left: 0; bottom: 4px; width: min(40%, 440px); pointer-events: none; }
+.su15-rail .ra-info .fx-r { display: none; }
+.su15-rail .ra-nav { position: absolute; right: 0; bottom: 8px; display: flex; align-items: center; gap: 10px; font: 600 15px var(--f-t); color: var(--grey); font-variant-numeric: tabular-nums; }
+.su15-rail .ra-nav b { color: var(--ink); font: 700 22px var(--f-d); }
+.su15-rail .ra-a { width: 52px; height: 52px; display: grid; place-items: center; border: 2px solid var(--ink); background: var(--paper); color: var(--ink); transition: transform .12s cubic-bezier(.16,1,.3,1); }
+.su15-rail .ra-a:active { transform: translateY(2px); }
+.su15-rail .ra-reg { position: absolute; left: 50%; top: 4px; translate: -50% 0; margin: 0; padding: 8px 14px; background: var(--ink); color: var(--paper); font: 700 16px var(--f-d); opacity: 0; transition: opacity .15s; pointer-events: none; }
+.su15-rail .ra-reg.on { opacity: 1; }
+.su15-rail .fx-n { margin: 0; font: 700 44px/.95 var(--f-d); letter-spacing: -.015em; }
+.su15-rail .fx-c { margin: 10px 0 0; font: 400 17px/1.3 var(--f-t); color: var(--grey); } .su15-rail .fx-c b { color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+.su15-rail .fx-ru { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 8px; font: 600 15px/1.25 var(--f-t); }
+.su15-rail .fx-ru li { display: flex; gap: 10px; align-items: flex-start; } .su15-rail .fx-ru svg { flex: none; margin-top: -2px; color: var(--red); } .su15-rail .fx-ru li.std svg { color: var(--grey); }

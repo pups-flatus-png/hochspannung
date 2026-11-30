@@ -1,0 +1,13 @@
+.c-rail { display: grid; }
+.ra-cv { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.ra-cv:active { cursor: grabbing; }
+.ra-info { position: absolute; left: 0; bottom: 4px; width: min(40%, 440px); pointer-events: none; }
+.ra-info .fx-r { display: none; }
+.ra-nav { position: absolute; right: 0; bottom: 8px; display: flex; align-items: center; gap: 10px; font: 600 15px var(--f-t); color: var(--grey); font-variant-numeric: tabular-nums; }
+.ra-nav b { color: var(--ink); font: 700 22px var(--f-d); }
+.ra-a { width: 52px; height: 52px; display: grid; place-items: center; border: 2px solid var(--ink); background: var(--paper); transition: transform .12s var(--out); }
+.ra-a:active { transform: translateY(2px); }
+.ra-reg { position: absolute; left: 50%; top: 4px; translate: -50% 0; margin: 0; padding: 8px 14px; background: var(--ink); color: var(--paper); font: 700 16px var(--f-d); opacity: 0; transition: opacity .15s; pointer-events: none; }
+.ra-reg.on { opacity: 1; }
+@media (max-height: 560px) { .ra-info { width: 34%; } .ra-info .fx-ru { display: none; } .ra-a { width: 40px; height: 40px; } }
+@media (max-width: 620px) { .ra-info { width: 100%; } .ra-nav { bottom: auto; top: 0; } }
