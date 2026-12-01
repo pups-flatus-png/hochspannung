@@ -8,10 +8,10 @@ export function mount(host, api) {
     <div class="cb-stage"><div class="cb-tilt"><canvas class="cb-cv" aria-hidden="true"></canvas></div><p class="cb-reg" aria-live="polite"></p></div>
     <aside class="cb-info"></aside>`;
   const list = host.querySelector('.cb-list'), btns = [...list.children], c = host.querySelector('.cb-cv'), tilt = host.querySelector('.cb-tilt'), info = host.querySelector('.cb-info'), regEl = host.querySelector('.cb-reg');
-  /* drawer thumbnails: small plaster casts, drawn once (red when it is the open drawer) */
+  /* drawer thumbnails: small plaster casts, drawn once (in region colours when it is the open drawer) */
   const thumbs = new Map();
   const drawThumb = (j) => { const cv = btns[j].querySelector('canvas'); const { g, w, h } = fit(cv); if (w < 4) return; const k = j + ':' + w; if (!thumbs.has(k)) thumbs.set(k, relief(MAPS[j], w, h, { pad: 3, maxH: 8, dots: false, bevel: .8 }));
-    g.clearRect(0, 0, w, h); thumbs.get(k).draw(g, 0, 0, { h0: 2.5, paint: () => ({ a: j === api.i ? 'red' : 'plaster' }), shadow: .6 }); };
+    g.clearRect(0, 0, w, h); thumbs.get(k).draw(g, 0, 0, { h0: 2.5, paint: () => ({ a: j === api.i ? 'region' : 'plaster' }), shadow: .6 }); };
   const drawThumbs = () => btns.forEach((_, j) => drawThumb(j));
   requestAnimationFrame(drawThumbs);
   const ro = new ResizeObserver(() => { thumbs.clear(); drawThumbs(); }); ro.observe(list);

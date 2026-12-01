@@ -7,7 +7,7 @@
 <title>GM2 · Map selection prototypes</title>
 <style>
 /* VOICE  a plaster-cast board game in a design museum: you lift the map off the table
-   COLOUR paper #F2EFE7, plaster #EEEAE0 / #C9C1AF, ink #161616, red #D7301F only for the map in your hand, region colours appear only once a map is lifted
+   COLOUR paper #F2EFE7, plaster #EEEAE0 / #C9C1AF, ink #161616, red #D7301F only for controls and the plinth edge, never on a map; a lifted map goes from plaster straight to its region colours
    TYPE   Futura (the game's display face) for names and buttons, Barlow for facts
    LAYOUT game wizard frame kept (step, back, Next at bottom right); the middle of the screen is a physical table
    MOTION mechanical: inertia, detents, rise past the seat then settle; one payoff per selection, nothing ambient */
@@ -87,7 +87,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 <script type="module">
 import { MAPS } from './core.js';
 const CONCEPTS = [
-  ['rail', 'A', 'Plinth rail', 'Drag the rail. It runs on with inertia and clicks into detents; the plate in the middle lifts and turns red, then its regions rise.'],
+  ['rail', 'A', 'Plinth rail', 'Drag the rail. It runs on with inertia and clicks into detents; the plate in the middle lifts, then its regions rise in their colours.'],
   ['cabinet', 'B', 'Specimen cabinet', 'Pull a drawer from the index. The old map sinks into the table, the new one is assembled region by region on the plinth.'],
   ['press', 'C', 'Letterpress', 'Every map is pressed into the paper. Press and hold a plate: it embosses out of the sheet under your finger and locks when you let go.'],
   ['dial', 'D', 'Rotary dial', 'Turn the dial. A ratchet clicks at every map; the map at the notch is lifted onto the centre of the disc.'],

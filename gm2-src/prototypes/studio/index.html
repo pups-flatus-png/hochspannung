@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F2EFE7">
+<title>GM2 · Review studio</title>
+<style>
+/* One place to review every GM2 study: a rail of scenes on the left, the live board on the right.
+   Each scene opens the placement prototype already set up (?scene=); the newest changes sit at the top of the rail. */
+@font-face { font-family: Barlow; font-weight: 400; src: url(../../fonts/barlow-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: Barlow; font-weight: 600; src: url(../../fonts/barlow-latin-600-normal.woff2) format('woff2'); }
+:root { --paper: #F2EFE7; --paper2: #E7E2D6; --line: #D2CBBB; --grey: #6A665F; --ink: #161616; --gold: #B07A12;
+  --f-d: Futura, 'Futura PT', 'Century Gothic', 'Avenir Next', sans-serif; --f-t: Barlow, 'Avenir Next', sans-serif; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--paper); color: var(--ink); font: 400 14px/1.4 var(--f-t); }
+body { display: grid; grid-template-columns: 300px 1fr; height: 100vh; }
+button, select { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+nav { overflow-y: auto; border-right: 1px solid var(--line); padding: 20px 16px 32px; }
+h1 { font: 500 20px/1.1 var(--f-d); margin: 0 0 4px; }
+.sub { color: var(--grey); margin: 0 0 20px; font-size: 13px; }
+h2 { font: 600 13px/1 var(--f-t); color: var(--grey); margin: 22px 0 8px; }
+.log { list-style: none; margin: 0; padding: 0; }
+.log li + li { margin-top: 2px; }
+.log button, .scene { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 8px 10px; border-radius: 8px; cursor: pointer; }
+.log button:hover, .scene:hover { background: var(--paper2); }
+.log b { display: block; font-weight: 600; }
+.log span, .scene span { display: block; color: var(--grey); font-size: 12.5px; }
+.log time { color: var(--gold); font-weight: 600; font-size: 12px; font-variant-numeric: tabular-nums; }
+.scene[aria-current="true"] { background: var(--ink); color: var(--paper); }
+.scene[aria-current="true"] span { color: #CFC8B8; }
+.scene b { font-weight: 600; }
+main { display: grid; grid-template-rows: auto 1fr; min-width: 0; }
+.bar { display: flex; gap: 12px; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.bar .what { flex: 1 1 280px; min-width: 0; }
+.bar .what b { font: 500 16px/1.2 var(--f-d); display: block; }
+.bar .what span { color: var(--grey); font-size: 13px; }
+.bar label { display: flex; gap: 6px; align-items: center; color: var(--grey); font-size: 13px; }
+.bar select { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; color: var(--ink); }
+.bar .btn { border: 1px solid var(--ink); background: var(--ink); color: var(--paper); border-radius: 8px; padding: 7px 12px; cursor: pointer; text-decoration: none; font-size: 13px; }
+.bar .btn.ghost { background: none; color: var(--ink); }
+iframe { border: 0; width: 100%; height: 100%; display: block; background: #2A3D4A; }
+@media (max-width: 820px) { body { grid-template-columns: 1fr; grid-template-rows: 40vh 1fr; } nav { border-right: 0; border-bottom: 1px solid var(--line); } }
+</style>
+</head>
+<body>
+<nav aria-label="Reviews">
+  <h1>Review studio</h1>
+  <p class="sub">Grid Master 2 · every study in one place</p>
+  <h2>Latest changes</h2>
+  <ol class="log" id="log"></ol>
+  <div id="groups"></div>
+</nav>
+<main>
+  <div class="bar">
+    <div class="what" aria-live="polite"><b id="title"></b><span id="look"></span></div>
+    <label>Light <select id="light"><option>Studio</option><option>Gallery</option><option>Daylight</option><option>Dusk</option></select></label>
+    <label>Board <select id="mat"><option value="5">Porcelain + ivory</option><option value="0">Mineral</option><option value="1">Porcelain</option><option value="2">Engineered ivory</option><option value="3">Terrazzo</option><option value="4">Enamel</option></select></label>
+    <label>Edition <select id="ed"><option value="i">Ivory</option><option value="c">Chromatic</option></select></label>
+    <label>Cost <select id="cost"><option value="B">B terminal</option><option value="A">A inlay</option><option value="C">C print</option></select></label>
+    <button class="btn" id="replay">Replay</button>
+    <a class="btn ghost" id="open" target="_blank" rel="noopener">Open alone</a>
+  </div>
+  <iframe id="view" title="Live review"></iframe>
+</main>
+<script>
+/* scenes: url is relative to this page; P marks the placement prototype, which takes light/mat */
+const P = '../placement/index.html';
+const SCENES = [
+  { g: 'Board', items: [
+    { id: 'map', t: 'Map of Germany', look: 'The whole board from above: outline accuracy, coast, regions.', u: P, q: 'scene=map' },
+    { id: 'materials', t: 'Board materials', look: 'Low close-up of the stone. Switch Board between the six material studies.', u: P, q: 'scene=materials' } ] },
+  { g: 'Chromatic edition', items: [
+    { id: 'rlab', t: 'Region lab', look: 'The board as six pigmented slabs. Toggle regions and watch them rise or sink; tune pigment, seams, drop, lift time and light live. The status line says whether the set is a legal game or experimental. Board state and camera at the bottom.', u: P, q: 'rlab&ed=c&regs=N,O,W,M' },
+    { id: 'chroma', t: 'Chromatic A / B / C vs ivory', look: 'Four live frames, same scene, camera, light and regions: the ivory baseline, A Architectural Bauhaus, B Mineral Modernism, C Pigmented Porcelain.', u: '../compare/index.html#g=chroma', q: '' } ] },
+  { g: 'Foundations and materials', items: [
+    { id: 'compare', t: 'Compare side by side', look: 'Live frames side by side: cost markers A, B and C, or any two materials. Toggle Ivory or Chromatic at the top.', u: '../compare/index.html', q: '' },
+    { id: 'foundations', t: 'Foundations and costs', look: 'Hannover selected at gameplay zoom: the strip draws out to HANNOVER / 10 CITY + 11 GRID / €21, the route lights station to station. Switch Cost between A, B and C.', u: P, q: 'scene=foundations' },
+    { id: 'stages', t: 'City stages', look: 'One, two and three companies: the name strip stays clear at every stage.', u: P, q: 'scene=stages&fresh' },
+    { id: 'closeup', t: 'Material close-up', look: 'Plateau, strip, terminals and channel up close. Switch Board and Edition.', u: P, q: 'scene=closeup' },
+    { id: 'living1', t: 'Living board 1: at rest', look: 'The empty board, nothing lit: it must hold up on material alone.', u: P, q: 'scene=living1&fresh' },
+    { id: 'living2', t: 'Living board 2: first city', look: 'One city built, the rest waiting.', u: P, q: 'scene=living2&fresh' },
+    { id: 'living3', t: 'Living board 3: network', look: 'Three companies with lines on overhead pylons.', u: P, q: 'scene=living3&fresh' },
+    { id: 'living4', t: 'Living board 4: powered', look: 'The same network at the end of a round, lit.', u: P, q: 'scene=living4&fresh' } ] },
+  { g: 'Light and shadow', items: [
+    { id: 'shadow', t: 'Shadow lab', look: 'Elevation slider and phase buttons: the shadow widens, softens and lightens with height; crisp when settled.', u: P, q: 'scene=shadow' },
+    { id: 'power', t: 'Powered round', look: 'End of round: windows, plinth light and owned lines come on.', u: P, q: 'scene=power' } ] },
+  { g: 'Buildings', items: [
+    { id: 'buildings', t: 'Three companies in one city', look: 'Annex, hall and factory side by side in step 3.', u: P, q: 'scene=buildings' },
+    { id: 'windows', t: 'Lit windows before the drop', look: 'The piece lined up over its seat, windows glowing, docking light under it.', u: P, q: 'scene=windows' },
+    { id: 'landing', t: 'Landing and connection', look: 'Plays a full placement: the camera flies to the city and its route, then lock, drop, knock, the line built, windows flashing.', u: P, q: 'scene=landing' } ] },
+  { g: 'Build phase', items: [
+    { id: 'route', t: 'Selecting a city to buy', look: 'Hannover selected: its route breathes amber in the channel; cost figure in ink beside it.', u: P, q: 'scene=route' },
+    { id: 'tlab', t: 'Typography lab', look: 'City labels in five systems (A nameplate, B imprint, C graphite tile, D floating label, E adaptive, the default). Live controls for typeface, weight, case, screen-px sizes, plate, angle and position; camera, state and stress-city buttons; measured px and contrast readout; save A/B, reset and JSON export.', u: P, q: 'tlab' },
+    { id: 'lettering', t: 'City names and prices', look: 'Empty cities: name on the plinth, price below. Built cities: name in the board, price only for an open slot.', u: P, q: 'scene=lettering' },
+    { id: 'free', t: 'Free play', look: 'The prototype as it opens: drag or tap pieces from the supply.', u: P, q: '' } ] },
+  { g: 'Other studies', items: [
+    { id: 'mapselect', t: 'Map selection screens', look: 'Choosing the map before a game.', u: '../map-select/index.html', q: '' },
+    { id: 'game', t: 'Full game (r15)', look: 'The current playable build, for context.', u: '../../game15.html', q: '' } ] } ];
+/* newest first; each entry opens the scene that shows it */
+const LOG = [
+  { d: '1 Dec', t: 'City typography: readable labels, five systems', s: 'City names are now normal-width medium type at a fixed size on screen (names 15 px, selected 20 px, prices 13 px, links 12 px), never squeezed, umlauts kept. Default system E: an ivory nameplate before the plinth that turns towards you as the camera tilts. Labels that would collide or drop below 9 px give way to the more important city. When a city is selected its label grows; when a piece locks, labels recede. Five systems and every setting are tunable in the new Typography lab.', id: 'tlab' },
+  { d: '1 Dec', t: 'Map selection: no red stage, one coherent relief', s: 'A lifted map now goes from plaster straight to its region colours; red stays on the controls and the plinth edge, never on the map. Regions are drawn as a real relief seen from the south: at equal height the map is one slab with walls only at the coast, and while regions rise each one stands in front of or behind its neighbours as it physically would, so no wall cuts into a neighbouring region any more.', id: 'mapselect' },
+  { d: '1 Dec', t: 'Beam in high definition, cables seated on the plinth', s: 'The supply current now has a soft cross-section sized to the screen, so its glowing core stays smooth instead of stair-stepping at any zoom. Overhead cables end on a terminal bar that sits wholly on the plinth top, turned square to its own cables, instead of overhanging a corner.', id: 'closeup' },
+  { d: '1 Dec', t: 'Region lift without seams tearing', s: 'Raising or sinking a region no longer opens a dark wedge at its borders: every board vertex carries its region, and buildings, terminals and markers lift as one piece with the region they stand in.', id: 'rlab' },
+  { d: '1 Dec', t: 'Chromatic edition: pigmented region slabs', s: 'Six regions as solid slabs of pigmented material (ochre, oxide red, sage, slate blue, umber, mauve) meeting at fine seams. The colour now replaces the ivory body instead of tinting it, which was the cause of the washed-out pastels. Regions out of play sink 4 mm, turn grey and dim, and show their wall; turning one on lifts it on a weighted spring. Ivory now uses the same geometric seams.', id: 'rlab' },
+  { d: '1 Dec', t: 'Region lab', s: 'Live controls inside the board: map regions, material and A/B/C, architecture (drop, seams, bevel, thickness, lift time) and light. Any set can be tried; illegal sets are marked Experimental, and sunk cities cannot be bought or routed through.', id: 'rlab' },
+  { d: '1 Dec', t: 'Chromatic A / B / C compare', s: 'Ivory baseline next to three pigment interpretations, all in an identical scene.', id: 'chroma' },
+  { d: '1 Dec', t: 'Smooth camera and build-out', s: 'The camera flight no longer stalls the placement: the renderer draws at a lighter resolution (1.5×), defers resizes until motion ends, and the physics runs in real time, so a slow frame no longer interrupts the build.', id: 'landing' },
+  { d: '1 Dec', t: 'Defaults chosen: B terminal + Porcelain/ivory', s: 'Cost on the round terminal (reads on the live line, a real component, never crosses a region) and the porcelain + ivory board (neutral, white terminals keep figures legible; Engineered ivory brought the beige back, the metal-capped studies darken the cost discs). Materials now compare two at a time.', id: 'compare' },
+  { d: '1 Dec', t: 'Readable type at gameplay zoom', s: 'Names never drop under ~14 px on screen (the strip deepens to carry them), link costs under ~11 px; glyphs sample a sharper mip with crisper edges, and the lens blur that softened distant names is cut to a hint.', id: 'living3' },
+  { d: '1 Dec', t: 'Side-by-side comparison', s: 'Cost markers A/B/C, or the six materials, as live frames next to each other, to pick the defaults.', id: 'compare' },
+  { d: '1 Dec', t: 'Foundations become stations', s: 'Each foundation is a plateau plus a printed strip: graphite name and price, never covered by buildings. Selected, the strip draws out with the cost breakdown and total.', id: 'foundations' },
+  { d: '1 Dec', t: 'Link costs on terminals', s: 'Each link cost shows once at its midpoint: B on a round terminal (default), A inlaid in the channel, C printed beside it. The live route passes under its terminal so the figure stays readable.', id: 'foundations' },
+  { d: '1 Dec', t: 'Route lights station to station', s: 'White-hot core, amber halo, breathing with the selected plateau; it reaches into both stations.', id: 'foundations' },
+  { d: '1 Dec', t: 'Six material studies', s: 'Mineral, porcelain, engineered ivory, terrazzo, enamel and a porcelain + ivory synthesis (default). Square-cell speckle grain removed; foundations no longer share the board stone.', id: 'closeup' },
+  { d: '1 Dec', t: 'Studio light, neutral grade', s: 'A product-photography key with a neutral grade replaces the warm cast; headroom kept for the glow.', id: 'living1' },
+  { d: '1 Dec', t: 'Chromatic edition', s: 'Muted pigment per region, fired into the body. Region relief (raised or recessed) is not built yet.', id: 'living3' },
+  { d: '1 Dec', t: 'Living board, four states', s: 'At rest, first city, network, powered.', id: 'living4' },
+  { d: '1 Dec', t: 'Camera follows the build', s: 'Building flies the camera to the city and its new route, framed the way the r15 game does it.', id: 'landing' },
+  { d: '1 Dec', t: 'Route preview', s: 'The route to a selected city breathes in its channels; its cost sits beside the glow in ink.', id: 'route' },
+  { d: '1 Dec', t: 'Windows before the drop', s: 'Windows light again while the piece lines up over its seat.', id: 'windows' },
+  { d: '1 Dec', t: 'Names step down once built', s: 'A built city\'s name moves into the board; the price shows only for an open slot.', id: 'lettering' },
+  { d: '1 Dec', t: 'Shadows follow height', s: 'Wider, softer, lighter shadow as a piece rises; crisp on contact.', id: 'shadow' },
+  { d: '30 Nov', t: 'Limestone vs composite', s: 'The two boards now differ in tint, sheen and grain.', id: 'materials' },
+  { d: '30 Nov', t: 'Germany outline', s: 'The border follows the city layout more faithfully.', id: 'map' } ];
+const all = SCENES.flatMap(g => g.items), byId = Object.fromEntries(all.map(s => [s.id, s]));
+const $ = (s) => document.querySelector(s), view = $('#view');
+$('#log').innerHTML = LOG.map(l => `<li><button data-id="${l.id}"><time>${l.d}</time><b>${l.t}</b><span>${l.s}</span></button></li>`).join('');
+$('#groups').innerHTML = SCENES.map(g => `<h2>${g.g}</h2>${g.items.map(s => `<button class="scene" data-id="${s.id}"><b>${s.t}</b></button>`).join('')}`).join('');
+function url(s) { const q = new URLSearchParams(s.q); if (s.u === P) { q.set('light', $('#light').value); q.set('mat', $('#mat').value); q.set('cost', $('#cost').value); if ($('#ed').value === 'c') q.set('ed', 'c'); } const qs = q.toString(); return s.u + (qs ? '?' + qs : ''); }
+function show(id) { const s = byId[id] || all[0]; $('#title').textContent = s.t; $('#look').textContent = s.look;
+  document.querySelectorAll('.scene').forEach(b => b.setAttribute('aria-current', b.dataset.id === s.id));
+  const isP = s.u === P; $('#light').disabled = $('#mat').disabled = $('#ed').disabled = $('#cost').disabled = !isP;
+  try { view.contentDocument?.querySelector('canvas')?.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext(); } catch (e) {} /* free the old scene's GPU context: browsers cap how many can live */
+  const u = url(s); view.src = u; $('#open').href = u; if (location.hash.slice(1) !== s.id) history.replaceState(null, '', '#' + s.id); }
+document.addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) show(b.dataset.id); });
+$('#light').onchange = $('#mat').onchange = $('#ed').onchange = $('#cost').onchange = $('#replay').onclick = () => show(location.hash.slice(1));
+addEventListener('hashchange', () => show(location.hash.slice(1)));
+show(location.hash.slice(1) || LOG[0].id);
+</script>
+</body>
+</html>

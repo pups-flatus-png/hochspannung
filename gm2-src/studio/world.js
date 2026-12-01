@@ -244,6 +244,8 @@ export function createWorld(R, look, S, opt = {}) {
 /* ---------- camera: player-owned orbit with soft limits ---------- */
 export function attachCamera(R, el, o = {}) {
   const cam = R.cam, tgt = { ...cam }; const lim = { dist: [4.5, 24], pitch: [.45, 1.32], x: [-7, 8], z: [-8.5, 8.5], ...(o.lim || {}) };
+  /* free camera on every map: any heading, tilt from near-level to straight down, never from below */
+  lim.pitch = [Math.min(lim.pitch[0], .22), Math.max(lim.pitch[1], 1.48)]; lim.dist = lim.dist.slice();
   let touched = false; const ptrs = new Map(); let last = null;
   const clamp = (v, [a, b]) => Math.min(b, Math.max(a, v));
   const soft = (v, [a, b]) => v < a ? a - (a - v) * .35 : v > b ? b + (v - b) * .35 : v; // rubber band while dragging
@@ -262,17 +264,43 @@ export function attachCamera(R, el, o = {}) {
     tgt.tx = soft(tgt.tx - (dx * c + dy * sn) * s, lim.x); tgt.tz = soft(tgt.tz - (dy * c - dx * sn) * s, lim.z); };
   el.addEventListener('pointerdown', e => { if (!C.enabled) return; if (o.claim && o.claim(e)) return; el.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, b: e.button }); last = null; touched = true; kick(); });
   el.addEventListener('pointermove', e => { const p = ptrs.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
-    if (ptrs.size === 1) { if (p.b === 2 || e.shiftKey) { tgt.yaw -= dx * .006; tgt.pitch = soft(tgt.pitch + dy * .004, lim.pitch); } else panBy(dx, dy); }
+    if (ptrs.size === 1) { if (p.b === 2 || e.shiftKey || e.altKey || e.ctrlKey) { /* right, two-finger-click, Ctrl-, Option- or Shift-drag orbits */ tgt.yaw -= dx * .006; tgt.pitch = soft(tgt.pitch + dy * .004, lim.pitch); } else panBy(dx, dy); }
     else if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y), ang = Math.atan2(b.y - a.y, b.x - a.x), my = (a.y + b.y) / 2;
       if (last) { tgt.dist = soft(tgt.dist * last.d / d, lim.dist); let da = ang - last.ang; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI; tgt.yaw -= da; tgt.pitch = soft(tgt.pitch + (my - last.my) * .003, lim.pitch); panBy(dx / 2, dy / 2); }
       last = { d, ang, my }; }
     kick(); });
-  /* round 14: with o.home, the camera flies back to a straight, centred view a few seconds after the player lets go */
-  let idleT = 0; const idle = () => { if (!o.home) return; clearTimeout(idleT); idleT = setTimeout(() => { if (ptrs.size) return; touched = false; C.fly(o.home(), 1100); }, o.idleMs || 5000); };
-  const up = e => { ptrs.delete(e.pointerId); last = null; if (!ptrs.size) { C.settle(); idle(); } };
+  /* the round-14 idle fly-back to o.home is gone: the camera stays where the player leaves it. o.home now feeds the overview */
+  const up = e => { ptrs.delete(e.pointerId); last = null; if (!ptrs.size) C.settle(); };
+  /* bird's-eye overview: straight down on the whole map; pressed again, back to the view the player had */
+  let before = null, ovBtn = null;
+  C.overview = (on = !before) => { cam.yaw = tgt.yaw = Math.atan2(Math.sin(cam.yaw), Math.cos(cam.yaw)); touched = false;
+    if (!on) { const b = before; before = null; ovBtn?.setAttribute('aria-pressed', 'false'); return b ? C.fly(b, 900) : Promise.resolve(false); }
+    before = { tx: cam.tx, tz: cam.tz, dist: cam.dist, yaw: cam.yaw, pitch: cam.pitch }; ovBtn?.setAttribute('aria-pressed', 'true');
+    const h = o.home ? o.home() : null, v = o.overview ? o.overview()
+      : { tx: h ? h.tx : (lim.x[0] + lim.x[1]) / 2, tz: h ? h.tz : (lim.z[0] + lim.z[1]) / 2, dist: (h ? h.dist : lim.dist[1]) * 1.28, yaw: 0, pitch: 1.48 }; /* a home framed at ~.9 pitch needs ~1/sin(.9) more distance straight down */
+    lim.dist[1] = Math.max(lim.dist[1], v.dist); return C.fly(v, 900); };
+  if (o.overviewBtn !== false && el.parentElement) { const host = el.parentElement; if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
+    ovBtn = document.createElement('button'); ovBtn.type = 'button'; ovBtn.className = 'cam-ov'; ovBtn.title = 'Whole map from above'; ovBtn.setAttribute('aria-label', 'Whole map from above'); ovBtn.setAttribute('aria-pressed', 'false');
+    /* the icon: the map seen square-on inside the four corners of the view */
+    ovBtn.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5"/><rect x="8" y="8" width="8" height="8" fill="currentColor" stroke="none"/></svg>';
+    Object.assign(ovBtn.style, { position: 'absolute', right: '16px', top: '84px', zIndex: 20, width: '48px', height: '48px', display: 'grid', placeItems: 'center', border: '0', borderRadius: '12px',
+      background: 'rgba(250,246,238,.94)', color: '#2B261F', boxShadow: '0 1px 2px rgba(40,30,20,.12), 0 4px 14px rgba(40,30,20,.10)', cursor: 'pointer', touchAction: 'manipulation', ...(o.overviewAt || {}) });
+    const paint = () => { const on = ovBtn.getAttribute('aria-pressed') === 'true'; ovBtn.style.background = on ? '#2B261F' : 'rgba(250,246,238,.94)'; ovBtn.style.color = on ? '#FAF6EE' : '#2B261F'; };
+    new MutationObserver(paint).observe(ovBtn, { attributes: true, attributeFilter: ['aria-pressed'] });
+    ovBtn.addEventListener('click', () => C.overview()); host.appendChild(ovBtn); C.overviewBtn = ovBtn; }
   el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
   el.addEventListener('contextmenu', e => e.preventDefault());
-  el.addEventListener('wheel', e => { e.preventDefault(); touched = true; idle(); if (e.ctrlKey) tgt.dist = clamp(tgt.dist * Math.exp(e.deltaY * .01), lim.dist); else if (e.altKey) tgt.yaw -= e.deltaX * .004; else if (Math.abs(e.deltaX) > Math.abs(e.deltaY) * .5 && !e.shiftKey) panBy(-e.deltaX, -e.deltaY); else tgt.dist = clamp(tgt.dist * Math.exp(e.deltaY * .0016), lim.dist); kick(); }, { passive: false });
+  /* trackpad: two-finger scroll pans, pinch zooms (ctrlKey), Option- or Shift-scroll turns and tilts. A notched mouse wheel zooms.
+     shortcut: wheelDeltaY in steps of 120 marks a mouse wheel; a smooth-scrolling mouse is read as a trackpad, upgrade if that confuses */
+  el.addEventListener('wheel', e => { e.preventDefault(); touched = true; const notched = !e.deltaX && e.wheelDeltaY && e.wheelDeltaY % 120 === 0;
+    if (e.ctrlKey) tgt.dist = clamp(tgt.dist * Math.exp(e.deltaY * .01), lim.dist);
+    else if (e.altKey || e.shiftKey) { tgt.yaw -= e.deltaX * .005; tgt.pitch = clamp(tgt.pitch - e.deltaY * .004, lim.pitch); }
+    else if (notched) tgt.dist = clamp(tgt.dist * Math.exp(e.deltaY * .0016), lim.dist);
+    else panBy(-e.deltaX, -e.deltaY); kick(); }, { passive: false });
+  /* Safari on a Mac trackpad reports pinch and twist as gesture events: twist turns, pinch zooms (iPad touches go through pointers) */
+  let g0 = null; el.addEventListener('gesturestart', e => { if (ptrs.size) return; e.preventDefault(); g0 = { yaw: tgt.yaw, dist: tgt.dist }; });
+  el.addEventListener('gesturechange', e => { if (!g0 || ptrs.size) return; e.preventDefault(); touched = true; tgt.yaw = g0.yaw - e.rotation * Math.PI / 180; tgt.dist = clamp(g0.dist / e.scale, lim.dist); kick(); });
+  el.addEventListener('gestureend', () => { g0 = null; C.settle(); });
   return C;
 }
 export { cue };

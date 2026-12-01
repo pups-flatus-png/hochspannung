@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GM2 · Compare</title>
+<style>
+@font-face { font-family: Barlow; font-weight: 500; src: url(../../fonts/barlow-latin-500-normal.woff2) format('woff2'); }
+@font-face { font-family: Barlow; font-weight: 600; src: url(../../fonts/barlow-latin-600-normal.woff2) format('woff2'); }
+:root { --ink: #ECEDEE; --dim: #9A9DA2; --bg: #1C1D1F; --line: #34363A; }
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 500 14px/1.35 Barlow, system-ui, sans-serif; height: 100vh; display: grid; grid-template-rows: auto 1fr; }
+header { display: flex; gap: 20px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+h1 { font-size: 15px; font-weight: 600; letter-spacing: .02em; }
+.seg { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { font: inherit; color: var(--dim); background: none; border: 0; padding: 7px 12px; min-height: 36px; cursor: pointer; }
+.seg button[aria-pressed="true"] { color: var(--bg); background: var(--ink); }
+.seg button:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+p.note { color: var(--dim); margin-left: auto; max-width: 46ch; font-size: 13px; }
+main { display: grid; gap: 1px; background: var(--line); min-height: 0; }
+main.n3 { grid-template-columns: repeat(3, 1fr); }
+main.n2 { grid-template-columns: repeat(2, 1fr); }
+main.n4 { grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(2, 1fr); }
+body.fixed-ed #edg { visibility: hidden; }
+figure { position: relative; background: var(--bg); min-height: 0; }
+iframe { width: 100%; height: 100%; border: 0; display: block; }
+figcaption { position: absolute; left: 10px; top: 10px; background: rgba(28,29,31,.86); padding: 5px 9px; border-radius: 6px; font-weight: 600; pointer-events: none; }
+figcaption span { color: var(--dim); font-weight: 500; margin-left: 6px; }
+figcaption select { pointer-events: auto; font: inherit; color: var(--ink); background: none; border: 0; padding: 0; min-height: 28px; cursor: pointer; }
+figcaption select option { color: #000; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Compare</h1>
+  <div class="seg" role="group" aria-label="What to compare"><button data-g="cost">Cost markers</button><button data-g="mat">Materials</button><button data-g="chroma">Chromatic</button></div>
+  <div class="seg" role="group" aria-label="Edition" id="edg"><button data-ed="">Ivory</button><button data-ed="c">Chromatic</button></div>
+  <p class="note" id="note"></p>
+</header>
+<main id="grid"></main>
+<script>
+/* live prototype frames side by side, one group at a time (each frame is its own WebGL context) */
+const P = '../placement/index.html', $ = (s) => document.querySelector(s);
+const G = {
+  cost: { note: 'Hannover selected at gameplay zoom, same frame each. Look at the selected route\'s 11 and the idle 8 and 5.',
+    items: [['B', 'Terminal disc', 'default'], ['A', 'Inlaid tablet', ''], ['C', 'Printed beside', '']].map(([k, t, s]) => ({ t: `${k} · ${t}`, s, q: `scene=foundations&cost=${k}` })) },
+  /* materials two at a time: six live WebGL frames exhaust the GPU (the browser drops every context), and iPads allow fewer */
+  /* same scene, camera, light and regions in every frame; dpr=1 keeps four contexts within GPU limits */
+  chroma: { note: 'Hannover selected, Nord + Ost + West + Mitte active, Südwest + Südost sunk. Ivory baseline against A, B and C.', n: 4, fixed: true,
+    items: [['', 'Ivory', 'baseline'], ['A', 'A · Architectural Bauhaus', 'default'], ['B', 'B · Mineral Modernism', ''], ['C', 'C · Pigmented Porcelain', '']].map(([k, t, s]) => ({ t, s, q: `scene=foundations&regs=N,O,W,M&dpr=1${k ? `&ed=c&chrom=${k}` : ''}` })) },
+  mat: { note: 'Same close-up on Hannover\'s station, two materials at a time. Pick either side.', pick: true } };
+const MATS = [['5', 'Porcelain + ivory (default)'], ['0', 'Mineral'], ['1', 'Porcelain'], ['2', 'Engineered ivory'], ['3', 'Terrazzo'], ['4', 'Enamel']];
+const st = Object.assign({ g: 'cost', ed: '', a: '5', b: '0' }, Object.fromEntries(new URLSearchParams(location.hash.slice(1))));
+function show() {
+  const g = G[st.g] || G.cost; $('#note').textContent = g.note; $('#grid').className = g.pick ? 'n2' : 'n' + (g.n || 3); document.body.classList.toggle('fixed-ed', !!g.fixed); const ed = g.fixed ? '' : st.ed;
+  if (g.pick) { const sel = (k) => `<select aria-label="Material" data-side="${k}">${MATS.map(([v, t]) => `<option value="${v}"${v === st[k] ? ' selected' : ''}>${t}</option>`).join('')}</select>`;
+    $('#grid').innerHTML = ['a', 'b'].map(k => `<figure><iframe title="Material ${k.toUpperCase()}" src="${P}?scene=closeup&mat=${st[k]}&bare${st.ed ? '&ed=c' : ''}"></iframe><figcaption>${sel(k)}</figcaption></figure>`).join('');
+    document.querySelectorAll('[data-side]').forEach(s => s.onchange = () => { st[s.dataset.side] = s.value; show(); }); }
+  else $('#grid').innerHTML = g.items.map(i => `<figure><iframe title="${i.t}" src="${P}?${i.q}&bare${ed ? '&ed=c' : ''}"></iframe><figcaption>${i.t}${i.s ? `<span>${i.s}</span>` : ''}</figcaption></figure>`).join('');
+  document.querySelectorAll('[data-g]').forEach(b => b.setAttribute('aria-pressed', b.dataset.g === st.g));
+  document.querySelectorAll('[data-ed]').forEach(b => b.setAttribute('aria-pressed', b.dataset.ed === st.ed));
+  history.replaceState(null, '', '#' + new URLSearchParams({ g: st.g, ...(st.ed ? { ed: st.ed } : {}), ...(g.pick ? { a: st.a, b: st.b } : {}) }));
+}
+document.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { st.g = b.dataset.g; show(); });
+document.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => { st.ed = b.dataset.ed; show(); });
+show();
+</script>
+</body>
+</html>

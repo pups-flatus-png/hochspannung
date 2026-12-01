@@ -1,6 +1,6 @@
 /* C · Letterpress. All nineteen maps are pressed into one sheet of paper, so you see the whole collection at once.
    Put a finger on a plate and hold: it embosses out of the sheet under the pressure, the longer the higher. Slide the
-   finger and the pressure moves with it. Let go and the plate locks up with a clack, turns red, and its regions rise;
+   finger and the pressure moves with it. Let go and the plate locks up with a clack, and its regions rise;
    the previous plate sinks back into the paper. A plain tap does the whole press in one go. */
 import { MAPS, relief, rising, Spring, loop, fit, tick, facts, clamp, ease, RM } from './core.js';
 
@@ -35,8 +35,8 @@ export function mount(host, api) {
     for (let j = 0; j < N; j++) { const col = j % G.cols, row = Math.floor(j / G.cols), x = G.ox + col * cw + (cw - sz) / 2, y = G.oy + row * ch + 4; const R = rel(j, sz), e = clamp(E[j].x, -.1, 1.1);
       /* the recess stays in the paper; the raised plate fades in above it as soon as there is pressure */
       R.draw(g, x, y, { h0: 0, shadow: 0, dots: false, paint: () => ({ a: 'sunk' }) });
-      const up = clamp(e * 5); if (up > 0) { let lift = {}, paint = () => ({ a: 'plaster', b: 'red', t: clamp((e - .55) / .4) });
-        if (j === sel && E[j].t === 1) { const rs = rising(R, since - .12, { h: sz * .035 }); lift = rs.lift; paint = (r) => ({ a: 'red', b: 'region', t: rs.prog[r] }); }
+      const up = clamp(e * 5); if (up > 0) { let lift = {}, paint = () => ({ a: 'plaster' });
+        if (j === sel && E[j].t === 1) { const rs = rising(R, since - .12, { h: sz * .035 }); lift = rs.lift; paint = (r) => ({ a: 'plaster', b: 'region', t: rs.prog[r] }); }
         g.save(); g.globalAlpha = up; R.draw(g, x, y, { h0: Math.max(0, e) * sz * .035, lift, paint, shadow: 1 }); g.restore(); }
       g.font = `${j === sel ? 700 : 600} ${Math.round(clamp(cw * .085, 11, 15))}px Barlow, sans-serif`; g.textAlign = 'center'; g.fillStyle = j === sel ? '#161616' : 'rgba(22,22,22,.58)';
       g.fillText(MAPS[j].name, x + sz / 2, y + sz * .86 + Math.max(14, cw * .11), cw - 6); }

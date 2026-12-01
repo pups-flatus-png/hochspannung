@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#2A3D4A">
+<title>GM2 · Tactile board & city placement</title>
+<!-- the chosen map (?map=) replaces Germany everywhere, as in the game; ?reg= picks the section -->
+<script type="importmap">{"imports":{"../../studio/data-de.js":"../../bauhaus/r15/mapdata.js"}}</script>
+<style>
+/* VOICE  a precision-made architectural model: you set a painted piece onto an ivory relief
+   COLOUR ivory board, blue-grey sea, ink #161616; player colours only on pieces and owned cables; gold only for guidance and supply
+   TYPE   Futura for the few titles, Barlow for facts and prices (tabular)
+   LAYOUT the board is the screen; four quiet corners hold the HUD, nothing sits over the section's middle
+   MOTION rigid material: no overshoot on pieces, acceleration into the snap, one short knock, a pulse along the cable */
+@font-face { font-family: Barlow; font-weight: 400; src: url(../../fonts/barlow-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: Barlow; font-weight: 500; src: url(../../fonts/barlow-latin-500-normal.woff2) format('woff2'); }
+@font-face { font-family: Barlow; font-weight: 600; src: url(../../fonts/barlow-latin-600-normal.woff2) format('woff2'); }
+@font-face { font-family: Barlow; font-weight: 700; src: url(../../fonts/barlow-latin-700-normal.woff2) format('woff2'); }
+:root { --paper: #F2EFE7; --paper2: #E7E2D6; --stone: #B3AD9F; --grey: #6A665F; --ink: #161616; --gold: #E5AE2E;
+  --f-d: Futura, 'Futura PT', 'Century Gothic', 'Avenir Next', sans-serif; --f-t: Barlow, 'Avenir Next', sans-serif;
+  --out: cubic-bezier(.16,1,.3,1); --pad: max(14px, env(safe-area-inset-left)); }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #2A3D4A; color: var(--ink); font-family: var(--f-t); -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
+body { overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; padding: 0; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+#board { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+#labels { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+/* names, prices and link costs are lettered into the board in WebGL; only the city in hand lifts off it, crisp and screen-facing */
+#sel { position: absolute; left: 0; top: 0; display: flex; gap: 8px; align-items: baseline; white-space: nowrap; opacity: 0; transition: opacity .16s var(--out);
+  font: 600 12px/1 var(--f-t); letter-spacing: .12em; text-transform: uppercase; color: rgba(22,22,22,.86);
+  text-shadow: 0 0 3px rgba(242,239,231,.95), 0 0 8px rgba(242,239,231,.8); }
+#sel.on { opacity: 1; }
+#sel span { font-weight: 600; font-size: 13px; letter-spacing: .04em; font-variant-numeric: tabular-nums; }
+#sel.ok span { color: #8A5A08; }
+
+.panel { position: fixed; display: flex; gap: 8px; align-items: center; z-index: 2; }
+.chip { background: rgba(242,239,231,.94); border-radius: 10px; box-shadow: 0 1px 0 rgba(255,255,255,.6) inset, 0 6px 18px -8px rgba(30,30,30,.45); }
+#top { top: max(12px, env(safe-area-inset-top)); left: var(--pad); padding: 6px 8px 6px 14px; }
+#top h1 { margin: 0 8px 0 0; font: 700 18px/1 var(--f-d); letter-spacing: .01em; }
+.seg { display: flex; background: var(--paper2); border-radius: 8px; padding: 3px; }
+.seg button { min-width: 44px; height: 38px; border-radius: 6px; font-weight: 700; font-size: 14px; color: var(--grey); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+#players { top: max(12px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); padding: 4px; gap: 2px; }
+.pl { display: flex; align-items: center; gap: 7px; height: 44px; padding: 0 10px; border-radius: 7px; font-weight: 600; font-size: 14px; }
+.pl i { width: 14px; height: 14px; background: var(--pc); border-radius: 2px; box-shadow: 0 -2px 0 rgba(0,0,0,.18) inset; }
+.pl .m { font-variant-numeric: tabular-nums; color: var(--grey); }
+.pl[aria-pressed="true"] { background: var(--ink); color: var(--paper); } .pl[aria-pressed="true"] .m { color: var(--stone); }
+#tray { left: var(--pad); bottom: max(14px, env(safe-area-inset-bottom)); padding: 8px 16px 8px 8px; gap: 10px; cursor: grab; touch-action: none; }
+#tray:active { cursor: grabbing; }
+#tray svg { width: 64px; height: 64px; color: var(--pc); transition: transform .14s var(--out); filter: drop-shadow(0 4px 3px rgba(40,30,20,.28)); }
+#tray:active svg { transform: translateY(-4px) scale(1.04); }
+#tray .t { display: grid; gap: 3px; } #tray b { font: 700 15px/1 var(--f-d); } #tray small { font: 500 12px/1.2 var(--f-t); color: var(--grey); }
+#left { font-variant-numeric: tabular-nums; }
+#hint { left: 50%; transform: translateX(-50%); bottom: max(14px, env(safe-area-inset-bottom)); padding: 0 16px; height: 44px; font: 600 14px/44px var(--f-t); white-space: nowrap; max-width: calc(100vw - 2 * 300px); overflow: hidden; text-overflow: ellipsis; }
+#lab { left: max(14px, env(safe-area-inset-left)); bottom: 132px; flex-direction: column; align-items: stretch; gap: 6px; padding: 10px 12px; width: 268px; font: 500 13px var(--f-t); z-index: 5; }
+#lab label { display: grid; grid-template-columns: 78px 1fr 42px; align-items: center; gap: 8px; }
+#lab input[type=range] { width: 100%; accent-color: var(--ink); }
+#lab output { text-align: right; font-variant-numeric: tabular-nums; }
+#lab .ph { display: flex; flex-wrap: wrap; gap: 4px; }
+#lab button { height: 36px; padding: 0 10px; border-radius: 7px; font: 600 13px var(--f-t); }
+#lab button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+#tools { right: max(14px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); padding: 4px; gap: 2px; }
+#tools button { height: 44px; min-width: 44px; padding: 0 12px; border-radius: 7px; font-weight: 600; font-size: 14px; }
+#tools button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+#tools button:disabled { opacity: .35; cursor: default; }
+#tools select { height: 44px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent; font: 600 14px var(--f-t); color: inherit; }
+@media (max-width: 1440px) { #hint { left: auto; right: max(14px, env(safe-area-inset-right)); transform: none; bottom: 76px; max-width: calc(100vw - 2 * var(--pad)); } }
+.bare .panel, .bare #sel { display: none !important; } /* ?bare: the board alone, for side-by-side comparison */
+/* region lab: the studio's control column, right edge, scrolling on its own; the board keeps the rest */
+.rlab .panel:not(#rlab):not(#tlab), .rlab #sel { display: none !important; }
+:is(#rlab,#tlab) { top: 10px; right: 10px; bottom: 10px; width: 292px; flex-direction: column; align-items: stretch; gap: 0; padding: 0; overflow-y: auto; z-index: 6; font: 500 13px var(--f-t); overscroll-behavior: contain; touch-action: pan-y; }
+:is(#rlab,#tlab) header { position: sticky; top: 0; background: rgba(242,239,231,.98); padding: 12px 14px 10px; display: grid; gap: 4px; border-bottom: 1px solid var(--paper2); z-index: 1; }
+:is(#rlab,#tlab) header b { font: 700 16px/1 var(--f-d); }
+:is(#rstat,#tstat) { font: 600 12px/1.3 var(--f-t); } :is(#rstat,#tstat).ok { color: #2C6B47; } :is(#rstat,#tstat).exp { color: #8A4A12; }
+:is(#rlab,#tlab) section { padding: 10px 14px 12px; display: grid; gap: 7px; border-bottom: 1px solid var(--paper2); }
+:is(#rlab,#tlab) h2 { margin: 0; font: 600 11px/1 var(--f-t); letter-spacing: .1em; text-transform: uppercase; color: var(--grey); }
+:is(#rlab,#tlab) label { display: grid; grid-template-columns: 76px 1fr 40px; align-items: center; gap: 8px; min-height: 28px; }
+:is(#rlab,#tlab) label.sel { grid-template-columns: 76px 1fr; } :is(#rlab,#tlab) select { font: 500 13px var(--f-t); height: 32px; border: 1px solid var(--stone); border-radius: 6px; background: var(--paper); }
+:is(#rlab,#tlab) input[type=range] { width: 100%; accent-color: var(--ink); }
+:is(#rlab,#tlab) output { text-align: right; font-variant-numeric: tabular-nums; color: var(--grey); }
+:is(#rlab,#tlab) .row, :is(#rlab,#tlab) .regs { display: flex; flex-wrap: wrap; gap: 4px; }
+:is(#rlab,#tlab) .regs button, :is(#rlab,#tlab) .row button { height: 34px; padding: 0 9px; border-radius: 7px; font: 600 13px var(--f-t); background: var(--paper2); display: flex; align-items: center; gap: 6px; }
+:is(#rlab,#tlab) .regs i { width: 12px; height: 12px; border-radius: 2px; background: var(--c); box-shadow: 0 -2px 0 rgba(0,0,0,.2) inset; }
+:is(#rlab,#tlab) .regs button[aria-pressed="false"] { color: var(--grey); background: none; box-shadow: 0 0 0 1px var(--paper2) inset; } :is(#rlab,#tlab) .regs button[aria-pressed="false"] i { opacity: .45; }
+:is(#rlab,#tlab) .row button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+:is(#rlab,#tlab) .meas { margin: 0; line-height: 1.6; color: var(--grey); } #tlab .meas b { color: var(--ink); font-variant-numeric: tabular-nums; } #tlab p { margin: 0; color: var(--grey); } #tlab textarea { font: 12px ui-monospace, monospace; width: 100%; }
+:is(#rlab,#tlab) .seg button { flex: 1; min-width: 0; padding: 0 6px; font-size: 13px; }
+</style>
+</head>
+<body>
+<canvas id="board" aria-label="Game board, section of the map"></canvas>
+<div id="labels"></div>
+<div class="panel chip" id="top"><h1>Build</h1><div class="seg" role="group" aria-label="Step"><button data-step="1">Step 1</button><button data-step="2">2</button><button data-step="3">3</button></div></div>
+<div class="panel chip" id="players" role="group" aria-label="Player"></div>
+<button class="panel chip" id="tray" aria-label="Your supply: drag a city piece onto a lit foundation">
+  <svg viewBox="0 0 64 64" aria-hidden="true"><g fill="currentColor">
+    <path d="M32 26 54 37 32 48 10 37Z"/><path d="M10 37 32 48V58L10 47Z"/><path d="M10 37 32 48V58L10 47Z" fill="#000" opacity=".16"/>
+    <path d="M32 48 54 37V47L32 58Z"/><path d="M32 48 54 37V47L32 58Z" fill="#000" opacity=".32"/>
+    <path d="M18 16h6v22l-3 1.5-3-1.5Z"/><path d="M21 16h3v22l-3 1.5Z" fill="#000" opacity=".25"/><ellipse cx="21" cy="16" rx="3" ry="1.5" fill="#fff" opacity=".25"/>
+    <path d="M38 22 46 26 38 30 30 26Z"/><path d="M30 26 38 30V40L30 36Z" fill="#000" opacity=".16"/><path d="M38 30 46 26V36L38 40Z" fill="#000" opacity=".32"/><path d="M30 26 38 30V40L30 36Z" opacity=".9"/>
+  </g></svg>
+  <span class="t"><b>Supply</b><small><span id="left">22</span> pieces · drag or tap</small></span>
+</button>
+<div class="panel chip" id="hint" role="status" aria-live="polite"></div>
+<div class="panel chip" id="tools">
+  <button id="undo" title="Undo (⌘Z)">Undo</button>
+  <button id="replay" title="Replay the last placement">Replay</button>
+  <button id="power" aria-pressed="false" title="Power phase (P)">Power</button>
+  <button id="slow" aria-pressed="false" title="Slow motion">¼×</button>
+  <button id="calm" aria-pressed="false" title="Reduced motion">Calm</button>
+  <button id="net" title="Network style: embedded channels, overhead lines (neutral) or overhead lines in the first builder's colour">Embedded</button>
+  <button id="light" title="Lighting: studio, daylight, gallery or dusk">Studio</button>
+  <select id="type" title="Lettering study" aria-label="Lettering study"><option value="L">L Adaptive label</option><option value="A">A Engraving</option><option value="B">B Nameplate</option><option value="C">C Swiss</option><option value="D">D Numerical</option><option value="E">E Plinth</option><option value="S">Synthesis</option><option value="F">F Foundation strip</option></select>
+  <button id="corr" aria-pressed="true" title="Ground lettering: perspective-corrected or true to the surface">Corrected</button>
+  <button id="mat" title="Material family: Mineral, Porcelain, Ivory, Terrazzo, Enamel, Synthesis">Synthesis</button>
+  <button id="ed" aria-pressed="false" title="Map edition: ivory or chromatic (region pigments in the body)">Ivory</button>
+  <button id="cost" title="Link cost study: A inlaid tablet, B round terminal, C printed beside">Cost B</button>
+  <select id="demo" title="Replay a signature moment" aria-label="Demos"><option value="">Demos</option><option value="lock">Magnetic Lock</option><option value="embedded">Embedded activation</option><option value="overhead">Pylon construction</option><option value="pulse">Pulse on a shared route</option><option value="compare">Neutral vs builder</option></select>
+</div>
+<script type="module" src="placement.js"></script>
+</body>
+</html>

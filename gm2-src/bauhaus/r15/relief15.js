@@ -69,12 +69,19 @@ export function relief(m, W, H, o = {}) {
 
   function draw(ctx, x, y, p = {}) { const h0 = p.h0 ?? 8, lift = p.lift || {}, paint = p.paint || (() => ({ a: 'plaster' })), sh = p.shadow ?? 1, al = p.alpha || (() => 1), A0 = ctx.globalAlpha;
     ctx.save(); ctx.translate(x, y); if (p.scale && p.scale !== 1) ctx.scale(p.scale, p.scale);
-    for (const R of regs) { const ra = A0 * al(R.r); if (ra <= 0.002) continue; ctx.globalAlpha = ra; const Hc = Math.max(0, h0 + (lift[R.r] || 0)), Hd = Math.min(bitSum, Math.round(Hc * d)), pt = paint(R.r);
-      if (sh > 0) { const s = shadowOf(R), pd = BL * 3; ctx.globalAlpha = ra * sh * clamp(.18 + Hc * .02, 0, .62); ctx.drawImage(s, R.bx - pd + Hc * .42, R.by - pd + Hc * .55, s.width / d, s.height / d); ctx.globalAlpha = ra; }
-      const S = side(R, pt.b && pt.t > .5 ? pt.b : pt.a); ctx.drawImage(S.foot, R.bx, R.by + 1 / d, R.bw, R.bh);
-      let off = -Hd; for (const b of bits) if (Hd & b) { ctx.drawImage(S[b], R.bx, R.by + off / d, R.bw, S[b].height / d); off += b; }
-      ctx.drawImage(top(R, pt.a), R.bx, R.by - Hc, R.bw, R.bh);
-      if (pt.b && pt.t > 0) { ctx.globalAlpha = ra * clamp(pt.t); ctx.drawImage(top(R, pt.b), R.bx, R.by - Hc, R.bw, R.bh); ctx.globalAlpha = ra; } }
+    /* occlusion as a real relief seen from the south: at a screen pixel the column nearest the eye wins, i.e. the larger
+       shift. So: shadows, then side layers bottom-up, tops last. Equal heights take the fast power-of-two stacks (all
+       sides, then all tops: a top is never overdrawn by a neighbour's wall); differing heights step layer by layer */
+    const L = regs.map(R => { const ra = A0 * al(R.r), Hc = Math.max(0, h0 + (lift[R.r] || 0)), pt = paint(R.r); return { R, ra, Hc, Hd: Math.min(bitSum, Math.round(Hc * d)), pt, S: side(R, pt.b && pt.t > .5 ? pt.b : pt.a) }; }).filter(x => x.ra > .002);
+    if (sh > 0) for (const { R, ra, Hc } of L) { const s = shadowOf(R), pd = BL * 3; ctx.globalAlpha = ra * sh * clamp(.18 + Hc * .02, 0, .62); ctx.drawImage(s, R.bx - pd + Hc * .42, R.by - pd + Hc * .55, s.width / d, s.height / d); }
+    for (const { R, ra, S } of L) { ctx.globalAlpha = ra; ctx.drawImage(S.foot, R.bx, R.by + 1 / d, R.bw, R.bh); }
+    const topOf = ({ R, ra, Hc, pt }) => { ctx.globalAlpha = ra; ctx.drawImage(top(R, pt.a), R.bx, R.by - Hc, R.bw, R.bh);
+      if (pt.b && pt.t > 0) { ctx.globalAlpha = ra * clamp(pt.t); ctx.drawImage(top(R, pt.b), R.bx, R.by - Hc, R.bw, R.bh); } };
+    if (L.every(x => x.Hd === L[0]?.Hd)) { for (const { R, ra, Hd, S } of L) { ctx.globalAlpha = ra; let off = -Hd; for (const b of bits) if (Hd & b) { ctx.drawImage(S[b], R.bx, R.by + off / d, R.bw, S[b].height / d); off += b; } }
+      L.forEach(topOf); }
+    else { const L2 = L.slice().sort((a, b) => a.Hd - b.Hd); let lo = 0; /* layer [lo, Hd) of every region still standing, then the tops that sit at Hd */
+      for (const x of L2) { if (x.Hd > lo) for (const y of L2) if (y.Hd >= x.Hd) { const n = x.Hd - lo; ctx.globalAlpha = y.ra; let off = -(lo + n); for (const b of bits) if (n & b) { ctx.drawImage(y.S[b], y.R.bx, y.R.by + off / d, y.R.bw, y.S[b].height / d); off += b; } }
+        lo = Math.max(lo, x.Hd); topOf(x); } }
     ctx.globalAlpha = A0; ctx.restore(); }
 
   /* which region is under a point (CSS px, relief-local): inside the coast, nearest city */

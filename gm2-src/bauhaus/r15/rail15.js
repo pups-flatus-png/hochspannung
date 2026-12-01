@@ -1,5 +1,5 @@
 /* round 15 (user, 30 Nov: picked concept A of the map-selection prototypes) · Plinth rail. A row of plaster plinths on a rail. Drag it: it runs on with inertia, clicks into a detent at every
-   map, and the plinth in the middle stands up, turns red, then lets its regions rise in their colours. Touching a
+   map, and the plinth in the middle stands up (its edge turns red), then lets its regions rise in their colours. Touching a
    region on the lifted map presses it down and names it. */
 import { MAPS, relief, rising, Spring, loop, fit, tick, facts, chev, clamp, ease, RM } from './relief15.js';
 
@@ -57,8 +57,8 @@ export function mount(host, api) {
       const tg = g.createLinearGradient(0, y - ph / 2, 0, y + ph / 2); tg.addColorStop(0, '#F8F6F1'); tg.addColorStop(1, '#ECE7DC'); g.fillStyle = tg; g.fillRect(x - pw / 2, y - ph / 2, pw, ph);
       g.fillStyle = 'rgba(255,255,255,.9)'; g.fillRect(x - pw / 2, y - ph / 2, pw, 1.5); g.fillStyle = 'rgba(0,0,0,.08)'; g.fillRect(x - pw / 2, y + ph / 2 - 1, pw, 1);
       /* the relief */
-      const R = rel(j); let lift = {}, paint = () => ({ a: 'plaster', b: 'red', t: near });
-      if (lifted) { const rs = rising(R, since - .18, { h: S * .05 }); lift = rs.lift; paint = (r) => ({ a: 'red', b: 'region', t: rs.prog[r] }); }
+      const R = rel(j); let lift = {}, paint = () => ({ a: 'plaster' });
+      if (lifted) { const rs = rising(R, since - .18, { h: S * .05 }); lift = rs.lift; paint = (r) => ({ a: 'plaster', b: 'region', t: rs.prog[r] }); } /* plaster straight to pigment: no red stage */
       if (press && j === api.i) lift = { ...lift, [press]: (lift[press] || 0) - 7 * pressS.x };
       R.draw(g, x - R.W * sc / 2, y - ph / 2 + ph * .03 + 2 * sc, { scale: sc, h0: 3 + 5 * near, lift, paint, shadow: .9 });
       if (a > .5) { g.fillStyle = 'rgba(22,22,22,' + clamp(1.2 - a * .25) + ')'; g.font = `700 ${Math.round(17 * sc / .64)}px Futura, 'Century Gothic', sans-serif`; g.textAlign = 'left'; g.fillText(MAPS[j].name, x - pw / 2 + 14 * sc, y + ph / 2 - 14 * sc); } }
