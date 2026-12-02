@@ -176,7 +176,7 @@ void main(){
     if(!floor_&&!wall&&vReg>-.5){ /* the region's pigment is the body itself: top, bevel and the exposed wall, keeping the process's own
          microtexture (its ratio to the plain body) on top of it. Ivory keeps a whisper of a cast per region */
       vec3 body=max(uMatA.rgb*(vCol.r/.863),vec3(1e-3)), tex=alb/body; alb*=1.+(h21(vec2(vReg,3.7))-.5)*uSeamK.y*(1.-uMatC.z);
-      alb=mix(alb,uRegC[int(vReg+.5)]*(vCol.r/.863)*tex,uMatC.z); }
+      alb=mix(alb,uRegC[int(vReg+.5)]*(vCol.r/.863)*tex,uMatC.z*(uLiftOn>.5?uRegOn[int(vReg+.5)]:1.)); } /* out of play: no pigment, plain ivory body */
     if(floor_){ ao*=mix(.5,.85,smoothstep(.0,.012,-f)); }
     if(wall){ ao*=mix(.45,.95,clamp((vW.y+uChD)/uChD,0.,1.)); }
     if(!top&&!floor_&&!wall){ ao*=mix(.7,1.,smoothstep(-.14,-.0,vW.y)); } /* board edge falling to the water */
