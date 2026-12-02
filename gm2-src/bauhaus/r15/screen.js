@@ -6,11 +6,10 @@
    lines; a slimmer bid panel; the sale banner sits on the plant; fuel columns are taller with square light keys; rivals'
    purchases are shown only once made. */
 import { createAI } from './ai15.js'; /* round 15: rival styles are felt, never shown (review q10, q11) */
-import { createRenderer } from './gl.js';
+import { createBoard } from './board15.js'; /* round 15: the board from prototypes/placement (WebGL2) */
 import { attachCamera } from '../../studio/world.js';
 import { DE } from '../../studio/state.js';
 import { tween, wait, D } from '../../studio/director.js';
-import { createStage } from './stage.js';
 import { EASE } from '../tiles.js'; /* MOTION-TILES.md: approved verbs swap, hop, turn */
 import { ST, RESUPPLY } from '../../engine/engine.js';
 import { MAP, PAL, RES, RES_BH, PLANT_BH, CO_BH, PHASES, shapeSVG, fuel, coMark, motif } from './tokens.js';
@@ -118,9 +117,8 @@ export function mountScreen(host, o = {}) {
   { const mb = menuLi.querySelector('button'); mb.onclick = () => { const was = stage.querySelector('.menu'); was?.remove(); mb.setAttribute('aria-expanded', !was); if (was) return;
       const m = h('div', 'menu', `<div class="mn-g" role="group" aria-label="Rival turns"><span class="lbl">Rival turns</span><div class="mn-seg" data-k="rivals"><button aria-pressed="${prefs.rivals === 'step'}" data-v="step">Step</button><button aria-pressed="${prefs.rivals === 'watch' || !prefs.rivals}" data-v="watch">Watch</button><button aria-pressed="${fast()}" data-v="fast">Fast</button></div></div>
         <div class="mn-g" role="group" aria-label="Round poster"><span class="lbl">Round poster</span><div class="mn-seg" data-k="auto"><button aria-pressed="${!prefs.auto}" data-v="">On tap</button><button aria-pressed="${!!prefs.auto}" data-v="1">Automatic</button></div></div>
-        <div class="mn-g" role="group" aria-label="Build animation"><span class="lbl">Build animation</span><div class="mn-seg" data-k="build"><button aria-pressed="${W.buildFx === 'rise'}" data-v="rise">Rise</button><button aria-pressed="${W.buildFx === 'stack'}" data-v="stack">Stack</button><button aria-pressed="${W.buildFx === 'scaffold'}" data-v="scaffold">Scaffold</button></div></div>
         <button class="mn-i" data-k="rules">Rules</button><button class="mn-i" data-k="leave">Save and leave</button><button class="mn-i mn-quit" data-k="quit">Abandon game</button>${verHTML()}`); stage.appendChild(m); A(m, [{ transform: 'translateY(-10px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 240);
-      m.querySelectorAll('.mn-seg button').forEach(b => b.onclick = () => { const g = b.parentElement; if (g.dataset.k === 'auto') prefs.auto = !!b.dataset.v; else if (g.dataset.k === 'build') prefs.build = W.buildFx = b.dataset.v; else prefs.rivals = b.dataset.v; g.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+      m.querySelectorAll('.mn-seg button').forEach(b => b.onclick = () => { const g = b.parentElement; if (g.dataset.k === 'auto') prefs.auto = !!b.dataset.v; else prefs.rivals = b.dataset.v; g.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
       m.querySelector('[data-k="leave"]').onclick = () => { m.remove(); o.onLeave?.(); };
       confirm2(m.querySelector('[data-k="quit"]'), 'Tap again to abandon', () => { m.remove(); o.onQuit?.(); }); m.querySelector('[data-k="rules"]').onclick = () => { m.remove(); mb.setAttribute('aria-expanded', 'false'); }; }; }
   /* the fuel market, one tap away in every phase. Round 9: the button sits on the map's top-left corner (not in the
@@ -165,16 +163,16 @@ export function mountScreen(host, o = {}) {
     pop.style.left = left + 'px'; pop.style.top = ((br.bottom - sr.top) / sc + 12) + 'px'; pop.style.setProperty('--nx', (cx - left) + 'px'); lid(pop, true); }
 
   const T0 = {}, T = T0;
-  const R = createRenderer(cv, { shadowSize: 4096 /* round 14: crisp shadows when zoomed in */, post: true, preserve: !!o.preserve });
-  const liveC = {}; /* round 14: city counts shown while builds are still being drawn */ const W = createStage(R, view(), { plantType: (n) => E.PLANTS[n].type, style: MAP.style, me: me().co }); W.buildFx = prefs.build || 'stack'; const asp = () => world.clientWidth / Math.max(1, world.clientHeight);
-  const cam = attachCamera(R, cv, { home: () => W.frameAll(asp()), onMove: () => place(), lim: { dist: [8, 90], x: [-12, 12], z: [-12, 12], pitch: [.4, 1.35] } });
-  cam.set(W.frameAll(asp()), true); R.resize(); R.onFrame = () => place();
-  names.addEventListener('pointerdown', (e) => { const b = e.target.closest('.nm7'); if (b) W.press?.(b.dataset.c); }); /* round 13: the city button goes down under the finger */
+  const liveC = {}; /* round 14: city counts shown while builds are still being drawn */ const W = createBoard(cv, view(), { owners: St().owners, me: ME, preserve: !!o.preserve, names: () => prefs.names }), R = W.R; const asp = () => world.clientWidth / Math.max(1, world.clientHeight);
+  const cam = attachCamera(R, cv, { home: () => W.frameAll(asp()), onMove: () => place(), lim: W.lim, claim: (e) => W.claim(e) });
+  cam.set(W.frameAll(asp()), true); R.resize(); W.onFrame = () => place();
+  /* the board letters names, prices and link costs itself: the DOM names stay as the accessible city buttons, visually hidden; the DOM cost tags go */
+  names.style.cssText = 'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)'; tags.hidden = true;
   regs.innerHTML = W.regionLabels.map((r, i) => r.on ? `<span class="reg" data-i="${i}">${r.name}</span>` : '').join('');
   /* city names on the ground beside each city (round 7). nameInfo adds a cost, a state, a click and a priority; place()
      keeps them apart and hides the ones that cannot fit. */
   let nameInfo = {};
-  function drawNames() { names.replaceChildren(); for (const c of DE.cities) { if (!W.inPlay(c.id) || (!nameInfo[c.id] && prefs.names !== 'all')) continue; const inf = nameInfo[c.id] || { cls: 'quiet' };
+  function drawNames() { W.setInfo(nameInfo); names.replaceChildren(); for (const c of DE.cities) { if (!W.inPlay(c.id) || (!nameInfo[c.id] && prefs.names !== 'all')) continue; const inf = nameInfo[c.id] || { cls: 'quiet' };
       const el = h(inf.click ? 'button' : 'span', `nm7 ${inf.cls || ''}`, `${inf.co ? coMark(inf.co, 20) : ''}${inf.bare ? '' : `<b>${c.name}</b>`}${inf.cost != null ? `<span class="num">${inf.cost}</span>` : ''}`); el.dataset.c = c.id; el._pri = inf.pri || 0;
       if (inf.co) el.style.setProperty('--c', CO_BH[inf.co].col);
       if (inf.click) { el.onclick = inf.click; el.setAttribute('aria-label', `${c.name}${inf.cost != null ? ', ' + inf.cost : ''}${inf.cls?.includes('no') ? ', over budget' : ''}`); } else el.setAttribute('aria-hidden', 'true');
@@ -537,7 +535,7 @@ export function mountScreen(host, o = {}) {
       const lbl = sel.length === 1 ? `Build ${CITY[sel[0].city].name} · ${eur(tot)}` : sel.length ? `Build ${sel.length} cities · ${eur(tot)}` : 'Choose a city';
       setCommit(built.length ? 'Done' : 'Pass', lbl, () => done(), () => buildOne(), { go: !sel.length || busyB, ghost: busyB });
       drawPins(); };
-    const near = async (ids, ms = 750) => { const f = W.frameIds(ids, asp()); await cam.fly({ ...f, dist: Math.max(6, f.dist * .58) }, ms); };
+    const near = async (ids, ms = 750) => { const f = W.frameIds(ids, asp()); await cam.fly({ ...f, dist: Math.max(6 * W.K, f.dist * .58) }, ms); };
     function pick(id) { if (busyB) return;
       if (sel.some(x => x.city === id)) { reprice(sel.map(x => x.city).filter(c => c !== id)); focus = sel.at(-1)?.city || null; showSel(); render(); if (!sel.length) { W.clearPreview(); overview(); } return; }
       const x = opts.find(c => c.city === id); if (!x || x.cost > left()) { flash('Not enough money for that city'); return; }
@@ -574,7 +572,7 @@ export function mountScreen(host, o = {}) {
     post.build = async (a, ev) => { const cs = ev.filter(x => x.type === 'CityConnected'); if (!cs.length) return; const co = St().players[a.pid].co;
       if (a.pid === ME && cs.every(c => shown.has(c.city))) { built = []; shown.clear(); delete liveC[ME]; drawOrder(); nameInfo = {}; drawNames(); await cam.fly(W.frameAll(asp()), 900); return; }
       let n = St().players[a.pid].cities.length - cs.length; bump(a.pid, n);
-      for (const c of cs) { if (a.pid === ME && shown.has(c.city)) { bump(a.pid, ++n); continue; } const path = c.path || []; const ids = path.length ? [...new Set(path.flat())] : [c.city]; const f = W.frameIds(ids, asp()); await cam.fly({ ...f, dist: Math.max(6.5, f.dist * .66) }, fast() ? 500 : 800); await lay(co, c.city, path); bump(a.pid, ++n); }
+      for (const c of cs) { if (a.pid === ME && shown.has(c.city)) { bump(a.pid, ++n); continue; } const path = c.path || []; const ids = path.length ? [...new Set(path.flat())] : [c.city]; const f = W.frameIds(ids, asp()); await cam.fly({ ...f, dist: Math.max(6.5 * W.K, f.dist * .66) }, fast() ? 500 : 800); await lay(co, c.city, path); bump(a.pid, ++n); }
       delete liveC[a.pid]; built = a.pid === ME ? [] : built; await wait(fast() ? 150 : 500); nameInfo = {}; drawNames(); drawOrder(); await cam.fly(W.frameAll(asp()), 900); };
     T.enter = async () => { const p = St().players[ME]; if (p.cities.length) { recompute(); await cam.fly(W.frameIds([...p.cities, ...opts.map(x => x.city)], asp()), 1000); } };
     T.pick = pick; T.buildOne = buildOne; T.done = done;
