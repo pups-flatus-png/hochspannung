@@ -297,10 +297,18 @@ export function mountScreen(host, o = {}) {
       await Promise.all(cards.map(c => { const a = r0.get(c), b = c.getBoundingClientRect(), dx = a.left - b.left; if (Math.abs(dx) < 1) return null; const lead = c === nw;
         return A(c, lead ? [{ transform: `translate(${dx}px, 0)` }, { transform: `translate(${dx * .5}px, -18px)`, offset: .5 }, { transform: 'none' }] : [{ transform: `translate(${dx}px, 0)` }, { transform: 'none' }], lead ? 620 : 420, { easing: 'cubic-bezier(.4,0,.2,1)', delay: lead ? 0 : 160 }); }));
       if (nw && nw !== out) await A(nw, [{ boxShadow: `0 0 0 0 ${PAL.yellow}` }, { boxShadow: `0 0 0 6px ${PAL.yellow}` }, { boxShadow: `0 0 0 0 ${PAL.yellow}` }], 360); if (nw) nw.style.zIndex = ''; await wait(250); }
+    /* the rule as in the box game: fuel on the plant you give up moves onto your other plants if they have room; only the
+       overflow goes back. The engine keeps one pool per player and drops the overflow (clampPool), so this mirrors that loop */
+    const carry = (P, n) => { const p = { ...P, plants: P.plants.filter(x => x !== n) }, q = { ...P.pool }, lost = {}; let g = 0;
+      while (!Q.canHold(p, q) && g++ < 300) { const c = Q.caps(p), r = RES.filter(r => q[r] > 0).sort((a, b) => (q[b] - c[b]) - (q[a] - c[a]))[0]; if (!r) break; q[r]--; lost[r] = (lost[r] || 0) + 1; }
+      return { q, lost }; };
+    const fuelList = (o) => RES.filter(r => o[r] > 0).map(r => `<b class="num">${o[r]}</b>${fuel(r, 18)}`).join(' ');
+    const carryHTML = (P, n) => { if (n == null || !RES.some(r => P.pool[r] > 0)) return ''; const { q, lost } = carry(P, n), mv = fuelList(q), ls = fuelList(lost);
+      return `<p class="dsc-f">${mv ? `<span>Moves to your other plants: ${mv}</span>` : ''}${ls ? `<span class="ls">No room, goes back: ${ls}</span>` : ''}</p>`; };
     function drawDiscard(mine) { const s = St(); const pid = E.actor(s);
       if (!mine) { dec.innerHTML = `${head(`${nameOf(s.players[pid].co)} keeps three`, 'One plant has to go.')}${dscHTML(pid, null)}`; waiting(pid); return; }
       /* round 14: tap the plant to give up, then confirm (nothing is thrown away on the first tap) */
-      dec.innerHTML = `${head('Keep three plants', 'Tap the plant you give up, then confirm.')}${dscHTML(ME, dropSel)}`;
+      dec.innerHTML = `${head('Keep three plants', 'Tap the plant you give up, then confirm. Its fuel moves to your other plants if they have room.')}${dscHTML(ME, dropSel)}${carryHTML(s.players[ME], dropSel)}`;
       dec.querySelectorAll('.dsc-b').forEach(b => b.onclick = () => { dropSel = +b.dataset.n === dropSel ? null : +b.dataset.n; drawDiscard(true); });
       setCommit(null, dropSel != null ? `Confirm · give up plant ${dropSel}` : 'Choose a plant to give up', null, () => { const n = dropSel; dropSel = null; human({ type: 'DISCARD', plant: n }); }, { go: dropSel == null }); }
     render = () => { const s = St(), V = view(), a = E.actor(s), mine = a === ME; const money = s.players[ME].money;

@@ -204,3 +204,8 @@ body.page.play { padding: 0; height: 100dvh; overflow: hidden; display: grid; pl
 .dsc-b.new14 .po { box-shadow: inset 0 0 0 4px var(--yellow); }
 .nw14 { position: absolute; left: 8px; top: 8px; z-index: 2; background: var(--yellow); color: var(--ink); font: 700 13px/1 var(--f-d); text-transform: uppercase; letter-spacing: .08em; padding: 5px 8px; box-shadow: 0 3px 0 var(--ink); }
 .dsc-b[disabled] { cursor: default; } .dsc-b[disabled]:hover .po { box-shadow: none; } .dsc-b.new14[disabled]:hover .po { box-shadow: inset 0 0 0 4px var(--yellow); }
+
+/* discard: what happens to the fuel on the plant you give up */
+.dsc-f { display: flex; flex-direction: column; gap: 6px; margin: 14px 0 0; font: 600 15px/1.3 var(--f-t); }
+.dsc-f span { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.dsc-f .ls { color: var(--red); }

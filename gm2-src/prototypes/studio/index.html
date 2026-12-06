@@ -100,6 +100,7 @@ const SCENES = [
     { id: 'game', t: 'Full game (r15)', look: 'The current playable build, for context.', u: '../../game15.html', q: '' } ] } ];
 /* newest first; each entry opens the scene that shows it */
 const LOG = [
+  { d: '6 Dec', t: 'Discard shows where the fuel goes', s: 'When you give up a plant, its fuel moves to your other plants if they have room, as in the box game (the engine already did this silently). The discard step now says so, and once a plant is picked it lists the fuel that moves over and, in red, any that has no room and goes back.', id: 'game' },
   { d: '6 Dec', t: 'No "Market open" stamp', s: 'The red "Market open" stamp at the start of the auction is gone; the plant cards deal in a second sooner instead of waiting for it.', id: 'game' },
   { d: '6 Dec', t: 'Rivals power up gradually', s: 'In Power, the camera visits each rival and its grid lights the way yours does: current runs from its first city along each link before the next city lights. Fast rival mode and reduced motion keep the instant switch-on.', id: 'game' },
   { d: '6 Dec', t: 'Giving up a plant: which goes, which moves in', s: 'With four plants, the one you just bought carries a yellow NEW tab. On confirm the plant given up is stamped, lifts and drops off the desk; the new plant then travels over the row into the place it left and the row closes up. Rivals now show the same sequence instead of a blank waiting screen.', id: 'game' },
