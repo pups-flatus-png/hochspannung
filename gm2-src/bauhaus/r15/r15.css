@@ -192,3 +192,11 @@ body.page.play { padding: 0; height: 100dvh; overflow: hidden; display: grid; pl
 .lad10 .tk15w.many .nm { display: none; }
 /* region names step aside while city plates are up, so the two never overprint */
 .regs { transition: opacity .25s cubic-bezier(.4,0,.2,1); } .regs.off15 { opacity: 0; }
+/* the fuel market takes the whole map while it is open: four full-width ladders, units large enough to count at a glance */
+.mkt9 { left: 12px; right: 12px; top: 182px; bottom: 12px; width: auto; padding: 22px 26px 20px; grid-template-rows: auto repeat(4, minmax(0, 1fr)); gap: 12px; }
+.mk9-h b { font-size: 30px; } .mk9-h span { font-size: 15px; }
+.mk9-r { grid-template-rows: auto minmax(0, 1fr); gap: 6px; min-height: 0; }
+.mk9-k { grid-template-columns: 34px 1fr auto auto auto; gap: 12px; } .mk9-k > b { font-size: 22px; }
+.mk9-nx { font-size: 14px; } .mk9-nx b { font-size: 24px; } .mk9-l { font-size: 15px; min-width: 64px; } .mk9-up { font-size: 15px; padding: 3px 8px; }
+.mk9-lad { gap: 5px; } .mk9-c { grid-template-rows: minmax(0, 1fr) auto; } .mk9-c > div { gap: 3px; padding: 4px; align-content: space-evenly; }
+.mk9-lad, .mk9-c { min-height: 0; } .mk9-c > div { min-height: 0; } .mk9-c i { height: auto; min-height: 0; } .mk9-c small { font-size: 15px; font-family: var(--f-d); }
