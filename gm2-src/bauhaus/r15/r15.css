@@ -209,3 +209,7 @@ body.page.play { padding: 0; height: 100dvh; overflow: hidden; display: grid; pl
 .dsc-f { display: flex; flex-direction: column; gap: 6px; margin: 14px 0 0; font: 600 15px/1.3 var(--f-t); }
 .dsc-f span { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .dsc-f .ls { color: var(--red); }
+
+/* round-1 order draw: split-flap letters */
+.mr10-bar.fl15 .mr-nm { letter-spacing: .02em; }
+.fl15c { display: inline-block; min-width: .62em; text-align: center; margin-right: 2px; padding: 0 1px; background: color-mix(in srgb, var(--k) 10%, transparent); box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--k) 25%, transparent); transform-origin: 50% 50%; font-variant-numeric: tabular-nums; }

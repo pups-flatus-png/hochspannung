@@ -59,6 +59,20 @@ const A = (el, kf, ms, o = {}) => el.animate(kf, { duration: D.reduced ? 1 : ms,
 function game(cond, seed = 2027) { const C = createController({ players: 4, humans: [0], seed }); const AI = createAI(C.E); let g = 0;
   while (!cond(C.ES) && C.ES.fsm !== 'GAME_OVER' && g++ < 9000) C.ES = C.E.apply(C.ES, AI.decide(C.ES, C.E.actor(C.ES))).state; return C; }
 
+/* split-flap names for the round-1 order draw (~2.6 s). Each letter is its own flap; it turns over to random letters and
+   stops on its own, left to right, row after row; the bar keeps a neutral ink until its name stands, then flips into colour */
+function flap(root) { const AZ = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'; const bars = [...root.querySelectorAll('.mr10-bar')];
+  bars.forEach((b, row) => { const nm = b.querySelector('.mr-nm'), mk = b.querySelector('.mr-nm')?.previousElementSibling, txt = nm.textContent;
+    const c0 = b.style.getPropertyValue('--c'), k0 = b.style.getPropertyValue('--k'); b.style.setProperty('--c', '#2B2A28'); b.style.setProperty('--k', '#F3EFE6'); b.classList.add('fl15'); if (mk) mk.style.opacity = '0';
+    nm.innerHTML = [...txt].map(ch => `<i class="fl15c">${ch === ' ' ? '&nbsp;' : AZ[Math.random() * 26 | 0]}</i>`).join('');
+    const cells = [...nm.children]; let left = cells.length;
+    cells.forEach((c, i) => { const ch = txt[i], stop = 1100 + row * 380 + i * 70; if (ch === ' ') { if (!--left) land(); return; }
+      const t0 = performance.now(); const tk = () => { const done = performance.now() - t0 >= stop; c.textContent = done ? ch : AZ[Math.random() * 26 | 0];
+        c.animate([{ transform: 'rotateX(80deg)' }, { transform: 'none' }], { duration: 70, easing: 'cubic-bezier(.3,0,.6,1)' });
+        if (done) { if (!--left) land(); } else setTimeout(tk, 75 + Math.random() * 30); }; setTimeout(tk, 600 + Math.random() * 120); });
+    function land() { b.style.setProperty('--c', c0); b.style.setProperty('--k', k0); b.classList.remove('fl15'); nm.textContent = txt; if (mk) mk.style.opacity = '';
+      b.animate([{ transform: 'perspective(600px) rotateX(-70deg)', filter: 'brightness(.7)' }, { transform: 'none', filter: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' }); } }); }
+
 export function mountMoment(host, kind = 'round', o = {}) {
   const root = h('div', `bh3 bh4 bh5 moment m-${kind}`); const T = {}; Object.assign(root.style, { width: '1180px', height: '820px' }); host.appendChild(root); let R = null;
 
@@ -71,7 +85,7 @@ export function mountMoment(host, kind = 'round', o = {}) {
     root.innerHTML = `<div class="mr14" style="--k:${V.round % 6}" aria-hidden="true"><i class="mr-circle"></i><i class="c-y"></i><i class="c-b"></i><i class="c-l"></i><i class="c-r"></i><i class="c-d"></i></div><div class="mr10-in"><span class="mr10-k">Round</span><div class="mr-n num">${V.round}</div>
         <div class="mr11-st"><span class="mr10-sb" aria-hidden="true">${[1, 2, 3].map(k => `<i class="${k <= st ? 'on' : ''}"></i>`).join('')}</span><span>Stage ${st} of 3 · ${STAGE[st]}</span></div></div>
       <div class="mr-o mr10-o"><span class="lbl">Turn order this round</span>${S.order.map((pid, i) => { const p = V.players[pid]; return `<div class="mr-bar mr10-bar${pid === 0 ? ' me' : ''}" style="--c:${CO_BH[p.co].col};--k:${CO_BH[p.co].ink}"><b class="mr10-pos">${ORD[i]}</b>${coMark(p.co, 48)}<span class="mr-nm">${pid === 0 ? 'You' : CO_BH[p.co].name}</span><span class="mr-st num">${p.cities.length}<i class="city-ic"></i> ${eur(p.money)}</span></div>`; }).join('')}
-        <small class="mr10-why">The leader opens the auction; fuel and building go the other way, last place first.</small></div>
+        <small class="mr10-why">${V.round === 1 ? 'Round 1: the order is drawn by lot. ' : ''}The leader opens the auction; fuel and building go the other way, last place first.</small></div>
       <ol class="mr10-ph" aria-label="This round">${PHASES.map((p, i) => `<li class="${i ? '' : 'now'}">${shapeSVG(p.shape, PAL.ink, 26)}<b>${p.name}</b>${i ? '' : '<span class="lbl">First</span>'}</li>`).join('')}</ol>
       ${o.onDone ? `<button class="mr-go">${o.auto ? '<i class="g-tm"></i>' : ''}<span>Start ${PHASES[0].name}</span><svg viewBox="0 0 40 16" width="40" height="16" aria-hidden="true"><path d="M0 8 H32" stroke="currentColor" stroke-width="4"/><path d="M28 1 L38 8 L28 15 Z" fill="currentColor"/></svg></button>` : ''}`;
     /* round 7: the poster comes down like a curtain and goes back up the same way */
@@ -79,10 +93,13 @@ export function mountMoment(host, kind = 'round', o = {}) {
     root.querySelectorAll('.mr14 i:not(.mr-circle)').forEach((e, i) => A(e, [{ opacity: 0, translate: '0 60px' }, { opacity: 1, translate: '0 0' }], 600, { delay: 250 + i * 90 }));
     A(root.querySelector('.mr10-in'), [{ transform: 'translateY(40%)', clipPath: 'inset(0 0 100% 0)' }, { transform: 'none', clipPath: 'inset(0)' }], 700, { delay: 300 });
     root.querySelectorAll('.mr-bar').forEach((b, i) => A(b, [{ transform: 'translateX(40px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 600, { delay: 700 + i * 140 }));
+    /* round 1: the order is drawn by lot (rules; the engine shuffles it). Shown like a departures board: every name flaps
+       through letters on a neutral bar, then, top to bottom, settles into the company in its drawn place and takes its colour */
+    const R1 = V.round === 1 && !D.reduced; if (R1) flap(root);
     root.querySelectorAll('.mr10-ph li').forEach((b, i) => A(b, [{ transform: 'translateY(16px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 500, { delay: 1200 + i * 110 }));
     const go = root.querySelector('.mr-go'); const t0 = performance.now();
     /* Start shows once the next screen is built (o.ready), never earlier than its place in the sequence */
-    if (go) { go.style.visibility = 'hidden'; Promise.resolve(o.ready).then(() => { go.style.visibility = ''; A(go, [{ opacity: 0 }, { opacity: 1 }], 400, { delay: Math.max(0, 1300 - (performance.now() - t0)) }); go.querySelector('.g-tm')?.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: 3200, easing: 'linear', fill: 'both' }); go.focus({ preventScroll: true }); if (o.auto) tm = setTimeout(done, 3200); }); }
+    if (go) { go.style.visibility = 'hidden'; Promise.resolve(o.ready).then(() => { go.style.visibility = ''; A(go, [{ opacity: 0 }, { opacity: 1 }], 400, { delay: Math.max(0, (R1 ? 3000 : 1300) - (performance.now() - t0)) }); go.querySelector('.g-tm')?.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: 3200, easing: 'linear', fill: 'both' }); go.focus({ preventScroll: true }); if (o.auto) tm = setTimeout(done, 3200); }); }
     /* in a game the poster waits for Continue (or lifts by itself when the player chose automatic) */
     let tm = null; if (o.onDone) { let gone = false; var done = () => { if (gone || !root.isConnected) return; gone = true; clearTimeout(tm); o.onDone(); }; go.onclick = done; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', `Round ${V.round}`); T.done = done; } }
 
