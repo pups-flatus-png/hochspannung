@@ -17,12 +17,20 @@ if (MAPS.find(m => m.id === MAP_ID)?.rules?.some(r => /natural gas/i.test(r.t)))
 /* Round 9: one saved game (gm2-save), settings (gm2-prefs) and lifetime records (gm2-stats) live in localStorage. */
 const LS = { get(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }, del(k) { try { localStorage.removeItem(k); } catch {} } };
 
-/* round 11: plants you picked in Resources get their fuel first in how your stores are shown (the engine keeps one pool) */
+/* round 11: plants you picked in Resources get their fuel first in how your stores are shown (the engine keeps one pool).
+   The split shown last is kept (C.split) and only changed by what the pool forces: fuel burnt or dropped leaves the fullest
+   plant, new fuel fills picked plants first. So stores never reshuffle between phases (review: "coal was on both, now on one") */
 function prioView(C) { if (C.view.p11) return C; const v0 = C.view; const RS = ['coal', 'oil', 'garbage', 'uranium'];
-  C.view = () => { const V = v0(); const pr = C.prio; if (!pr?.length) return V; const P = V.players[0]; const S = C.ES.players[0];
-    const order = [...S.plants].sort((x, y) => (pr.includes(y) ? 1 : 0) - (pr.includes(x) ? 1 : 0)); const pool = { ...S.pool }; const out = Object.fromEntries(order.map(n => [n, { n, store: {} }]));
-    const take = (pl, r, cap) => { const k = Math.min(cap, pool[r]); if (k > 0) { pl.store[r] = (pl.store[r] || 0) + k; pool[r] -= k; } return k; };
-    order.forEach(n => { const q = C.E.PLANTS[n]; if (RS.includes(q.type)) take(out[n], q.type, q.need * 2); else if (q.type === 'hybrid') { let cap = q.need * 2; cap -= take(out[n], 'coal', cap); take(out[n], 'oil', cap); } });
+  C.view = () => { const V = v0(); const pr = C.prio || []; const P = V.players[0]; const S = C.ES.players[0];
+    const burns = (n) => { const t = C.E.PLANTS[n].type; return RS.includes(t) ? [t] : t === 'hybrid' ? ['coal', 'oil'] : []; };
+    const room = (n, st) => C.E.PLANTS[n].need * 2 - RS.reduce((a, r) => a + (st[r] || 0), 0);
+    const out = Object.fromEntries(S.plants.map(n => [n, { n, store: Object.fromEntries(burns(n).map(r => [r, C.split?.[n]?.[r] || 0])) }]));
+    for (const n of S.plants) { let x = -room(n, out[n].store); for (const r of burns(n)) while (x > 0 && out[n].store[r] > 0) { out[n].store[r]--; x--; } } /* the cap shrank */
+    for (const r of RS) { const has = () => S.plants.reduce((a, n) => a + (out[n].store[r] || 0), 0);
+      while (has() > S.pool[r]) { const n = S.plants.filter(n => out[n].store[r] > 0).sort((a, b) => out[b].store[r] - out[a].store[r])[0]; out[n].store[r]--; }
+      const order = [...S.plants].sort((x, y) => (pr.includes(y) - pr.includes(x)) || (burns(x).length - burns(y).length)); /* picked first, hybrids last */
+      for (const n of order) { if (!burns(n).includes(r)) continue; const k = Math.max(0, Math.min(room(n, out[n].store), S.pool[r] - has())); out[n].store[r] += k; } }
+    C.split = Object.fromEntries(S.plants.map(n => [n, { ...out[n].store }]));
     P.plants = S.plants.map(n => out[n]); return V; }; C.view.p11 = true; return C; }
 export function mountGame(host, o = {}) {
   let cur = null, C = null, cfg = null;

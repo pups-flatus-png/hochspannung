@@ -497,6 +497,7 @@ export function mountScreen(host, o = {}) {
           await A(tok, [{ transform: 'none' }, { transform: `translate(${dx}px, 0)`, offset: Math.abs(dx) / tot3 }, { transform: `translate(${dx}px, ${y1 - y0}px)`, offset: (Math.abs(dx) + Math.abs(y1 - y0)) / tot3 }, { transform: `translate(${x1 - x0}px, ${y1 - y0}px) scale(${w1 / w0})` }], 520, { easing: 'cubic-bezier(.4,0,.2,1)' });
           tok.remove(); slot.className = 'on'; A(slot, [{ transform: 'scale(1.4)', background: PAL.yellow }, { transform: 'none', background: PAL.paper }], 260);
           n++; cash.innerHTML = eur(m0 - Math.round(tot * n / Math.max(1, all))); } }
+      const al = alloc(cart); C.split = Object.fromEntries(me().plants.map(pl => [pl.n, Object.fromEntries(RES.map(r => [r, (pl.store?.[r] || 0) + (al[pl.n]?.[r] || 0)]))])); /* the stores keep the split you bought with */
       fx.remove(); basket = null; picks = {}; pickT = null; await human({ type: 'BUY', cart }); }
     T.snapAll = snapAll;
     T.enter = async () => { if (!root.querySelector('.map15b')) { const mb = h('button', 'map15b', '<i aria-hidden="true"></i><span>Show map</span>'); mb.setAttribute('aria-expanded', 'false');
