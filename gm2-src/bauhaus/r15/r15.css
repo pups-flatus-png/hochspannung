@@ -190,3 +190,5 @@ body.page.play { padding: 0; height: 100dvh; overflow: hidden; display: grid; pl
   box-shadow: inset 5px 0 0 var(--c); background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c) 16%, transparent) 0 1.5px, transparent 1.5px 5px), var(--paper, #F2EFE7); }
 .lad10 .tk15 b { font-family: var(--f-d); font-size: 16px; }
 .lad10 .tk15w.many .nm { display: none; }
+/* region names step aside while city plates are up, so the two never overprint */
+.regs { transition: opacity .25s cubic-bezier(.4,0,.2,1); } .regs.off15 { opacity: 0; }

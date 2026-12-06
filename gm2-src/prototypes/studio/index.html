@@ -100,6 +100,7 @@ const SCENES = [
     { id: 'game', t: 'Full game (r15)', look: 'The current playable build, for context.', u: '../../game15.html', q: '' } ] } ];
 /* newest first; each entry opens the scene that shows it */
 const LOG = [
+  { d: '6 Dec', t: 'Build: only affordable cities, no overprinting', s: 'While you build, the board puts a plate only on cities you can still afford, and the region names step aside while plates are up, so MITTE or SÜDOST no longer print across a city plate.', id: 'game' },
   { d: '6 Dec', t: 'Rival fuel buys stay until you go on', s: 'What each rival takes stays printed on the market rows: a solid rule in their colour and a hatched plate, wiped in from the rule instead of the soft stretch. The screen no longer jumps to your purchase or on to Build by itself: you tap Your turn (or Build) when you have read it.', id: 'game' },
   { d: '6 Dec', t: 'Placing a city: low and from the side', s: 'Choosing or building a city now flies the camera in close, low (about 34°) and turned to the side, like the placement prototype, instead of the steep top-down view. The other maps (France, North America, …) no longer crash on load.', id: 'game' },
   { d: '2 Dec', t: 'The new board is in the game', s: 'Round 15 now plays on the placement board: ceramic cities, filament links, flush cables, lettering system E and the Chromatic regions, driven by real game state. Tapping a city on the board selects it, the route preview glows, bought pieces land with the Magnetic Lock and the power phase runs its pulse along owned links.', id: 'game' },

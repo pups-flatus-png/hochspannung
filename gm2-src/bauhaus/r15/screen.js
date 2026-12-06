@@ -173,7 +173,7 @@ export function mountScreen(host, o = {}) {
   /* city names on the ground beside each city (round 7). nameInfo adds a cost, a state, a click and a priority; place()
      keeps them apart and hides the ones that cannot fit. */
   let nameInfo = {};
-  function drawNames() { W.setInfo(nameInfo); names.replaceChildren(); for (const c of DE.cities) { if (!W.inPlay(c.id) || (!nameInfo[c.id] && prefs.names !== 'all')) continue; const inf = nameInfo[c.id] || { cls: 'quiet' };
+  function drawNames() { W.setInfo(nameInfo); regs.classList.toggle('off15', Object.keys(nameInfo).length > 0); /* region names give way to city plates */ names.replaceChildren(); for (const c of DE.cities) { if (!W.inPlay(c.id) || (!nameInfo[c.id] && prefs.names !== 'all')) continue; const inf = nameInfo[c.id] || { cls: 'quiet' };
       const el = h(inf.click ? 'button' : 'span', `nm7 ${inf.cls || ''}`, `${inf.co ? coMark(inf.co, 20) : ''}${inf.bare ? '' : `<b>${c.name}</b>`}${inf.cost != null ? `<span class="num">${inf.cost}</span>` : ''}`); el.dataset.c = c.id; el._pri = inf.pri || 0;
       if (inf.co) el.style.setProperty('--c', CO_BH[inf.co].col);
       if (inf.click) { el.onclick = inf.click; el.setAttribute('aria-label', `${c.name}${inf.cost != null ? ', ' + inf.cost : ''}${inf.cls?.includes('no') ? ', over budget' : ''}`); } else el.setAttribute('aria-hidden', 'true');
@@ -562,8 +562,8 @@ export function mountScreen(host, o = {}) {
       nameInfo = {}; built.forEach(x => nameInfo[x.city] = { cls: 'mine', pri: 2 });
       sel.forEach(x => { const f = fromOf(x.city); if (f && !sel.some(y => y.city === f)) nameInfo[f] = { cls: 'from', pri: 5 }; });
       sel.forEach(x => nameInfo[x.city] = { cost: x.cost, cls: 'opt foc', pri: 6, click: () => pick(x.city) });
-      opts.forEach(x => { if (sel.some(y => y.city === x.city)) return; const can = x.cost <= l;
-        nameInfo[x.city] = { cost: x.cost, bare: true, cls: `opt${can ? '' : ' no'}`, pri: can ? 3 : 1, click: () => pick(x.city) }; });
+      opts.forEach(x => { if (sel.some(y => y.city === x.city) || x.cost > l) return; /* only what you can still afford gets a plate */
+        nameInfo[x.city] = { cost: x.cost, bare: true, cls: 'opt', pri: 3, click: () => pick(x.city) }; });
       setReach(new Set([...St().players[ME].cities, ...built.map(x => x.city), ...sel.map(x => x.city), ...opts.filter(x => x.cost <= l).map(x => x.city)])); drawNames(); }
     /* lay one route and its city on the map, with the camera close; nothing is sent to the rules until Done */
     async function lay(co, city, path) { nameInfo = { [city]: { cls: 'hot', co, pri: 9 } }; if (path.length) nameInfo[path[0][0]] = { cls: 'from', pri: 5 }; drawNames();
