@@ -837,10 +837,20 @@ async function land(p, id, path, added) { PLACE_ID = id; const n = S.occ[id].len
       return Math.abs(pc.y - HOV) < .002 && Math.abs(vy) < .03 && Math.abs(pc.s - 1) < .003; }, .7); }
   S.occ[id].push(p); Object.assign(pc, { city: id, slot }); PLACE_ID = null; refresh();
   await snap(pc, id, path, added); }
+/* a region's name sits in the widest open ground among its own cities, never on a city: grid-search the region (nearest city
+   in it, as the region field is drawn) for the point farthest from every city, measured with the label's wide aspect */
+function labelSpot(reg) { const own = DE.cities.filter(c => c.reg === reg).map(c => P[c.id]), all = DE.cities.map(c => [P[c.id], c.reg]);
+  const cx = own.reduce((a, q) => a + q[0], 0) / own.length, cz = own.reduce((a, q) => a + q[1], 0) / own.length;
+  const x0 = Math.min(...own.map(q => q[0])), x1 = Math.max(...own.map(q => q[0])), z0 = Math.min(...own.map(q => q[1])), z1 = Math.max(...own.map(q => q[1]));
+  let best = [cx, cz], bs = -1e9; const N = 28;
+  for (let i = 0; i <= N; i++) for (let j = 0; j <= N; j++) { const x = x0 + (x1 - x0) * i / N, z = z0 + (z1 - z0) * j / N; let dn = 1e9, rn = null, gap = 1e9;
+    for (const [q, r] of all) { const d = Math.hypot(x - q[0], z - q[1]); if (d < dn) { dn = d; rn = r; } gap = Math.min(gap, Math.hypot((x - q[0]) / 5, z - q[1])); }
+    if (rn !== reg) continue; const sc = Math.min(gap, .5 * K) - .08 * Math.hypot(x - cx, z - cz); if (sc > bs) { bs = sc; best = [x, z]; } }
+  return best; }
 const W = { R, K, FOV, onFrame: null, netSet: new Set(), inPlay: regOk,
   lim: { dist: [1.1, DMAX], pitch: [.45, 1.3], x: [LIM.x0, LIM.x1], z: [LIM.z0, LIM.z1] },
   get lines() { return Object.values(EDGE).map(E => { const o = S.edges[ekey(E.a, E.b)]; return { a: E.a, b: E.b, cost: ADJ[E.a].find(([q]) => q === E.b)[1], co: o?.length ? view.players[o[0]].co : null, on: regOk(E.a) && regOk(E.b), mid: E.mid }; }); },
-  regionLabels: REGK.map(reg => { const cs = DE.cities.filter(c => c.reg === reg).map(c => P[c.id]); return { reg, name: DE.regions[reg].name, on: view.regions.includes(reg), p: [cs.reduce((a, q) => a + q[0], 0) / cs.length, cs.reduce((a, q) => a + q[1], 0) / cs.length + .12], d: 0 }; }),
+  regionLabels: REGK.map(reg => ({ reg, name: DE.regions[reg].name, on: view.regions.includes(reg), p: labelSpot(reg), d: 0 })),
   project: (id) => R.project([P[id][0], FY + .1, P[id][1]]), projectBase: (id) => R.project([P[id][0], 0, P[id][1]]),
   projectLine: (L) => R.project([L.mid[0], 0, L.mid[1]]), projectRegion: (r) => R.project([r.p[0], r.d, r.p[1]]),
   frameAll: (aspect, bot = 0) => { const f = fit(DE.cities.filter(c => regOk(c.id)).map(c => P[c.id]), aspect / (1 - bot), .9, .3 * K, 6 * K); f.tz -= .7 * K; if (!bot) return f;

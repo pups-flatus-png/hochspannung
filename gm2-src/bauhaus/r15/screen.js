@@ -677,7 +677,9 @@ export function mountScreen(host, o = {}) {
 
   /* ---------- DOM overlays over the world ---------- */
   function place() {
-    regs.querySelectorAll('.reg').forEach(e => { const r = W.regionLabels[+e.dataset.i]; const p = W.projectRegion(r); e.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -50%)`; });
+    { const cp = DE.cities.filter(c => W.inPlay(c.id)).map(c => W.projectBase(c.id)); /* a region name never prints across a city: if it would, it is left out at this zoom */
+      regs.querySelectorAll('.reg').forEach(e => { const r = W.regionLabels[+e.dataset.i]; const p = W.projectRegion(r), q = W.R.project([r.p[0] + .1, r.d, r.p[1]]), pad = Math.abs(q.x - p.x); e.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -50%)`;
+        const hw = e.offsetWidth / 2 + pad, hh = e.offsetHeight / 2 + pad; e.style.visibility = cp.some(c => Math.abs(c.x - p.x) < hw && Math.abs(c.y - p.y) < hh) ? 'hidden' : ''; }); }
     { const ww = world.clientWidth, wh = world.clientHeight; const boxes = [...regs.querySelectorAll('.reg')].map(e => { const r = W.projectRegion(W.regionLabels[+e.dataset.i]); const bw = e.offsetWidth, bh = e.offsetHeight; return { x: r.x - bw / 2, y: r.y - bh / 2, w: bw, h: bh }; });
       const strip = world.querySelector('.rs6'); if (strip) boxes.push({ x: strip.offsetLeft, y: strip.offsetTop, w: strip.offsetWidth, h: strip.offsetHeight });
       const els = [...names.children].sort((a, b) => b._pri - a._pri);
