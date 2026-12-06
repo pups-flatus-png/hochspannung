@@ -536,7 +536,9 @@ export function mountScreen(host, o = {}) {
       const lbl = sel.length === 1 ? `Build ${CITY[sel[0].city].name} · ${eur(tot)}` : sel.length ? `Build ${sel.length} cities · ${eur(tot)}` : 'Choose a city';
       setCommit(built.length ? 'Done' : 'Pass', lbl, () => done(), () => buildOne(), { go: !sel.length || busyB, ghost: busyB });
       drawPins(); };
-    const near = async (ids, ms = 750) => { const f = W.frameIds(ids, asp()); await cam.fly({ ...f, dist: Math.max(6 * W.K, f.dist * .58) }, ms); };
+    /* placement close-up: low and from the side, like the placement prototype; the frame's screen-up offset turns with the yaw */
+    const side = (f, k) => { const y = -.5, o = .7 * W.K, cz = f.tz - o; return { ...f, tx: f.tx + Math.sin(y) * o, tz: cz + Math.cos(y) * o, yaw: y, pitch: .6, dist: Math.max(4.6 * W.K, f.dist * k) }; };
+    const near = async (ids, ms = 750) => { await cam.fly(side(W.frameIds(ids, asp()), .45), ms); };
     function pick(id) { if (busyB) return;
       if (sel.some(x => x.city === id)) { reprice(sel.map(x => x.city).filter(c => c !== id)); focus = sel.at(-1)?.city || null; showSel(); render(); if (!sel.length) { W.clearPreview(); overview(); } return; }
       const x = opts.find(c => c.city === id); if (!x || x.cost > left()) { flash('Not enough money for that city'); return; }
@@ -573,7 +575,7 @@ export function mountScreen(host, o = {}) {
     post.build = async (a, ev) => { const cs = ev.filter(x => x.type === 'CityConnected'); if (!cs.length) return; const co = St().players[a.pid].co;
       if (a.pid === ME && cs.every(c => shown.has(c.city))) { built = []; shown.clear(); delete liveC[ME]; drawOrder(); nameInfo = {}; drawNames(); await cam.fly(W.frameAll(asp()), 900); return; }
       let n = St().players[a.pid].cities.length - cs.length; bump(a.pid, n);
-      for (const c of cs) { if (a.pid === ME && shown.has(c.city)) { bump(a.pid, ++n); continue; } const path = c.path || []; const ids = path.length ? [...new Set(path.flat())] : [c.city]; const f = W.frameIds(ids, asp()); await cam.fly({ ...f, dist: Math.max(6.5 * W.K, f.dist * .66) }, fast() ? 500 : 800); await lay(co, c.city, path); bump(a.pid, ++n); }
+      for (const c of cs) { if (a.pid === ME && shown.has(c.city)) { bump(a.pid, ++n); continue; } const path = c.path || []; const ids = path.length ? [...new Set(path.flat())] : [c.city]; const f = W.frameIds(ids, asp()); await cam.fly(side(f, .5), fast() ? 500 : 800); await lay(co, c.city, path); bump(a.pid, ++n); }
       delete liveC[a.pid]; built = a.pid === ME ? [] : built; await wait(fast() ? 150 : 500); nameInfo = {}; drawNames(); drawOrder(); await cam.fly(W.frameAll(asp()), 900); };
     T.enter = async () => { const p = St().players[ME]; if (p.cities.length) { recompute(); await cam.fly(W.frameIds([...p.cities, ...opts.map(x => x.city)], asp()), 1000); } };
     T.pick = pick; T.buildOne = buildOne; T.done = done;
