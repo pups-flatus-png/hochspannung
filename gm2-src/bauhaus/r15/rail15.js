@@ -19,9 +19,9 @@ export function mount(host, api) {
 
   /* input: drag, flick, wheel, keys, tap a side plinth, press a region */
   let sx = 0, p0 = 0, lx = 0, lt = 0, moved = 0, down = false;
-  const geo = () => { const r = c.getBoundingClientRect(); return { w: r.width, h: r.height, cx: r.width / 2, cy: r.height * .44, sp: S * .8 }; };
-  const xOf = (o, G) => { const a = Math.abs(o), s = Math.sign(o); return G.cx + s * (a <= 1 ? a * G.sp : G.sp + (a - 1) * G.sp * .66); };
-  const scOf = (o) => { const a = Math.abs(o); return a <= 1 ? 1 - .36 * ease.inOut(a) : Math.max(.3, .64 - (a - 1) * .08); };
+  const geo = () => { const r = c.getBoundingClientRect(); return { w: r.width, h: r.height, cx: r.width / 2, cy: r.height - 52 - S * .5, sp: S * .74 }; }; /* the map in hand stands on the ruler, as large as the height allows */
+  const xOf = (o, G) => { const a = Math.abs(o), s = Math.sign(o); return G.cx + s * (a <= 1 ? a * G.sp : G.sp + (a - 1) * G.sp * .5); };
+  const scOf = (o) => { const a = Math.abs(o); return a <= 1 ? 1 - .58 * ease.inOut(a) : Math.max(.24, .42 - (a - 1) * .06); }; /* the others are small: a glimpse, not a choice */
   c.onpointerdown = (e) => { c.setPointerCapture(e.pointerId); down = true; sx = lx = e.clientX; lt = e.timeStamp; p0 = P.x; v = 0; moved = 0; mode = 'drag';
     const G = geo(), r = c.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; const R = rel(api.i);
     if (Math.abs(P.x - api.i) < .02) { const y0 = G.cy - 10 - S * .45 + S * .027 + 2, rx = x - (G.cx - R.W / 2), ry = y - y0 + 8 + S * .03; const hit = R.hit(rx, ry); if (hit) { press = hit; pressS.t = 1; regEl.textContent = MAPS[api.i].regs[hit].name; regEl.classList.add('on'); tick(); } } };
@@ -41,8 +41,8 @@ export function mount(host, api) {
     else if (mode === 'snap') { P.step(dt); if (P.rest) { P.x = P.t; mode = 'rest'; settle(P.t); } }
     const det = clamp(Math.round(P.x), 0, N - 1); if (det !== lastDet) { lastDet = det; thunk = 1; if (mode !== 'rest') { tick(); showInfo(det); } }
     thunk = Math.max(0, thunk - dt * 6); pressS.step(dt);
-    const { g, w, h } = fit(c); const s2 = Math.round(h < 320 ? Math.min(h * .6, w * .3) : Math.min(h * .74, w * .4)); if (s2 !== S) { S = s2; cache.clear(); }
-    const G = { w, h, cx: w / 2, cy: h * .44, sp: S * .8 }; g.clearRect(0, 0, w, h);
+    const { g, w, h } = fit(c); const s2 = Math.round(Math.max(60, Math.min((h - 80) / .98, w * .5))); if (s2 !== S) { S = s2; cache.clear(); }
+    const G = geo(); g.clearRect(0, 0, w, h);
     /* the rail itself: a ruled groove with one detent per map; the notch above the middle is fixed */
     const ry = G.cy + S * .5 + 34; g.fillStyle = 'rgba(22,22,22,.12)'; g.fillRect(0, ry, w, 2); g.fillStyle = 'rgba(255,255,255,.7)'; g.fillRect(0, ry + 2, w, 1);
     for (let j = 0; j < N; j++) { const x = xOf(j - P.x, G); if (x < -20 || x > w + 20) continue; const on = j === det; g.fillStyle = on ? '#D7301F' : 'rgba(22,22,22,.45)'; g.fillRect(x - (on ? 2 : 1), ry - (on ? 12 : 7), on ? 4 : 2, on ? 12 : 7); }
@@ -50,7 +50,7 @@ export function mount(host, api) {
     const idx = []; for (let j = 0; j < N; j++) { const o = j - P.x; if (Math.abs(o) < 4.2) idx.push(j); } idx.sort((a, b) => Math.abs(b - P.x) - Math.abs(a - P.x));
     const since = now - settledAt;
     for (const j of idx) { const o = j - P.x, a = Math.abs(o), sc = scOf(o) * (j === det ? 1 - .018 * thunk : 1), x = xOf(o, G), near = clamp(1 - a * 2.2), lifted = j === api.i && mode === 'rest' ? 1 : 0;
-      const pw = S * sc, ph = S * .9 * sc, T = (10 + 12 * near) * sc, y = G.cy + (1 - sc) * S * .32 - near * 10;
+      const pw = S * sc, ph = S * .9 * sc, T = (10 + 12 * near) * sc, y = G.cy + .45 * S * (1 - sc) - near * 10; g.globalAlpha = clamp(1.15 - a * .35, .5, 1); /* all stand on one line; the far ones fade */
       /* plinth: front band, then top face; red edge once it is the map in your hand */
       g.save(); g.shadowColor = 'rgba(60,45,25,.28)'; g.shadowBlur = 18 + 30 * near; g.shadowOffsetY = 10 + 16 * near; g.fillStyle = '#CFC8B8'; g.fillRect(x - pw / 2, y - ph / 2, pw, ph + T); g.restore();
       g.fillStyle = near > .5 ? `rgba(215,48,31,${(near - .5) * 2})` : 'transparent'; g.fillRect(x - pw / 2, y + ph / 2, pw, T);
@@ -58,10 +58,13 @@ export function mount(host, api) {
       g.fillStyle = 'rgba(255,255,255,.9)'; g.fillRect(x - pw / 2, y - ph / 2, pw, 1.5); g.fillStyle = 'rgba(0,0,0,.08)'; g.fillRect(x - pw / 2, y + ph / 2 - 1, pw, 1);
       /* the relief */
       const R = rel(j); let lift = {}, paint = () => ({ a: 'plaster' });
-      if (lifted) { const rs = rising(R, since - .18, { h: S * .05 }); lift = rs.lift; paint = (r) => ({ a: 'plaster', b: 'region', t: rs.prog[r] }); } /* plaster straight to pigment: no red stage */
+      if (lifted) { const rs = rising(R, since - .18, { h: S * .05 }); lift = rs.lift; paint = (r) => ({ a: 'plaster', b: 'region', t: rs.prog[r] }); 
+        /* once it stands, its regions take turns to rise a little: press one to read its name */
+        if (!RM && !press && since > 2.6) { const ks = Object.keys(rs.prog), t2 = since - 2.6, r = ks[Math.floor(t2 / 1.4) % ks.length]; lift[r] = (lift[r] || 0) + S * .04 * Math.sin(Math.PI * ((t2 % 1.4) / 1.4)) ** 2; } } /* plaster straight to pigment: no red stage */
       if (press && j === api.i) lift = { ...lift, [press]: (lift[press] || 0) - 7 * pressS.x };
       R.draw(g, x - R.W * sc / 2, y - ph / 2 + ph * .03 + 2 * sc, { scale: sc, h0: 3 + 5 * near, lift, paint, shadow: .9 });
-      if (a > .5) { g.fillStyle = 'rgba(22,22,22,' + clamp(1.2 - a * .25) + ')'; g.font = `700 ${Math.round(17 * sc / .64)}px Futura, 'Century Gothic', sans-serif`; g.textAlign = 'left'; g.fillText(MAPS[j].name, x - pw / 2 + 14 * sc, y + ph / 2 - 14 * sc, pw - 28 * sc); /* never wider than its card */ } }
+      if (a > .5) { g.fillStyle = 'rgba(22,22,22,' + clamp(1.2 - a * .25) + ')'; g.font = `700 ${Math.max(12, Math.round(17 * sc / .5))}px Futura, 'Century Gothic', sans-serif`; g.textAlign = 'left'; g.fillText(MAPS[j].name, x - pw / 2 + 14 * sc, y + ph / 2 - 14 * sc, pw - 28 * sc); /* never wider than its card */ } }
+    g.globalAlpha = 1;
   });
   return () => { stop(); off(); removeEventListener('keydown', key); };
 }
