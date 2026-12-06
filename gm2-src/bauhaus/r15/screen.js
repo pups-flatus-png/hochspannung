@@ -324,14 +324,12 @@ export function mountScreen(host, o = {}) {
       /* round 12: the market opens — the cards rise and turn up one after another, the future row slides in after them */
       /* round 13 (q23): "the opening is not noticeable". A red stamp says the market is open, then the cards are dealt off one pile */
       /* re-renders (a rival's first pick comes at once) replace the cards, so the deal is timed from openAt and resumes where it was */
-      if (!prevCur) { openAt = performance.now(); const host = dec.parentElement; if (host && !D.reduced) { if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
-          const st = h('div', 'mk13-open', '<b>Market open</b>'); st.style.left = `${dec.offsetLeft + dec.offsetWidth / 2}px`; st.style.top = `${dec.offsetTop + Math.min(dec.offsetHeight / 2, 200)}px`; host.appendChild(st);
-          A(st, [{ transform: 'translate(-50%, -50%) scale(2.2) rotate(-8deg)', opacity: 0 }, { transform: 'translate(-50%, -50%) scale(.94) rotate(-4deg)', opacity: 1, offset: .35 }, { transform: 'translate(-50%, -50%) scale(1) rotate(-4deg)', opacity: 1, offset: .75 }, { transform: 'translate(-50%, -50%) scale(1.06) rotate(-4deg)', opacity: 0 }], 2000, { delay: 500 }).then(() => st.remove(), () => st.remove()); } }
+      if (!prevCur) openAt = performance.now(); /* the 'Market open' stamp was removed on request; the deal starts at once */
       const el = (performance.now() - openAt) * sp();
-      if (el < 2600 && !D.reduced) { const ks = [...dec.querySelectorAll('.mk[data-n]')], f0 = ks[0];
-        ks.forEach((e, i) => A(e, [{ transform: `translate(${f0.offsetLeft - e.offsetLeft}px, 26px) rotate(${-6 + i * 2}deg) scale(.86)`, opacity: 0, offset: 0 }, { transform: `translate(${f0.offsetLeft - e.offsetLeft}px, 0) rotate(-3deg) scale(.92)`, opacity: 1, offset: .3 }, { transform: 'translateY(-10px)', opacity: 1, offset: .8 }, { transform: 'none', opacity: 1 }], 760, { delay: 1500 + i * 90 - el, fill: 'backwards' }));
-        dec.querySelectorAll('.mk-fr > .po').forEach((e, i) => A(e, [{ transform: 'translateX(40px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 380, { delay: 2100 + i * 70 - el, fill: 'backwards' }));
-        const bp = dec.querySelector('.bid9'); bp && A(bp, [{ transform: 'scaleX(0)', transformOrigin: '0 50%' }, { transform: 'none', transformOrigin: '0 50%' }], 420, { delay: 2300 - el, fill: 'backwards' }); }
+      if (el < 1600 && !D.reduced) { const ks = [...dec.querySelectorAll('.mk[data-n]')], f0 = ks[0];
+        ks.forEach((e, i) => A(e, [{ transform: `translate(${f0.offsetLeft - e.offsetLeft}px, 26px) rotate(${-6 + i * 2}deg) scale(.86)`, opacity: 0, offset: 0 }, { transform: `translate(${f0.offsetLeft - e.offsetLeft}px, 0) rotate(-3deg) scale(.92)`, opacity: 1, offset: .3 }, { transform: 'translateY(-10px)', opacity: 1, offset: .8 }, { transform: 'none', opacity: 1 }], 760, { delay: 500 + i * 90 - el, fill: 'backwards' }));
+        dec.querySelectorAll('.mk-fr > .po').forEach((e, i) => A(e, [{ transform: 'translateX(40px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 380, { delay: 1100 + i * 70 - el, fill: 'backwards' }));
+        const bp = dec.querySelector('.bid9'); bp && A(bp, [{ transform: 'scaleX(0)', transformOrigin: '0 50%' }, { transform: 'none', transformOrigin: '0 50%' }], 420, { delay: 1300 - el, fill: 'backwards' }); }
       prevCur = key;
       { const bp = dec.querySelector('.bid9.live'), ap = St().auc?.plant; if (bp && ap != null && ap !== T._cas && !D.reduced) { T._cas = ap; cascade(bp); } else if (!St().auc) T._cas = null; }
       if (mine && !au) dec.querySelectorAll('.mk').forEach(b => b.onclick = () => { const n = +b.dataset.n; if (n === sel) return; sel = n; render(); });
