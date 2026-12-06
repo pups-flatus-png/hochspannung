@@ -230,7 +230,7 @@ export function mountScreen(host, o = {}) {
   const flash = (msg) => { desk.querySelector('.flash6')?.remove(); const f = h('div', 'flash6', msg); f.setAttribute('role', 'alert'); desk.appendChild(f); eye(f, true); setTimeout(() => eye(f, false).then(() => f.remove()), 2200); };
 
   /* ---------- the turn loop: rivals act until it is your turn or the phase is over ---------- */
-  let alive = true, busy = false; let render = () => {}; const pre = {}, post = {}; const phEv = []; let briefed = false;
+  let alive = true, busy = false; let render = () => {}; const pre = {}, post = {}; const phEv = []; let briefed = false; let gate = null; /* a pause a phase asks for before your turn */
   async function act(a) { const s0 = D.speed; if (a.pid !== ME && fast()) D.speed = 4;
     try { await pre[phase]?.(a); if (!alive || !E.validate(C.ES, a).ok) return; const before = C.ES; const r = E.apply(C.ES, a); C.ES = r.state; C.log.push({ a, ev: r.events, round: before.round }); phEv.push(...r.events.map(e => ({ ...e, _pid: a.pid }))); if (!alive) return;
       await post[phase]?.(a, r.events, before); if (!alive) return; drawOrder(); drawYou(); }
@@ -239,6 +239,7 @@ export function mountScreen(host, o = {}) {
     try { while (alive) { if (phaseOf(C.ES) !== phase) { await finish(); return; }
         const pid = E.actor(C.ES); drawOrder();
         if (pid === ME && !briefed) { briefed = true; const bf = BRIEF[phase]?.(); if (bf) { await brief(bf); if (!alive) return; } }
+        if (pid === ME && gate) { const g = gate; gate = null; await g(); if (!alive) return; }
         render(); if (pid === ME) return;
         if (prefs.rivals === 'step') { if (!(await stepTap(pid))) return; } else await wait(fast() ? 120 : 1000); if (!alive) return; await act(AI.decide(C.ES, pid)); } }
     catch (e) { console.error(e); } finally { busy = false; } }
@@ -254,10 +255,10 @@ export function mountScreen(host, o = {}) {
   const R0 = C.ES.round; const DONE = { auction: 'Every company has its plants', resources: 'Everyone has bought fuel', build: 'Everyone has built', power: 'Everyone is paid' };
   async function finish() { alive = false; drawOrder(); await wait(phase === 'power' ? 700 : phase === 'resources' ? 900 : 350); const nx = phaseOf(C.ES);
     /* user, 30 Nov: "Fuel complete" told nothing the rival column had not shown already, so Resources goes straight on to Build */
-    if (phase === 'resources' && nx === 'build') { o.onDone?.(nx); return; }
+    if (phase === 'resources' && nx === 'build' && !gate) { o.onDone?.(nx); return; } /* rivals bought after you: their takes stay up until you Continue */
     const nextName = nx === 'over' ? 'the final count' : C.ES.round !== R0 ? `round ${C.ES.round}` : PHASES.find(p => p.id === nx)?.name;
     let gone = false, tm = null; const go = () => { if (gone) return; gone = true; clearTimeout(tm); o.onDone?.(nx); };
-    const sum = SUM[phase]?.(nx); if (sum) showCard(sum);
+    const sum = gate ? null : SUM[phase]?.(nx); if (sum) showCard(sum);
     /* build the next screen first, then show Continue: building it blocks the page for a second or more on iPad, and a tap
        on a button that is already showing then seemed to do nothing until it was pressed again */
     commit.innerHTML = ''; await wait(D.reduced ? 0 : 450); o.onReady?.();
@@ -352,7 +353,7 @@ export function mountScreen(host, o = {}) {
 
   /* ================= RESOURCES ================= */
   if (phase === 'resources') {
-    const hist = { coal: [], oil: [], garbage: [], uranium: [] }; const bought = {}; let basket = null; let picks = {}; let pickT = null;
+    const hist = { coal: [], oil: [], garbage: [], uranium: [] }; const bought = {}; const took = { coal: [], oil: [], garbage: [], uranium: [] }; let basket = null; let picks = {}; let pickT = null;
     const zero = () => ({ coal: 0, oil: 0, garbage: 0, uranium: 0 });
     const cost = (b) => RES.reduce((s, r) => s + (b[r] ? Q.buyCost(St(), r, b[r]) : 0), 0);
     const fits = (b) => { const P = St().players[ME]; const pool = { ...P.pool }; RES.forEach(r => pool[r] += b[r]); return Q.canHold(P, pool) && RES.every(r => b[r] <= St().resMarket[r]); };
@@ -371,11 +372,14 @@ export function mountScreen(host, o = {}) {
         return `<div class="rs6-c${done.includes(pid) ? ' done' : ''}${a === pid ? ' now' : ''}" data-pid="${pid}" style="--c:${CO_BH[p.co].col}"><div class="rs6-h">${coMark(p.co, 32)}<b>${nameOf(p.co)}</b><span class="num">${eur(p.money)}</span></div>
           <ul class="rs6-p">${p.plants.map(pl => plantRow(E, pl)).join('') || '<li class="pr none">No plants</li>'}</ul>
           <div class="rs6-b"><span class="lbl">Bought</span>${got ? (RES.filter(r => got[r]).map(r => `<span>${fuel(r, 24)}<b class="num">${got[r]}</b></span>`).join('') || '<em>nothing</em>') : '<em>—</em>'}</div></div>`; }).join(''); }
+    /* what rivals took this turn stays on the ladder until you start your own turn */
+    const tkChip = (x) => `<span class="tk15" style="--c:${CO_BH[x.co].col}">${coMark(x.co, 16)}<b class="nm">${nameOf(x.co)}</b> takes <b class="num">${x.k}</b> · <b class="num">${eur(x.cost)}</b></span>`;
+    const tkRow = (r) => `<span class="tk15w${took[r].length > 1 ? ' many' : ''}">${took[r].map(tkChip).join('')}</span>`;
     const ladder = (r, k, on, mine) => { const s = St(); const capR = E.CAP[r], left = s.resMarket[r], first = capR - left; const G = runs(r), nc = G.length, at = first + k;
       const by = new Array(capR).fill(null); let q = first; for (const x of [...hist[r]].reverse()) for (let j = 0; j < x.k && q > 0; j++) by[--q] = x.co;
       /* round 10: "the resource columns are tiny and squeezed". One line of facts above a full-width price rail; units sit side by side */
       return `<div class="lr${on || !mine ? '' : ' nob'}${pickT && pickT.includes(r) ? ' pick11' : ''}" data-r="${r}"><div class="lr-h">${fuel(r, 26)}<b class="lr-n">${RES_BH[r].name}</b>
-          <span class="lr-left"><b class="num">${left}</b> in the market</span><span class="lr-up" title="Refill next round"><b class="num">+${refill(r)}</b> next round</span><span class="lr-sp"></span>
+          <span class="lr-left"><b class="num">${left}</b> in the market</span><span class="lr-up" title="Refill next round"><b class="num">+${refill(r)}</b> next round</span>${took[r].length ? tkRow(r) : '<span class="lr-sp"></span>'}
           ${on ? `<b class="num lr-c">${k ? `<small>Cart ${k} ·</small> ${eur(Q.buyCost(s, r, k))}` : ''}</b><span class="lr-nx13">${Q.nextPrice(s, r, k) != null ? `${k ? 'then ' : 'next '}<b class="num">${eur(Q.nextPrice(s, r, k))}</b>` : 'sold out'}</span>` : `<span class="lr-x">${mine ? 'Your plants don’t burn it' : ''}</span>`}</div>
         <div class="lr-l" style="--cols:${nc}">${G.map(g => `<div class="lc${k && g.s < at && g.s + g.n > first ? ' has' : ''}">${at >= g.s && at < g.s + g.n ? '<u class="pm15" aria-hidden="true"></u>' : ''}<div>${Array.from({ length: g.n }, (_, j) => { const i = g.s + j; const sold = i < first, inB = !sold && i < first + k; const co = sold ? by[i] : null;
             return `<i class="${sold ? (co ? 'sold took' : 'sold') : inB ? 'buy' : 'av'}">${fuel(r, 26, sold ? 'empty' : 'on')}</i>`; }).join('')}</div><span class="num">€${g.p}</span></div>`).join('')}</div>${on ? `<span class="qty"><button data-r="${r}" data-d="-1" aria-label="One ${RES_BH[r].name} less">−</button><b class="num">${k}</b><button data-r="${r}" data-d="1" aria-label="One ${RES_BH[r].name} more">+</button></span>` : '<span class="qty q-no" aria-hidden="true"></span>'}</div>`; };
@@ -414,10 +418,10 @@ export function mountScreen(host, o = {}) {
       svg.setAttribute('viewBox', `0 0 ${ws.offsetWidth} ${ws.offsetHeight}`); svg.innerHTML = out; };
     const wire = () => { dec.querySelectorAll('.ws13-p .ps13 button').forEach(btn => btn.onclick = () => { if (!stepPlant(+btn.closest('.ws13-p').dataset.n, +btn.dataset.d)) A(btn, [{ transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'none' }], 200); });
       requestAnimationFrame(lines); };
-    render = () => { const s = St(), a = E.actor(s), mine = a === ME; const P = s.players[ME];
+    render = () => { const s = St(), a = E.actor(s), live = phaseOf(s) === 'resources', mine = a === ME && live && !gate; const P = s.players[ME]; /* rivals' takes not yet seen: stay on the market */
       if (mine && !basket) basket = prefill(); /* round 15: the cheapest mix for one round is in the cart from the start */ const one = mine ? prefill() : null; const oneC = one ? cost(one) : 0; const isOne = one && RES.every(r => one[r] === b0(r)); function b0(r) { return basket[r]; } const b = mine ? basket : zero();
       const caps = Q.caps(P); const used = RES.filter(r => caps[r] || ((r === 'coal' || r === 'oil') && caps.hybrid)); const tot = cost(b);
-      dec.innerHTML = `${head(mine ? 'Fuel for the next power' : `${nameOf(s.players[a].co)} buys`)}${mine ? `<div class="rf10-row"><button class="rf10${isOne ? ' on' : ''}"${RES.every(r => !one[r]) ? ' disabled' : ''}><span class="rf10-i">${RES.filter(r => one[r]).map(r => `<span>${fuel(r, 20)}<b class="num">${one[r]}</b></span>`).join('') || '<em>Your plants are full</em>'}</span><span class="rf10-t"><b>Fuel for one round</b><span>Cheapest mix to run every plant once</span></span><b class="num rf10-c">${eur(oneC)}</b></button>${tot ? '<button class="rf10-x">Clear</button>' : ''}<span class="rf14-cash${tot > P.money ? ' over' : ''}" aria-live="polite"><span class="lbl">Your cash</span><b class="num" data-cash>${eur(P.money)}</b><small>${tot ? `${eur(P.money - tot)} after` : 'nothing in the cart'}</small></span></div>` : ''}${mine ? shop(b, used) : `<div class="lad lad6 lad10">${RES.map(r => ladder(r, b[r], false, false)).join('')}</div>`}`;
+      dec.innerHTML = `${head(mine ? 'Fuel for the next power' : live && a !== ME ? `${nameOf(s.players[a].co)} buys` : 'What the rivals took')}${mine ? `<div class="rf10-row"><button class="rf10${isOne ? ' on' : ''}"${RES.every(r => !one[r]) ? ' disabled' : ''}><span class="rf10-i">${RES.filter(r => one[r]).map(r => `<span>${fuel(r, 20)}<b class="num">${one[r]}</b></span>`).join('') || '<em>Your plants are full</em>'}</span><span class="rf10-t"><b>Fuel for one round</b><span>Cheapest mix to run every plant once</span></span><b class="num rf10-c">${eur(oneC)}</b></button>${tot ? '<button class="rf10-x">Clear</button>' : ''}<span class="rf14-cash${tot > P.money ? ' over' : ''}" aria-live="polite"><span class="lbl">Your cash</span><b class="num" data-cash>${eur(P.money)}</b><small>${tot ? `${eur(P.money - tot)} after` : 'nothing in the cart'}</small></span></div>` : ''}${mine ? shop(b, used) : `<div class="lad lad6 lad10">${RES.map(r => ladder(r, b[r], false, false)).join('')}</div>`}`;
       dec.innerHTML = `<div class="r14-main">${dec.innerHTML}</div>`; dec.appendChild(strip);
       desk.classList.toggle('ws13on', mine); if (mine) wire(b);
       dec.querySelectorAll('.qty button').forEach(btn => btn.onclick = () => { const r = btn.dataset.r; const nb = { ...basket, [r]: Math.max(0, basket[r] + +btn.dataset.d) }; if (fits(nb)) { basket = nb; render(); } else A(btn, [{ transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'none' }], 200); });
@@ -489,8 +493,9 @@ export function mountScreen(host, o = {}) {
       const fx = h('div', 'fx'); root.appendChild(fx);
       for (const r of RES) { const k = a.cart?.[r] || 0; if (!k) continue; const first = E.CAP[r] - s.resMarket[r]; const cells = [...dec.querySelectorAll(`.lr[data-r="${r}"] .lc i`)].slice(first, first + k);
         cells.forEach(c => c.classList.add('pick')); all.push(...cells.map(c => [c, r]));
-        const row = dec.querySelector(`.lr[data-r="${r}"]`), co = s.players[a.pid].co; row?.classList.add('now15'); row?.style.setProperty('--c', CO_BH[co].col);
-        const tag = h('span', 'tk15', `${coMark(co, 18)}<b>${nameOf(co)}</b> takes <b class="num">${k}</b> · <b class="num">${eur(Q.buyCost(s, r, k))}</b>`); row?.querySelector('.lr-sp')?.replaceWith(tag); if (tag.isConnected) eye(tag, true); }
+        const row = dec.querySelector(`.lr[data-r="${r}"]`), co = s.players[a.pid].co; took[r].push({ co, k, cost: Q.buyCost(s, r, k) });
+        const w = h('span', '', tkRow(r)).firstElementChild; row?.querySelector('.lr-sp, .tk15w')?.replaceWith(w); if (w.isConnected) stamp(w.lastElementChild); }
+      if (all.length) gate = holdRes;
       /* round 7: first the units they take light up in the market, then each lifts out and travels to their column */
       /* round 9: each unit lands in a free slot on the rival plant that burns it (the column's bought line if none fits) */
       await wait(fast() ? 120 : 1200); const tgt = dst.querySelector('.rs6-b') || dst; const taken = new Set();
@@ -500,6 +505,10 @@ export function mountScreen(host, o = {}) {
         flights.push(A(tok, arcKF(0, 0, dx, dy, Math.min(90, Math.max(24, Math.hypot(dx, dy) * .18)), 1, k), 1000, { delay: i * 400, easing: 'linear' }).then(() => { if (sl) { sl.classList.add('on'); sl.innerHTML = fuel(r, 14); A(sl, [{ transform: 'scale(1.6)', background: PAL.yellow }, { transform: 'none' }], 300); } tok.remove(); }));
         setTimeout(() => { c.classList.remove('pick'); c.className = 'sold took'; c.innerHTML = fuel(r, 16, 'empty'); }, (i * 400 + 150) / sp()); });
       await Promise.all(flights); fx.remove(); await wait(fast() ? 0 : 600); };
+    /* a chip is printed onto the row: its colour rule drops in, then the ink wipes across from it */
+    const stamp = (el) => { if (D.reduced) return; A(el, [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 calc(100% - 5px) 0 0)', offset: .3 }, { clipPath: 'inset(0)' }], 520, { easing: 'cubic-bezier(.6,0,.2,1)', fill: 'backwards' }); };
+    const holdRes = () => new Promise(res => { commit.className = 'commit one'; commit.innerHTML = `<button class="btn go brief13">Your turn · buy fuel ${arrow}</button>`;
+      const b = commit.querySelector('.brief13'); const go = () => { if (!T.brief) return; T.brief = null; RES.forEach(r => took[r] = []); res(); }; b.onclick = go; T.brief = go; setTimeout(() => b.focus({ preventScroll: true }), 40); });
     post.resources = async (a, ev) => { const e = ev.find(x => x.type === 'ResourcesBought'); if (!e) return; const co = St().players[e.pid].co; bought[e.pid] = e.got; RES.forEach(r => { if (e.got[r]) hist[r].push({ co, k: e.got[r] }); });
       if (e.pid !== ME) { render(); await A(strip.querySelector(`.rs6-c[data-pid="${e.pid}"] .rs6-b`), [{ background: PAL.yellow }, { background: 'transparent' }], 600); } };
   }

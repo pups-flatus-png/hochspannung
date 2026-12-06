@@ -184,6 +184,9 @@ body.page.play { padding: 0; height: 100dvh; overflow: hidden; display: grid; pl
 .menu .mn-v { margin: 6px 0 0; padding: 10px 2px 2px; border-top: 1px solid var(--paper3, #E2DCCD); display: grid; gap: 2px; }
 .menu .mn-v b { font-size: 15px; } .menu .mn-v small { font-size: 12px; line-height: 1.35; color: #5b5850; }
 /* rival buying: the row they buy from is marked in their colour and says what they take (review 30 Nov: "the player feels left out") */
-.lad10 .lr.now15 { box-shadow: inset 4px 0 0 var(--c); padding-left: 10px; background: var(--white, #fff); }
-.lad10 .tk15 { flex: 1; display: flex; align-items: center; justify-content: flex-end; gap: 6px; font-size: 15px; white-space: nowrap; }
-.lad10 .tk15 b { font-family: var(--f-d); font-size: 17px; }
+/* a rival's take, printed on the row: a solid rule in their colour, then a hatched plate of their ink (no stretch, no glow) */
+.lad10 .tk15w { flex: 1; display: flex; justify-content: flex-end; gap: 6px; min-width: 0; }
+.lad10 .tk15 { display: flex; align-items: center; gap: 6px; padding: 3px 10px 3px 12px; font-size: 14px; white-space: nowrap;
+  box-shadow: inset 5px 0 0 var(--c); background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c) 16%, transparent) 0 1.5px, transparent 1.5px 5px), var(--paper, #F2EFE7); }
+.lad10 .tk15 b { font-family: var(--f-d); font-size: 16px; }
+.lad10 .tk15w.many .nm { display: none; }
