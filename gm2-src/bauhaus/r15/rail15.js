@@ -61,7 +61,7 @@ export function mount(host, api) {
       if (lifted) { const rs = rising(R, since - .18, { h: S * .05 }); lift = rs.lift; paint = (r) => ({ a: 'plaster', b: 'region', t: rs.prog[r] }); } /* plaster straight to pigment: no red stage */
       if (press && j === api.i) lift = { ...lift, [press]: (lift[press] || 0) - 7 * pressS.x };
       R.draw(g, x - R.W * sc / 2, y - ph / 2 + ph * .03 + 2 * sc, { scale: sc, h0: 3 + 5 * near, lift, paint, shadow: .9 });
-      if (a > .5) { g.fillStyle = 'rgba(22,22,22,' + clamp(1.2 - a * .25) + ')'; g.font = `700 ${Math.round(17 * sc / .64)}px Futura, 'Century Gothic', sans-serif`; g.textAlign = 'left'; g.fillText(MAPS[j].name, x - pw / 2 + 14 * sc, y + ph / 2 - 14 * sc); } }
+      if (a > .5) { g.fillStyle = 'rgba(22,22,22,' + clamp(1.2 - a * .25) + ')'; g.font = `700 ${Math.round(17 * sc / .64)}px Futura, 'Century Gothic', sans-serif`; g.textAlign = 'left'; g.fillText(MAPS[j].name, x - pw / 2 + 14 * sc, y + ph / 2 - 14 * sc, pw - 28 * sc); /* never wider than its card */ } }
   });
   return () => { stop(); off(); removeEventListener('keydown', key); };
 }
