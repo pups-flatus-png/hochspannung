@@ -685,7 +685,12 @@ export function mountScreen(host, o = {}) {
       await tween(D.reduced ? 0 : 600, k => { cash.innerHTML = eur(Math.round(m0 + income * k)); }, { ease: 'out' });
       A(tl, [{ opacity: 1 }, { opacity: 0, transform: 'translateY(40px) scale(.9)' }], 400).then(() => tl.remove()); W.mono?.(false, 1000); await cam.fly(W.frameAll(asp()), 1000); }
     post.power = async (a, ev, before) => { const e = ev.find(x => x.type === 'IncomePaid' && x.pid === a.pid); if (!e) return; const p = before.players[a.pid]; const ids = p.cities.slice(0, e.powered);
-      if (a.pid === ME) await powerSeq(ids, e.income, p.money, ev.find(x => x.type === 'PlantFired')); else if (ids.length) await W.glowAll(ids, p.co, 700); };
+      if (a.pid === ME) await powerSeq(ids, e.income, p.money, ev.find(x => x.type === 'PlantFired'));
+      else if (ids.length && (fast() || D.reduced)) await W.glowAll(ids, p.co, 700);
+      else if (ids.length) { /* a rival's grid lights the same way yours does: current runs out from its first city, link by link */
+        const adj = {}; (p.links || []).forEach(([x, y]) => { (adj[x] ??= []).push(y); (adj[y] ??= []).push(x); });
+        const depth = { [p.cities[0]]: 0 }, q = [p.cities[0]]; while (q.length) { const c = q.shift(); for (const n of adj[c] || []) if (depth[n] == null) { depth[n] = depth[c] + 1; q.push(n); } }
+        await cam.fly({ ...W.frameIds(ids, asp()), yaw: -.6, pitch: .6 }, 800); await W.flow(ids, p.co, depth); await wait(350); } };
     T.powerSeq = () => commit.querySelector('.go')?.click();
   }
 
