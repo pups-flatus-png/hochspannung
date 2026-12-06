@@ -1,4 +1,4 @@
 /* The one place the round-15 build is named. The game shows it in its menu; sw15.js names its offline store after it.
    Ship a change: set BUILD to the current time (date +%s) and a letter, and say in NOTE what changed. */
-self.GM2_BUILD = '1796240374a';
-self.GM2_NOTE = 'Board: regions out of play are plain ivory, no pigment';
+self.GM2_BUILD = '1796581901a';
+self.GM2_NOTE = 'Grid style in the menu: power lines (default), plain lines or embedded';

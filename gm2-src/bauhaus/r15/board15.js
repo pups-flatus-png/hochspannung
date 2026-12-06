@@ -175,7 +175,9 @@ const dp = (p, eps) => { const keep = new Uint8Array(p.length); keep[0] = keep[p
   while (st.length) { const [a, b] = st.pop(); let md = 0, mi = -1; const [ax, az] = p[a], [bx, bz] = p[b], L = Math.hypot(bx - ax, bz - az) || 1e-9;
     for (let i = a + 1; i < b; i++) { const d = Math.abs((bx - ax) * (az - p[i][1]) - (ax - p[i][0]) * (bz - az)) / L; if (d > md) { md = d; mi = i; } }
     if (md > eps) { keep[mi] = 1; st.push([a, mi], [mi, b]); } } return p.filter((_, i) => keep[i]); };
-const LAND = DE.land.map(poly => { const q = poly.map(([x, y]) => sh(warp([wx(x), wz(y)]))); return COMP === 'B' ? chaikin(dp(q, .05)) : COMP === 'S' ? chaikin(chaikin(dp(q, .025))) : chaikin(chaikin(q)); }).filter(p => p.length > 3 && Math.abs(area2(p)) > .02);
+/* every map but Germany stores closed rings (last point = first); Douglas–Peucker then sees a zero-length chord and keeps 2 points */
+const open = (p) => p.length > 1 && p[0][0] === p.at(-1)[0] && p[0][1] === p.at(-1)[1] ? p.slice(0, -1) : p;
+const LAND = DE.land.map(open).map(poly => { const q = poly.map(([x, y]) => sh(warp([wx(x), wz(y)]))); return COMP === 'B' ? chaikin(dp(q, .05)) : COMP === 'S' ? chaikin(chaikin(dp(q, .025))) : chaikin(chaikin(q)); }).filter(p => p.length > 3 && Math.abs(area2(p)) > .02);
 /* the board's edge: a quarter-round over a deep ceramic wall, normals smoothed around the outline so the coast reads as one
    continuous moulded slab instead of a run of flat facets; no flat facets */
 function landSlab(poly, g, r = .0065, depth = .14, K = 3, noTop = false) { const n = poly.length, ccw = area2(poly) > 0;
@@ -326,6 +328,58 @@ for (const k in EDGE) { const E = EDGE[k];
   E.halo = Object.assign(R.add(M_HALO, E.fil.m, [1, 1, 1, 0], ex(MODE.halo, .99, 0, 0)), { visible: false });
   Object.assign(E, { ry: -Math.atan2(E.TB[1] - E.TA[1], E.TB[0] - E.TA[0]), building: false });
   for (const id of [E.a, E.b]) { const T = E.ends[id]; (TERM[id] ??= []).push(TERM[k + '>' + id] = R.add(M_STUD, M4.trs(T[0], -CH.d, T[1]), [1, 1, 1, 0], ex(MODE.ceramic))); } }
+/* ---------- network style (Settings → Grid): A embedded channels, B power lines in a neutral finish, C power lines in the
+   colour of the company that first built them (default). From the placement prototype: Disc masts, two sagging cables per
+   span, a drop onto a terminal bar at each plinth. The channels stay in every style as the network of potential routes */
+let NET = { A: 'A', B: 'B', C: 'C' }[opt.net?.()] || 'C';
+const PY = { h: .118, arm: .02, sag: .018, base: .003 }, CY0 = PY.h - .017;
+const cableY = (t) => CY0 - PY.sag * 4 * t * (1 - t);
+function spanG() { const g = new G(), r = .0017, Wc = [1, 1, 1, 1], N = 14;
+  for (const zs of [-PY.arm, PY.arm]) for (let j = 0; j < N; j++) { const x0 = j / N, x1 = (j + 1) / N, y0 = cableY(x0), y1 = cableY(x1);
+    g.quad([x0, y0 + r, zs], [x1, y1 + r, zs], [x1, y1 - r, zs], [x0, y0 - r, zs], Wc); g.quad([x0, y0 - r, zs], [x1, y1 - r, zs], [x1, y1 + r, zs], [x0, y0 + r, zs], Wc);
+    g.quad([x0, y0, zs - r], [x0, y0, zs + r], [x1, y1, zs + r], [x1, y1, zs - r], Wc); g.quad([x1, y1, zs - r], [x1, y1, zs + r], [x0, y0, zs + r], [x0, y0, zs - r], Wc); }
+  g.e = g.e.map(() => .6); return g; }
+function spanHaloG() { const g = new G(), w = .055, N = 14;
+  for (let j = 0; j < N; j++) { const x0 = j / N, x1 = (j + 1) / N; g.quad([x0, cableY(x0) + .002, -w], [x0, cableY(x0) + .002, w], [x1, cableY(x1) + .002, w], [x1, cableY(x1) + .002, -w], [1, 1, 1, 0]); } return g; }
+/* Disc: a round column under a flat circular cap, insulators hung from the disc's rim */
+function discG() { const g = new G(), T = [1, 1, 1, 1], Dk = c4(C.socket);
+  g.put(lathe([[0, 0], [.011, 0], [.011, .0035], [.0085, .0055], [.0058, .009], [.0044, PY.h - .007], [0, PY.h - .007]], 20, () => Dk, new G(), true), 0, 0, 0);
+  g.put(lathe([[0, 0], [.0044, 0], [.0044, PY.h - .012], [0, PY.h - .012]], 20, () => T, new G(), true), 0, .008, 0);
+  g.put(lathe([[0, 0], [.027, 0], [.027, .0028], [.0255, .0042], [0, .0042]], 40, () => T, new G(), true), 0, PY.h - .0065, 0);
+  for (const s of [-1, 1]) g.put(lathe([[0, 0], [.0024, 0], [.0024, .0105], [0, .0105]], 10, () => Dk, new G(), true), 0, CY0 + .0005, s * PY.arm);
+  return g; }
+const M_PYLON = mk(discG()), M_SPAN = mk(spanG()), M_SPANHALO = mk(spanHaloG());
+const DROP_Y = FY - PY.base + .007;
+const M_DROP = mk((() => { const g = new G(), r = .0015, Wc = [1, 1, 1, 1], N = 10, y = t => lerp(CY0, DROP_Y, t) - .006 * 4 * t * (1 - t), z = (s, t) => s * PY.arm * lerp(1, .55, t);
+  for (const s of [-1, 1]) for (let j = 0; j < N; j++) { const x0 = j / N, x1 = (j + 1) / N, y0 = y(x0), y1 = y(x1), a = z(s, x0), b = z(s, x1);
+    g.quad([x0, y0 + r, a], [x1, y1 + r, b], [x1, y1 - r, b], [x0, y0 - r, a], Wc); g.quad([x0, y0 - r, a], [x1, y1 - r, b], [x1, y1 + r, b], [x0, y0 + r, a], Wc);
+    g.quad([x0, y0, a - r], [x0, y0, a + r], [x1, y1, b + r], [x1, y1, b - r], Wc); g.quad([x1, y1, b - r], [x1, y1, b + r], [x0, y0, a + r], [x0, y0, a - r], Wc); }
+  g.e = g.e.map(() => .6); return g; })());
+const M_BAR = mk(new G().put(box(.008, .007, PY.arm * 1.1 + .01, [1, 1, 1, 1]), 0, .0035, 0));
+const DROPS = {}, NEUTRAL = { pylon: c4('#E4DBC9', 1), cable: c4('#4B453D', 1) };
+function setDrops(id) { const f = F[id]; for (const Dr of DROPS[id] || []) { const E = Dr.E, c = [P[id][0] + f.sx, P[id][1]], T = E.ends[id];
+  const l = Math.hypot(T[0] - c[0], T[1] - c[1]) || 1, ux = (T[0] - c[0]) / l, uz = (T[1] - c[1]) / l;
+  const e = stationEdge(id, ux, uz), m = .018 /* the bar sits wholly on the plinth, never over a corner */, cx = P[id][0] + f.sx, z0 = P[id][1] - f.d / 2, z1 = P[id][1] + f.d / 2 + (uz > 0 ? f.sd : 0);
+  const L = [Math.min(cx + f.w / 2 - m, Math.max(cx - f.w / 2 + m, e[0] - ux * .008)), Math.min(z1 - m, Math.max(z0 + m, e[1] - uz * .008))], onStrip = L[1] > P[id][1] + f.d / 2;
+  Dr.c.m = segM(T[0], T[1], L[0], L[1], PY.base); Dr.bar.m = M4.trs(L[0], (onStrip ? FYS : FY) + f.dip, L[1], -Math.atan2(L[1] - T[1], L[0] - T[0])); } }
+const showDrop = (Dr, on, first) => { Dr.c.visible = Dr.bar.visible = on; Dr.c.tint = first || NEUTRAL.cable; Dr.bar.tint = first || NEUTRAL.pylon; };
+function spanAB(E, from, i) { const rev = E.ends[from] !== E.TA, a = rev ? E.pts[E.n - i] : E.pts[i], b = rev ? E.pts[E.n - i - 1] : E.pts[i + 1]; return [a, b]; }
+function orient(E, from) { E.cab.forEach((c, i) => { const [a, b] = spanAB(E, from, i); c.m = E.chalo[i].m = segM(a[0], a[1], b[0], b[1], PY.base); }); }
+for (const k in EDGE) { const E = EDGE[k];
+  /* masts every ~0.2 from terminal to terminal; a short link is a single span: no mid-mast crowding the plinths */
+  const L = Math.hypot(E.TB[0] - E.TA[0], E.TB[1] - E.TA[1]), n = Math.max(1, Math.round(L / .2));
+  Object.assign(E, { n, builder: null, pts: Array.from({ length: n + 1 }, (_, i) => [lerp(E.TA[0], E.TB[0], i / n), lerp(E.TA[1], E.TB[1], i / n)]) });
+  E.pyl = E.pts.map(q => Object.assign(R.add(M_PYLON, M4.trs(q[0], PY.base, q[1], E.ry), NEUTRAL.pylon, ex(MODE.ceramic)), { visible: false }));
+  E.cab = E.pts.slice(1).map(() => Object.assign(R.add(M_SPAN, M4.id(), NEUTRAL.cable, ex(MODE.filament, 1, 0, 1.2)), { visible: false }));
+  E.chalo = E.cab.map(() => Object.assign(R.add(M_SPANHALO, M4.id(), [1, 1, 1, 0], ex(MODE.halo, .99, 0, 0)), { visible: false }));
+  E.drop = {}; for (const id of [E.a, E.b]) (DROPS[id] ??= []).push(E.drop[id] = { E, c: Object.assign(R.add(M_DROP, M4.id(), NEUTRAL.cable, ex(MODE.filament, 1, 0, 1.2)), { visible: false }), bar: Object.assign(R.add(M_BAR, M4.id(), NEUTRAL.pylon, ex(MODE.ceramic)), { visible: false }) });
+  orient(E, E.a); }
+/* the overhead line's resting state for the current style: built routes stand, unbuilt ones show only their channel */
+function overheadState(k) { const E = EDGE[k], o = S.edges[k], built = !!o?.length && !E.pending;
+  if (!built) E.builder = null; else if (E.builder == null) E.builder = o[0];
+  if (E.building) return; const show = NET !== 'A' && built, first = NET === 'C' && E.builder != null ? c4(PL[E.builder], 1) : null;
+  E.pyl.forEach((q, i) => { q.visible = show; q.tint = first || NEUTRAL.pylon; q.m = M4.trs(E.pts[i][0], PY.base, E.pts[i][1], E.ry); q.ex[2] = 0; });
+  E.cab.forEach((c, i) => { c.visible = show; c.tint = first || NEUTRAL.cable; if (!show) E.chalo[i].visible = false; }); Object.values(E.drop).forEach(Dr => showDrop(Dr, show, first)); }
 const COST = 'B'; /* cost terminals: the link cost on a disc at the channel's midpoint */
 const CT = { r: .027, h: .0072, aw: .062, ad: .036, ah: .0014 };
 const M_CTB = mk(lathe([[0, 0], [CT.r, 0], [CT.r, CT.h - .0016], [CT.r - .0016, CT.h], [0, CT.h]], 40, () => [1, 1, 1, 1], new G(), false, (k) => k === 2 ? 1 : 0));
@@ -357,7 +411,7 @@ function setFound(id) { const [x0, z0] = P[id], f = F[id], x = x0 + f.sx, z = z0
   const zb = z + f.sd / 2, db = f.d + f.sd; /* the whole station: plateau plus strip */
   f.it.m = M4.trs(x, y, z, 0, f.w, 1, f.d); f.strip.m = M4.trs(x, y, z + f.d / 2 + f.sd / 2, 0, f.w, 1, f.sd); f.blob.m = M4.trs(x, .0005, zb, 0, f.w + 2 * FOOT_M, 1, db + 2 * FOOT_M);
   f.frame.m = M4.trs(x, .0007, zb, 0, f.w + .03, 1, db + .03); f.lum.m = M4.trs(x, .0009, zb, 0, f.w + .026, 1, db + .026);
-  f.pips.forEach((p, i) => p.m = M4.trs(x + [.045, -.045, 0][i], /* pips sit where their buildings end up: right, left, centre */ FY + y + .0006, z + f.d / 2 - .016)); }
+  f.pips.forEach((p, i) => p.m = M4.trs(x + [.045, -.045, 0][i], /* pips sit where their buildings end up: right, left, centre */ FY + y + .0006, z + f.d / 2 - .016)); setDrops(id); }
 /* the plinth eases to the size its occupancy needs */
 function growFound(id, n, ms = 260) { const f = F[id], [w1, d1, z1] = FSZ[Math.min(3, n)], w0 = f.w, d0 = f.d, z0 = f.sz; if (w0 === w1 && d0 === d1 && z0 === z1) return;
   tween(D.reduced ? 0 : ms, k => { f.w = lerp(w0, w1, k); f.d = lerp(d0, d1, k); f.sz = lerp(z0, z1, k); setFound(id); R.invalidate(); }, { ease: 'inout', hold: R.hold }); }
@@ -625,7 +679,7 @@ function refresh() {
   for (const c of DE.cities) { const id = c.id, o = S.occ[id], av = AV[id], f = F[id];
     f.frame.visible = av.ok; f.pips.forEach((p, i) => { const own = o[i];
       p.tint = own != null ? c4(PL[own], 1) : [1, 1, 1, 0]; p.ex = own == null && i === o.length && av.ok ? ex(MODE.paint, 1, .5) : ex(MODE.paint, i < S.step || own != null ? 1 : .35); }); }
-  for (const k in EDGE) { const o = S.edges[k], E = EDGE[k]; E.inlay.visible = !!o?.length && !E.pending; if (o?.length) E.inlay.tint = c4(PL[o[0]], 1); }
+  for (const k in EDGE) { const o = S.edges[k], E = EDGE[k]; E.inlay.visible = !!o?.length && !E.pending; if (o?.length) E.inlay.tint = c4(PL[o[0]], 1); overheadState(k); }
   R.invalidate();
 }
 async function snap(pc, id, path, added) {
@@ -687,6 +741,11 @@ async function connect(path, added, p, id) {
     cue('city.connect', { id, player: p }); };
   if (path.length < 2) { flash(); return; }
   if (D.reduced) { added.forEach(lay); refresh(); flash(); return; }
+  if (NET !== 'A') { /* power lines: each new route is built mast by mast out of the existing network; routes already standing carry a pulse */
+    for (let i = 0; i < path.length - 1; i++) { const k = ekey(path[i], path[i + 1]), E = EDGE[k], first = added.includes(k) && S.edges[k].length === 1;
+      flashStud(TERM[k + '>' + path[i]]); if (added.includes(k)) lay(k);
+      await (first ? construct(E, path[i], p) : pulseE(E, path[i], p)); flashStud(TERM[k + '>' + path[i + 1]]); }
+    refresh(); flash(); return; }
   /* the route as terminal points: each link runs terminal to terminal; legs across a city run under its plinth, unseen */
   const pts = [P[path[0]]], studs = [null];
   for (let i = 0; i < path.length - 1; i++) { const k = ekey(path[i], path[i + 1]), E = EDGE[k]; pts.push(E.ends[path[i]], E.ends[path[i + 1]], P[path[i + 1]]);
@@ -702,7 +761,33 @@ async function connect(path, added, p, id) {
     R.invalidate(); }, { ease: 'inout', hold: R.hold });
   sparks.forEach(s => { s.visible = false; s.ex[3] = MODE.glow; }); delete LOOK.plCol; R.lights[0] = [0, 0, 0, 0]; added.forEach(k => { if (!done.has(k)) lay(k); }); refresh(); flash();
 }
-const pmode = (E, k) => { E.fil.ex[3] = MODE.filament + k; E.halo.ex[3] = MODE.halo + k; };
+/* building a power line: the channel lights for a moment, masts rise one after another from the network's side, each span
+   of cable is drawn out to the next mast as it stands, then a current runs the finished line */
+const waitMs = (ms) => tween(1, () => {}, { delay: ms, hold: R.hold });
+async function construct(E, from, p) { E.building = true; E.builder = p;
+  const first = NET === 'C' ? c4(PL[p], 1) : null, rev = E.ends[from] !== E.TA, A = E.ends[from], B = rev ? E.TA : E.TB;
+  E.pyl.forEach(q => { q.visible = false; q.tint = first || NEUTRAL.pylon; }); E.cab.forEach(c => { c.visible = false; c.tint = first || NEUTRAL.cable; c.ex[0] = 0; }); Object.values(E.drop).forEach(Dr => showDrop(Dr, false)); orient(E, from);
+  E.fil.m = segM(A[0], A[1], B[0], B[1], FIL_Y); E.fil.visible = true;
+  tween(320, k => { E.fil.ex[0] = 1.1; E.fil.ex[2] = lerp(0, 1.15, k); R.invalidate(); }, { ease: 'out', hold: R.hold })
+    .then(() => tween(260, k => { E.fil.ex[0] = 1.1 * (1 - k); R.invalidate(); }, { hold: R.hold })).then(() => { if (!S.powered) E.fil.visible = false; });
+  await waitMs(140);
+  for (let j = 0; j <= E.n; j++) { const i = rev ? E.n - j : j, q = E.pyl[i], [x, z] = E.pts[i]; q.visible = true;
+    tween(300, k => { q.m = M4.trs(x, PY.base, z, E.ry, 1, Math.max(.001, k), 1); q.ex[2] = .9 * (1 - Math.min(1, k)); R.invalidate(); }, { spring: springCurve(520, 24, 1), hold: R.hold });
+    if (j > 0) { const c = E.cab[j - 1], [a, b] = spanAB(E, from, j - 1); c.visible = true;
+      tween(200, k => { c.m = segM(a[0], a[1], lerp(a[0], b[0], k), lerp(a[1], b[1], k), PY.base); R.invalidate(); }, { ease: 'inout', delay: 60, hold: R.hold }); }
+    if (j === 0) showDrop(E.drop[from], true, first); cue('grid.mast', { k: j }); await waitMs(105); }
+  showDrop(E.drop[E.a === from ? E.b : E.a], true, first);
+  await waitMs(220); orient(E, from); E.building = false; cue('grid.built', { player: p });
+  await pulseE(E, from, p); }
+/* the player rides in the mode's decimal (9.1–9.6 / 10.1–10.6), which the shader maps to that player's light */
+const pmode = (E, k) => { E.fil.ex[3] = MODE.filament + k; E.halo.ex[3] = MODE.halo + k; E.cab.forEach(c => c.ex[3] = MODE.filament + k); Object.values(E.drop).forEach(Dr => Dr.c.ex[3] = MODE.filament + k); E.chalo.forEach(h => h.ex[3] = MODE.halo + k); };
+/* a current running the power line once, in the direction of travel, in the colour of the player whose link it is */
+async function pulseE(E, from, p) { if (NET === 'A' || !E.cab[0].visible) return; orient(E, from); const L = Math.hypot(E.TB[0] - E.TA[0], E.TB[1] - E.TA[1]);
+  E.chalo.forEach(h => h.visible = true); if (p != null) pmode(E, (p + 1) / 10);
+  await tween(cl(L / 3.2 * 1000, 240, 700), k => { const f = k * 1.15; E.cab.forEach((c, i) => { c.ex[0] = 1.1; c.ex[2] = f * E.n - i; E.chalo[i].ex[0] = 1; E.chalo[i].ex[2] = f * E.n - i; }); R.invalidate(); }, { ease: 'linear', hold: R.hold });
+  if (S.powered) { pmode(E, E.pk || 0); return; }
+  await tween(300, k => { E.cab.forEach((c, i) => { c.ex[0] = 1.1 * (1 - k); E.chalo[i].ex[0] = 1 - k; }); R.invalidate(); }, { hold: R.hold });
+  pmode(E, 0); E.chalo.forEach(h => h.visible = false); }
 const lift = (p) => hex(PL[p]).slice(0, 3).map(v => v * .65 + .35);
 const HOV = .3;
 const pick = (e) => { const g = R.groundHit(e.clientX, e.clientY, FY); if (!g) return null; let best = null, bd = .3; for (const c of DE.cities) { const d = Math.hypot(P[c.id][0] - g[0], P[c.id][1] - g[2]); if (d < bd) { bd = d; best = c.id; } } return best; };
@@ -712,7 +797,8 @@ const baseHi = (id) => S.powered && pieces.some(q => q.city === id && q.p === S.
 function power(p, ids, src, onEach, instant = D.reduced) { S.powered = true; const run = ++powerRun, set = new Set(ids);
   const mine = pieces.filter(q => q.p === p && set.has(q.city)), mineE = Object.keys(EDGE).filter(k => S.edges[k]?.includes(p) && !EDGE[k].pending);
   const glowE = (E, v, f = E.fil.ex[2]) => { const own = E.inlay.visible; E.pk = v > 0 ? (p + 1) / 10 : 0; pmode(E, E.pk); E.inlay.ex[0] = v * .35; E.fil.ex[0] = v * 1.1; E.fil.ex[2] = f;
-    E.fil.visible = own && v > 0; E.halo.ex[0] = v; E.halo.ex[2] = f; E.halo.visible = own && v > 0; };
+    const emb = NET === 'A'; E.fil.visible = emb && own && v > 0; E.halo.ex[0] = v; E.halo.ex[2] = f; E.halo.visible = emb && own && v > 0;
+    E.cab.forEach((c, i) => { c.ex[0] = emb ? 0 : v * 1.1; c.ex[2] = f * E.n - i; const h = E.chalo[i]; h.ex[0] = v; h.ex[2] = f * E.n - i; h.visible = !emb && own && v > 0 && c.visible; }); Object.values(E.drop).forEach(Dr => Dr.c.ex[0] = emb ? 0 : v * 1.1); };
   const light = (q) => { const g0 = q.glow, fi = F[q.city].it, fl = F[q.city].lum; fl.visible = true;
     return tween(instant ? 0 : 420, k => { q.glow = lerp(g0, .62, k); fi.ex[2] = .35 * k; fl.ex[0] = k; upd(q); }, { ease: 'out', hold: R.hold }).then(() => run === powerRun && cue('city.lightup', { id: q.city })); };
   /* arrival time at each city: Dijkstra over the player's links at a constant current speed from the first city */
@@ -776,6 +862,7 @@ const W = { R, K, FOV, onFrame: null, netSet: new Set(), inPlay: regOk,
   glowAll(ids, co) { const p = PID[co]; if (p == null) return Promise.resolve(); return power(p, ids, ids.slice(0, 1), null, true); },
   mono(on, ms = 700) { const b0 = LOOK.board, b1 = (LIGHT0.board ?? 1) * (on ? .78 : 1); return tween(D.reduced ? 0 : ms, k => { LOOK.board = lerp(b0, b1, k); R.invalidate(); }, { ease: 'inout', hold: R.hold }); },
   setSpot(co) { const p = co == null ? null : PID[co]; pieces.forEach(q => { q.spot = p != null && q.p === p; q.it.ex[2] = q.spot ? .45 : 0; }); R.invalidate(); },
+  setNet(v) { if (!{ A: 1, B: 1, C: 1 }[v] || v === NET) return; NET = v; for (const k in EDGE) EDGE[k].building = false; refresh(); },
   sink() { REGS.on = REGK.map(() => 0); moveRegions(true); },
   rise() { REGS.on = INPLAY.slice(); return moveRegions(); },
   showPlants: () => Promise.resolve(), focusPlant() {}, /* this board carries no plant models; the plants live in the desk */

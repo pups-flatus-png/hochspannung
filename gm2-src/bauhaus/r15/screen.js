@@ -117,8 +117,9 @@ export function mountScreen(host, o = {}) {
   { const mb = menuLi.querySelector('button'); mb.onclick = () => { const was = stage.querySelector('.menu'); was?.remove(); mb.setAttribute('aria-expanded', !was); if (was) return;
       const m = h('div', 'menu', `<div class="mn-g" role="group" aria-label="Rival turns"><span class="lbl">Rival turns</span><div class="mn-seg" data-k="rivals"><button aria-pressed="${prefs.rivals === 'step'}" data-v="step">Step</button><button aria-pressed="${prefs.rivals === 'watch' || !prefs.rivals}" data-v="watch">Watch</button><button aria-pressed="${fast()}" data-v="fast">Fast</button></div></div>
         <div class="mn-g" role="group" aria-label="Round poster"><span class="lbl">Round poster</span><div class="mn-seg" data-k="auto"><button aria-pressed="${!prefs.auto}" data-v="">On tap</button><button aria-pressed="${!!prefs.auto}" data-v="1">Automatic</button></div></div>
+        <div class="mn-g" role="group" aria-label="Grid"><span class="lbl">Grid</span><div class="mn-seg" data-k="grid"><button aria-pressed="${(prefs.grid || 'C') === 'C'}" data-v="C">Power lines</button><button aria-pressed="${prefs.grid === 'B'}" data-v="B">Plain lines</button><button aria-pressed="${prefs.grid === 'A'}" data-v="A">Embedded</button></div></div>
         <button class="mn-i" data-k="rules">Rules</button><button class="mn-i" data-k="leave">Save and leave</button><button class="mn-i mn-quit" data-k="quit">Abandon game</button>${verHTML()}`); stage.appendChild(m); A(m, [{ transform: 'translateY(-10px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 240);
-      m.querySelectorAll('.mn-seg button').forEach(b => b.onclick = () => { const g = b.parentElement; if (g.dataset.k === 'auto') prefs.auto = !!b.dataset.v; else prefs.rivals = b.dataset.v; g.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+      m.querySelectorAll('.mn-seg button').forEach(b => b.onclick = () => { const g = b.parentElement; if (g.dataset.k === 'auto') prefs.auto = !!b.dataset.v; else if (g.dataset.k === 'grid') { prefs.grid = b.dataset.v; W.setNet(prefs.grid); try { localStorage.setItem('gm2-14-prefs', JSON.stringify(prefs)); } catch {} } else prefs.rivals = b.dataset.v; g.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
       m.querySelector('[data-k="leave"]').onclick = () => { m.remove(); o.onLeave?.(); };
       confirm2(m.querySelector('[data-k="quit"]'), 'Tap again to abandon', () => { m.remove(); o.onQuit?.(); }); m.querySelector('[data-k="rules"]').onclick = () => { m.remove(); mb.setAttribute('aria-expanded', 'false'); }; }; }
   /* the fuel market, one tap away in every phase. Round 9: the button sits on the map's top-left corner (not in the
@@ -163,7 +164,7 @@ export function mountScreen(host, o = {}) {
     pop.style.left = left + 'px'; pop.style.top = ((br.bottom - sr.top) / sc + 12) + 'px'; pop.style.setProperty('--nx', (cx - left) + 'px'); lid(pop, true); }
 
   const T0 = {}, T = T0;
-  const liveC = {}; /* round 14: city counts shown while builds are still being drawn */ const W = createBoard(cv, view(), { owners: St().owners, me: ME, preserve: !!o.preserve, names: () => prefs.names }), R = W.R; const asp = () => world.clientWidth / Math.max(1, world.clientHeight);
+  const liveC = {}; /* round 14: city counts shown while builds are still being drawn */ const W = createBoard(cv, view(), { owners: St().owners, me: ME, preserve: !!o.preserve, names: () => prefs.names, net: () => prefs.grid }), R = W.R; const asp = () => world.clientWidth / Math.max(1, world.clientHeight);
   const cam = attachCamera(R, cv, { home: () => W.frameAll(asp()), onMove: () => place(), lim: W.lim, claim: (e) => W.claim(e) });
   cam.set(W.frameAll(asp()), true); R.resize(); W.onFrame = () => place();
   /* the board letters names, prices and link costs itself: the DOM names stay as the accessible city buttons, visually hidden; the DOM cost tags go */
