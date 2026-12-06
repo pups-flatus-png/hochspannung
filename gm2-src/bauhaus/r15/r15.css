@@ -200,3 +200,7 @@ body.page.play { padding: 0; height: 100dvh; overflow: hidden; display: grid; pl
 .mk9-nx { font-size: 14px; } .mk9-nx b { font-size: 24px; } .mk9-l { font-size: 15px; min-width: 64px; } .mk9-up { font-size: 15px; padding: 3px 8px; }
 .mk9-lad { gap: 5px; } .mk9-c { grid-template-rows: minmax(0, 1fr) auto; } .mk9-c > div { gap: 3px; padding: 4px; align-content: space-evenly; }
 .mk9-lad, .mk9-c { min-height: 0; } .mk9-c > div { min-height: 0; } .mk9-c i { height: auto; min-height: 0; } .mk9-c small { font-size: 15px; font-family: var(--f-d); }
+/* the plant just bought carries a yellow tab, so it is clear which one moves in when another is given up */
+.dsc-b.new14 .po { box-shadow: inset 0 0 0 4px var(--yellow); }
+.nw14 { position: absolute; left: 8px; top: 8px; z-index: 2; background: var(--yellow); color: var(--ink); font: 700 13px/1 var(--f-d); text-transform: uppercase; letter-spacing: .08em; padding: 5px 8px; box-shadow: 0 3px 0 var(--ink); }
+.dsc-b[disabled] { cursor: default; } .dsc-b[disabled]:hover .po { box-shadow: none; } .dsc-b.new14[disabled]:hover .po { box-shadow: inset 0 0 0 4px var(--yellow); }

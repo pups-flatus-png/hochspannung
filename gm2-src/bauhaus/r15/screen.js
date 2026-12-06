@@ -284,10 +284,23 @@ export function mountScreen(host, o = {}) {
       if (nb === bid) { A(vv, [{ transform: 'translateX(0)' }, { transform: `translateX(${dir > 0 ? 6 : -6}px)` }, { transform: 'none' }], 200); return; }
       bid = nb; goLabel(au); const old = vv.querySelector(':scope > span:last-child'); const nw = h('span', 'in', eur(bid)); vv.appendChild(nw); const up = dir > 0 ? -1 : 1;
       A(old, [{ transform: 'none' }, { transform: `translateY(${up * 105}%)` }], 240).then(() => old.remove()); A(nw, [{ transform: `translateY(${-up * 105}%)` }, { transform: 'none' }], 240).then(() => nw.classList.remove('in')); }
+    const wonBy = (pid) => phEv.filter(e => e.type === 'PlantWon' && e.pid === pid).at(-1)?.plant; /* the plant just bought: the one that moves in */
+    const dscHTML = (pid, sel) => `<div class="dsc">${St().players[pid].plants.map(n => `<button class="dsc-b${n === sel ? ' on14' : ''}${n === wonBy(pid) ? ' new14' : ''}" data-n="${n}" aria-pressed="${n === sel}" aria-label="Give up plant ${n}"${pid === ME ? '' : ' disabled'}>${poster(E, n, { slots: false })}${n === wonBy(pid) ? '<span class="nw14">New</span>' : ''}${n === sel ? '<span class="dsc14">Give up</span>' : ''}</button>`).join('')}</div>`;
+    /* giving up a plant, in three beats: the one that goes is stamped and lifts, then drops off the desk; the new plant
+       travels across into the place it leaves, and the row closes up behind it (FLIP, so every card moves from where it was) */
+    async function outIn(pid, n) { const row = dec.querySelector('.dsc'); const out = row?.querySelector(`.dsc-b[data-n="${n}"]`); if (!out || D.reduced) return;
+      if (!out.querySelector('.dsc14')) { out.classList.add('on14'); out.insertAdjacentHTML('beforeend', '<span class="dsc14">Give up</span>'); }
+      await A(out, [{ transform: 'none' }, { transform: 'translateY(4px) scale(.97)', offset: .3 }, { transform: 'translateY(-14px) rotate(-1.5deg)' }], 340, { easing: 'cubic-bezier(.3,0,.2,1)', fill: 'forwards' });
+      await A(out, [{ transform: 'translateY(-14px) rotate(-1.5deg)', opacity: 1 }, { transform: 'translateY(140%) rotate(-9deg)', opacity: 0 }], 460, { easing: 'cubic-bezier(.5,0,.9,.5)', fill: 'forwards' });
+      const cards = [...row.children].filter(c => c !== out), r0 = new Map(cards.map(c => [c, c.getBoundingClientRect()])); const nw = row.querySelector('.new14');
+      if (nw && nw !== out) { out.replaceWith(nw); nw.style.zIndex = 3; } else out.remove(); /* the newcomer travels above the cards it passes */
+      await Promise.all(cards.map(c => { const a = r0.get(c), b = c.getBoundingClientRect(), dx = a.left - b.left; if (Math.abs(dx) < 1) return null; const lead = c === nw;
+        return A(c, lead ? [{ transform: `translate(${dx}px, 0)` }, { transform: `translate(${dx * .5}px, -18px)`, offset: .5 }, { transform: 'none' }] : [{ transform: `translate(${dx}px, 0)` }, { transform: 'none' }], lead ? 620 : 420, { easing: 'cubic-bezier(.4,0,.2,1)', delay: lead ? 0 : 160 }); }));
+      if (nw && nw !== out) await A(nw, [{ boxShadow: `0 0 0 0 ${PAL.yellow}` }, { boxShadow: `0 0 0 6px ${PAL.yellow}` }, { boxShadow: `0 0 0 0 ${PAL.yellow}` }], 360); if (nw) nw.style.zIndex = ''; await wait(250); }
     function drawDiscard(mine) { const s = St(); const pid = E.actor(s);
-      if (!mine) { dec.innerHTML = `${head(`${nameOf(s.players[pid].co)} keeps three`)}`; waiting(pid); return; }
+      if (!mine) { dec.innerHTML = `${head(`${nameOf(s.players[pid].co)} keeps three`, 'One plant has to go.')}${dscHTML(pid, null)}`; waiting(pid); return; }
       /* round 14: tap the plant to give up, then confirm (nothing is thrown away on the first tap) */
-      dec.innerHTML = `${head('Keep three plants', 'Tap the plant you give up, then confirm.')}<div class="dsc">${s.players[ME].plants.map(n => `<button class="dsc-b${n === dropSel ? ' on14' : ''}" data-n="${n}" aria-pressed="${n === dropSel}" aria-label="Give up plant ${n}">${poster(E, n, { slots: false })}${n === dropSel ? '<span class="dsc14">Give up</span>' : ''}</button>`).join('')}</div>`;
+      dec.innerHTML = `${head('Keep three plants', 'Tap the plant you give up, then confirm.')}${dscHTML(ME, dropSel)}`;
       dec.querySelectorAll('.dsc-b').forEach(b => b.onclick = () => { dropSel = +b.dataset.n === dropSel ? null : +b.dataset.n; drawDiscard(true); });
       setCommit(null, dropSel != null ? `Confirm · give up plant ${dropSel}` : 'Choose a plant to give up', null, () => { const n = dropSel; dropSel = null; human({ type: 'DISCARD', plant: n }); }, { go: dropSel == null }); }
     render = () => { const s = St(), V = view(), a = E.actor(s), mine = a === ME; const money = s.players[ME].money;
@@ -342,12 +355,13 @@ export function mountScreen(host, o = {}) {
       A(tag, [{ opacity: 1 }, { opacity: 0 }], 260).then(() => tag.remove());
       await A(fly, [{ transform: 'none' }, { transform: 'translateY(-24px) rotate(-3deg)', offset: .25 }, { transform: `translate(${x1 + w1 / 2 - x0 - w0 / 2}px, ${y1 + h1 / 2 - y0 - h0 / 2}px) scale(${Math.min(.5, h1 / h0)})`, opacity: .9 }], 800);
       fly.remove(); if (dst) A(dst, [{ transform: 'scale(1.05)', background: PAL.yellow }, { transform: 'none' }], 420); }
-    pre.auction = async (a) => { if (a.pid === ME) return;
+    pre.auction = async (a) => { if (a.type === 'DISCARD') { await outIn(a.pid, a.plant); return; } if (a.pid === ME) return;
       if (a.type === 'OPEN') { rivalSel = a.plant; render(); await wait(300); await flyBid(a.pid, a.bid); }
       if (a.type === 'RAISE') await flyBid(a.pid, a.bid);
       if (a.type === 'DROP' || a.type === 'PASS') { const chip = stage.querySelector(`.pl[data-pid="${a.pid}"]`); await A(chip, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(8px)', opacity: .5 }, { transform: 'none', opacity: 1 }], 420); } };
     post.auction = async (a, ev) => { const won = ev.find(x => x.type === 'PlantWon'); if (won) { await sold(won); rivalSel = null; sel = null; } };
     T.sel = (n) => { sel = n; render(); };
+    T.outIn = outIn; T.drawDiscard = drawDiscard; T.phEv = phEv; /* test hooks for the give-up sequence */
     T.reopen = () => { prevCur = null; render(); }; /* round 14: a screen built ahead opens its market only when it is shown */
   }
 
