@@ -156,3 +156,12 @@
 .rc16-s span { position: absolute; top: 4px; transform: translateX(-50%); white-space: nowrap; }
 .rc16-f { display: flex; align-items: center; gap: 8px; margin: 10px 20px 0; padding-top: 12px; border-top: 3px solid var(--ink); font-size: 14px; }
 .rc16-sun { flex: none; width: 14px; height: 14px; border-radius: 50%; background: var(--yellow); box-shadow: 0 0 0 2px var(--ink); }
+
+/* the whole-map button joins the Market/Race row: same height and top, the same ink frame and hard offset shadow;
+   black corners of the view around a yellow square of the map, inverted while the view is from above (user, 2026-12-09) */
+.screen .cam-ov { top: 12px !important; right: 16px !important; width: 60px !important; height: 60px !important; border-radius: 0 !important;
+  background: var(--white) !important; color: var(--ink) !important; box-shadow: 0 0 0 2px var(--ink), 4px 4px 0 var(--ink) !important; }
+.screen .cam-ov svg { width: 32px; height: 32px; stroke-width: 2.6; stroke-linecap: square; }
+.screen .cam-ov svg rect { fill: var(--yellow); }
+.screen .cam-ov[aria-pressed="true"] { background: var(--ink) !important; color: var(--white) !important; }
+.screen .cam-ov:active { transform: translate(2px, 2px); box-shadow: 0 0 0 2px var(--ink), 2px 2px 0 var(--ink) !important; }
