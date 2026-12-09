@@ -377,6 +377,8 @@ export function mountScreen(host, o = {}) {
       if (!mine) { waiting(a); return; }
       if (au) setCommit('Drop out', `Raise to ${eur(bid)}`, () => human({ type: 'DROP' }), () => human({ type: 'RAISE', bid }), { go: min > money, arm: 'Tap again' });
       else setCommit('Pass', `Open at ${eur(bid)}`, () => human({ type: 'PASS' }), () => human({ type: 'OPEN', plant: sel, bid }), { ghost: Q.mustBuyR1(s, ME), go: sel == null || min > money, arm: 'Tap again' });
+      if (mine && !au && sel != null && sel !== T._grow) { const ch = dec.querySelector('.bid9 .b6-pl'), cd = dec.querySelector('.mk.sel'); if (T._grow !== undefined) F.grow(ch, cd); } /* P-M16: the chosen card's number grows into the bid panel (not on the first draw: the deal plays then) */
+      T._grow = mine && !au ? sel : undefined;
       hold24(); };
     /* LS24: hold a plant card and it turns toward you on its left edge and grows; let go and it turns back */
     const hold24 = () => dec.querySelectorAll('.mk[data-n], .mk-fr > .po[data-n]').forEach(c => { let t = 0; const off = () => { clearTimeout(t); c.classList.remove('tw16'); };
@@ -385,13 +387,13 @@ export function mountScreen(host, o = {}) {
     async function flyBid(pid, value) { const co = St().players[pid].co; const chip = stage.querySelector(`.pl[data-pid="${pid}"]`), win = dec.querySelector('.bid-win'); if (!chip || !win) return;
       const [cx, cy] = rootLoc(chip), [wx, wy, ww, wh] = rootLoc(win); const fly = h('div', 'bid-fly', `${coMark(co, 44)}<b class="num">${eur(value)}</b>`); Object.assign(fly.style, { left: cx + 'px', top: cy + 'px' }); root.appendChild(fly);
       A(chip, [{ transform: 'none' }, { transform: 'translateY(6px)' }, { transform: 'none' }], 300); const fw = fly.offsetWidth, fh = fly.offsetHeight; const ty = wy + (wh - fh) / 2 - cy, tx = wx + ww - fw - cx;
-      await A(fly, [{ transform: 'translate(0,-30px)', opacity: 0 }, { transform: 'translate(0,0)', opacity: 1, offset: .15 }, { transform: `translate(0, ${ty}px)`, offset: .55 }, { transform: `translate(${tx}px, ${ty}px)` }], 900);
+      await A(fly, [{ transform: 'translate(0,-30px)', opacity: 0 }, { transform: 'translate(0,0)', opacity: 1, offset: .15 }, { transform: `translate(0, ${ty}px)`, offset: .55 }, { transform: `translate(${tx}px, ${ty}px)` }], F.dampMs('bid', 900)); /* P-M20: later rival bids fly faster */
       const v = dec.querySelector('.bid-v'); v.innerHTML = `<span>${eur(value)}</span>`; await A(fly, [{ opacity: 1 }, { opacity: 0 }], 220); fly.remove(); A(win, [{ background: PAL.yellow }, { background: 'var(--white)' }], 500); }
     /* a plant is sold: a banner on the plant names the buyer and the price, then the card flies to the buyer */
     async function sold(ev) { const card = dec.querySelector(`.mk[data-n="${ev.plant}"]`); const co = St().players[ev.pid].co; if (!card) return;
       const [x0, y0, w0, h0] = rootLoc(card); const tag = h('div', 'sold-tag sold7', `${coMark(co, 40)}<span>${ev.pid === ME ? 'You buy' : nameOf(co) + ' buys'}</span><b class="num">${eur(ev.price)}</b>`); tag.style.setProperty('--c', CO_BH[co].col); root.appendChild(tag);
       Object.assign(tag.style, { left: (x0 + 6) + 'px', top: (y0 + h0 * .16) + 'px', width: (w0 - 12) + 'px' }); tag.setAttribute('role', 'status');
-      await A(tag, [{ transform: 'scaleY(0)', opacity: 0 }, { transform: 'none', opacity: 1 }], 360); await wait(fast() ? 450 : 1600);
+      await A(tag, [{ transform: 'scaleY(0)', opacity: 0 }, { transform: 'none', opacity: 1 }], 360); await wait(fast() ? 450 : F.dampMs('sold', 1600)); /* P-M20: the sale banner holds shorter after the first three */
       const dst = ev.pid === ME ? you.querySelector('.mine-r') : stage.querySelector(`.pl[data-pid="${ev.pid}"]`); const [x1, y1, w1, h1] = rootLoc(dst || card);
       const fly = h('div', 'sold-fly', poster(E, ev.plant, { slots: false })); Object.assign(fly.style, { left: x0 + 'px', top: y0 + 'px', width: w0 + 'px', height: h0 + 'px' }); fly.firstElementChild.style.height = '100%'; root.appendChild(fly); card.style.visibility = 'hidden';
       A(tag, [{ opacity: 1 }, { opacity: 0 }], 260).then(() => tag.remove());

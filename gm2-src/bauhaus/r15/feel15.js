@@ -13,6 +13,8 @@ const run = (el, kf, ms, o = {}) => { el._f15?.cancel(); if (still()) return Pro
 
 /* frequency damping (P-M20): the more often a confirmation happens in one game, the smaller it gets */
 const seen = {}; const damp = (k) => (seen[k] = (seen[k] || 0) + 1) <= 3 ? 1 : .5;
+/* the same for a repeated rival move: the first three of a kind play in full, later ones at 60 % of the time */
+export const dampMs = (k, ms) => damp(k) < 1 ? Math.round(ms * .6) : ms;
 
 /* press (P-I19, Fitts/Doherty): the touch shows within one frame. The key sinks by a constant ~4 px whatever its size,
    so a big map tile and a small stepper feel equally firm. The red commit keys keep their own press (the shadow closes). */
@@ -47,6 +49,10 @@ export function open(panel, src) { if (!src?.isConnected) return run(panel, [{ o
 export function close(panel, src) { panel.classList.add('out15'); panel.style.pointerEvents = 'none';
   const done = () => panel.remove(); if (still() || !src?.isConnected) { done(); return Promise.resolve(); }
   return run(panel, [{ clipPath: 'inset(0px 0px 0px 0px)' }, { clipPath: insetFrom(panel, src) }], MS.state, { easing: EZ.in, fill: 'forwards' }).then(done); }
+
+/* expand the same element (P-M16): el appears to grow out of src. Its own box travels from src's box to where it is */
+export function grow(el, src) { if (!el?.isConnected || !src?.isConnected || still()) return; const a = src.getBoundingClientRect(), b = el.getBoundingClientRect();
+  if (!b.width || !b.height) return; run(el, [{ transformOrigin: '0 0', transform: `translate(${(a.left - b.left) / (b.width / el.offsetWidth)}px, ${(a.top - b.top) / (b.height / el.offsetHeight)}px) scale(${a.width / b.width}, ${a.height / b.height})` }, { transformOrigin: '0 0', transform: 'none' }], MS.view); }
 
 /* label change on a key (icon/label crossfade, REF-024 #3 without the blur, which costs too much on iPad): the old label
    is already gone, the new one rises into place inside the key */

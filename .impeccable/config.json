@@ -1,0 +1,56 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "gm2-src/studio/hud.css"
+        ],
+        "createdAt": "2026-11-23T11:33:58.434Z",
+        "reason": "Claude triage: hud.css L99 is a full-width 4px top band on plant cards encoding fuel type (carried over from GM v86 'Typ-Band oben'), not a side accent bar"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "futura",
+        "createdAt": "2026-12-09T10:11:15.770Z",
+        "reason": "DRS: Futura is the approved display face (--f-d in bauhaus/r15/r9.css, VISUAL_LIBRARY); DESIGN.md is the superseded night-control-room doc (DEC-003)"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "gm2-src/prototypes/studio/index.html"
+        ],
+        "createdAt": "2026-12-09T10:11:15.792Z",
+        "reason": "DRS DEC-004: paper #F2EFE7 is the approved Bauhaus palette (PAL in r15/tokens.js), not a reflex default"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "ibm plex mono",
+        "createdAt": "2026-12-09T10:57:08.519Z",
+        "reason": "DRS VISUAL_LIBRARY: IBM Plex Mono is the approved numbers face (--f-n in bauhaus/r15/r9.css); DESIGN.md is superseded (DEC-003)"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "gm2-src/game15.html"
+        ],
+        "createdAt": "2026-12-09T19:55:18.091Z",
+        "reason": "DRS DEC-004: paper #F2EFE7 is the approved Bauhaus palette (PAL in r15/tokens.js)"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "gm2-src/bauhaus15.html"
+        ],
+        "createdAt": "2026-12-09T19:55:18.112Z",
+        "reason": "DRS DEC-004: paper #F2EFE7 is the approved Bauhaus palette (PAL in r15/tokens.js)"
+      }
+    ]
+  }
+}
