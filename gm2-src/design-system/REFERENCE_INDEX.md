@@ -1,6 +1,6 @@
 # Reference Index (Design Reference System)
 
-**Built 2026-12-09. 63 references.** One row each. To use the index, grep it by tag or ID, then open only the linked card.
+**Built 2026-12-09. 64 references.** One row each. To use the index, grep it by tag or ID, then open only the linked card.
 Paths are relative to `gm2-src/`. Card = `design-system/references/<ID>.md`.
 
 **Status:** `exp` exploratory · `appr` approved, not built · `impl` implemented (somewhere in the game or a prototype) · `part` partly implemented · `rej` rejected · `sup` superseded.
@@ -47,6 +47,7 @@ Paths are relative to `gm2-src/`. Card = `design-system/references/<ID>.md`.
 | REF-032 | Ferrari Luce interface film (official, LoveFrom) | tap tactile light motion timing easing stats ceremony hud | exp | ok (frames 1 + 10 fps) | [card](references/REF-032.md) |
 | REF-033 | Ferrari Luce hands-on (PRNDL) | tactile tap hud | exp | ok (frames; audio not transcribed) | [card](references/REF-033.md) |
 | REF-034 | Ferrari Luce exhibition b-roll (exploded parts) | material shape texture | exp | ok (frames) | [card](references/REF-034.md) |
+| REF-035 | Plant landing on a snug plinth (4 stills) | board city build material shape tactile shadow light | part | ok | [card](references/REF-035.md) |
 
 ## B. Researched library (analysis in `references/REFERENCES.md`, no captures)
 

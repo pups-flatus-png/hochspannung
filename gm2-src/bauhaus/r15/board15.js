@@ -166,8 +166,12 @@ const FY = .03; /* foundation top: the diorama stands its cities on deeper plint
 /* the city as a compact cluster that grows with every company that connects it, small to large: the 1st takes the annex,
    the 2nd a hall, the 3rd the landmark. Size is the order, readable without a legend; earlier buildings step aside (never
    shrink) to make room, always keeping 1st front-right, 2nd front-left, 3rd at the back. Footprint [w, d, z-offset] */
-const FSZ = [[.22, .22, 0], [.22, .22, 0], [.38, .22, 0], [.42, .4, 0]];
 const SLOTS = [[[0, 0]], [[.095, 0], [-.07, 0]], [[.11, .11], [-.095, .11], [0, -.085]]], FP = [[.12, .12], [.17, .13], [.2, .2]];
+/* DEC-041 (REF-035): the plinth fits the city, the cluster's own footprint plus a narrow even margin, so building and base
+   read as one object and the stone between cities stays open. An empty city has the plinth of its first building. */
+const FIT_M = .025, FSZ = [1, 1, 2, 3].map(n => { const e = SLOTS[n - 1].map(([x, z], i) => [x - FP[i][0] / 2, x + FP[i][0] / 2, z - FP[i][1] / 2, z + FP[i][1] / 2]);
+  const x0 = Math.min(...e.map(q => q[0])), x1 = Math.max(...e.map(q => q[1])), z0 = Math.min(...e.map(q => q[2])), z1 = Math.max(...e.map(q => q[3]));
+  return [x1 - x0 + 2 * FIT_M, z1 - z0 + 2 * FIT_M, 0]; });
 /* how far from the city centre the plinth's edge lies along direction u (for the largest plinth), plus a margin */
 /* the foundation is a docking station of two parts: the raised construction plateau the buildings stand on, and in front of
    it, a step lower, the information strip that carries the city's name and price. Buildings never stand on the strip, and it
@@ -863,6 +867,7 @@ function labelSpot(reg) { const own = DE.cities.filter(c => c.reg === reg).map(c
     if (rn !== reg) continue; const sc = Math.min(gap, .5 * K) - .08 * Math.hypot(x - cx, z - cz); if (sc > bs) { bs = sc; best = [x, z]; } }
   return best; }
 const W = { R, K, FOV, onFrame: null, netSet: new Set(), inPlay: regOk,
+  geom: () => ({ P, mids: Object.values(EDGE).map(E => [E.a, E.b, E.mid]), FSZ, STRIP, CT, inPlay: DE.cities.filter(c => regOk(c.id)).map(c => c.id) }), /* read-only, for layout checks */
   lim: { dist: [1.1, DMAX], pitch: [.45, 1.3], x: [LIM.x0, LIM.x1], z: [LIM.z0, LIM.z1] },
   get lines() { return Object.values(EDGE).map(E => { const o = S.edges[ekey(E.a, E.b)]; return { a: E.a, b: E.b, cost: ADJ[E.a].find(([q]) => q === E.b)[1], co: o?.length ? view.players[o[0]].co : null, on: regOk(E.a) && regOk(E.b), mid: E.mid }; }); },
   regionLabels: REGK.map(reg => ({ reg, name: DE.regions[reg].name, on: view.regions.includes(reg), p: labelSpot(reg), d: 0 })),

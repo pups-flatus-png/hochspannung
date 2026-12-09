@@ -1,4 +1,4 @@
 /* The one place the round-15 build is named. The game shows it in its menu; sw15.js names its offline store after it.
    Ship a change: set BUILD to the current time (date +%s) and a letter, and say in NOTE what changed. */
-self.GM2_BUILD = '1796846551a';
-self.GM2_NOTE = 'Auction: the plant you choose grows into the bid panel; repeated rival bids are quicker';
+self.GM2_BUILD = '1796846632a';
+self.GM2_NOTE = 'The plinth fits the city';
