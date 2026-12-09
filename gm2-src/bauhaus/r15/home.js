@@ -259,7 +259,7 @@ export function readStats() { try { return JSON.parse(localStorage.getItem('gm2-
 export function panel(root, kind, o = {}) {
   const wrap = document.createElement('div'); wrap.className = 'h9-pwrap'; const sh = document.createElement('div'); sh.className = 'h9-panel'; sh.setAttribute('role', 'dialog');
   const scrim = document.createElement('div'); scrim.className = 'h9-scrim'; wrap.append(scrim, sh);
-  const p = o.prefs || {}; p.motion ??= D.reduced ? 'reduced' : 'full'; p.auto = !!p.auto; p.names ??= 'chosen'; p.level ??= 'normal'; p.rivals ??= 'watch'; p.map ??= MAP.style;
+  const p = o.prefs || {}; p.motion ??= D.reduced ? 'reduced' : 'full'; p.auto = !!p.auto; p.names ??= 'chosen'; p.level ??= 'normal'; p.rivals ??= 'watch'; p.map ??= MAP.style; p.chroma ??= 'A';
   const seg = (k, items, label, note) => `<section><span class="lbl">${label}</span><div class="su-seg su-seg6" role="radiogroup" aria-label="${label}" data-k="${k}">${items.map(([v, t]) => `<button role="radio" aria-checked="${String(p[k]) === String(v)}" data-v="${v}">${t}</button>`).join('')}</div><small>${note}</small></section>`;
   const head = (t) => `<header class="h9-ph"><h2>${t}</h2><button class="h9-x" aria-label="Close">×</button></header>`;
   if (kind === 'how') { sh.setAttribute('aria-label', 'How to play');
@@ -278,7 +278,7 @@ export function panel(root, kind, o = {}) {
       ${seg('auto', [['false', 'On tap'], ['true', 'Automatic']], 'Next phase', 'On tap waits for Continue when a phase is done.')}
       ${seg('names', [['chosen', 'Chosen only'], ['all', 'All cities']], 'City names', 'Show names only for the cities you are looking at, or always.')}
       ${seg('level', [['normal', 'Normal'], ['hard', 'Hard'], ['expert', 'Expert']], 'Default difficulty', 'Used when you start a new game.')}
-      ${seg('map', [['color', 'Coloured'], ['tone', 'Tone on tone'], ['cream', 'Cream']], 'Map style', 'How the map is printed. Applies to the next screen you open.')}
+      ${seg('chroma', [['A', 'Bauhaus'], ['B', 'Mineral'], ['C', 'Porcelain']], 'Board edition', 'The pigments of the regions: Architectural Bauhaus, Mineral Modernism or Pigmented Porcelain. Applies to the next screen you open.')}
       ${seg('motion', [['full', 'Full'], ['reduced', 'Reduced']], 'Motion', 'Reduced shows every finished picture at once.')}</div>`;
     sh.querySelectorAll('.su-seg').forEach(g => g.querySelectorAll('button').forEach(b => b.onclick = () => { const k = g.dataset.k, v = b.dataset.v;
       p[k] = k === 'auto' ? v === 'true' : v; if (k === 'motion') D.reduced = v === 'reduced'; if (k === 'map') MAP.style = v; if (k === 'lang') setLang(v); o.onChange?.(k, p[k]);

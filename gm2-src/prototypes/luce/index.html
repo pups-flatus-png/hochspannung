@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>GM2 · Luce motion and interaction studies</title>
+<style>
+@font-face { font-family: 'Barlow'; src: url('../../fonts/barlow-latin-500-normal.woff2') format('woff2'); font-weight: 500; }
+@font-face { font-family: 'Barlow'; src: url('../../fonts/barlow-latin-600-normal.woff2') format('woff2'); font-weight: 600; }
+@font-face { font-family: 'Barlow'; src: url('../../fonts/barlow-latin-700-normal.woff2') format('woff2'); font-weight: 700; }
+@font-face { font-family: 'IBM Plex Mono'; src: url('../../fonts/ibm-plex-mono-latin-600-normal.woff2') format('woff2'); font-weight: 600 700; }
+:root { --f-d: Futura, 'Futura PT', 'Century Gothic', sans-serif; --f-t: 'Barlow', 'Avenir Next', sans-serif; --f-n: 'IBM Plex Mono', 'SF Mono', monospace;
+  --paper: #F2EFE7; --ink: #161616; --red: #D7301F; --yel: #F1BE00; --mute: #6b675d; --line: #d3ccbd; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100dvh; background: var(--paper); color: var(--ink); font: 500 14px/1.4 var(--f-t); -webkit-tap-highlight-color: transparent; }
+body { display: grid; grid-template-columns: 248px 1fr; overflow: hidden; }
+nav { border-right: 2px solid var(--ink); overflow-y: auto; padding: 16px 0 24px; }
+nav h1 { font: 700 15px var(--f-d); letter-spacing: .08em; margin: 0 16px 2px; }
+nav p { margin: 0 16px 12px; color: var(--mute); font-size: 12px; }
+nav h2 { font: 600 11px var(--f-t); letter-spacing: .14em; text-transform: uppercase; color: var(--mute); margin: 14px 16px 4px; }
+nav button { all: unset; display: flex; gap: 8px; align-items: baseline; width: 100%; box-sizing: border-box; padding: 7px 16px; min-height: 36px; cursor: pointer; font-size: 13px; }
+nav button b { font: 600 11px var(--f-n); color: var(--mute); min-width: 34px; }
+nav button[aria-current] { background: var(--ink); color: var(--paper); }
+nav button[aria-current] b { color: var(--yel); }
+nav button i { margin-left: auto; font-style: normal; color: var(--red); }
+main { overflow-y: auto; padding: 18px 22px 28px; display: grid; gap: 14px; align-content: start; }
+header { display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; }
+header h2 { font: 700 22px var(--f-d); margin: 0; letter-spacing: .02em; }
+header .id { font: 600 13px var(--f-n); color: var(--mute); }
+.tag { font: 600 11px var(--f-t); letter-spacing: .12em; text-transform: uppercase; padding: 3px 7px; border: 1.5px solid var(--ink); }
+.tag.I { border-color: var(--red); color: var(--red); }
+.panes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+figure { margin: 0; display: grid; gap: 6px; }
+figcaption { white-space: nowrap; overflow: hidden; display: flex; justify-content: space-between; align-items: center; font: 600 11px var(--f-t); letter-spacing: .14em; text-transform: uppercase; color: var(--mute); }
+figcaption button { all: unset; cursor: pointer; font: 600 11px var(--f-n); padding: 6px 8px; margin: -6px -8px; color: var(--ink); }
+.pane { position: relative; aspect-ratio: 3 / 2; overflow: hidden; border: 2px solid var(--ink); }
+.pane.ref { background: #232323; } .pane.gm, .pane.game { background: var(--paper); }
+.stage { position: absolute; left: 0; top: 0; width: 300px; height: 200px; transform-origin: 0 0; transform: scale(var(--s, 1)); }
+.abs { position: absolute; }
+.lab { position: absolute; font: 600 11px var(--f-t); letter-spacing: .14em; text-transform: uppercase; color: #6b675d; white-space: nowrap; }
+.mono { font-family: var(--f-n); font-variant-numeric: tabular-nums; font-weight: 600; }
+.fut { font-family: var(--f-d); font-weight: 700; }
+.key { display: grid; place-items: center; font: 600 12px var(--f-t); letter-spacing: .12em; cursor: pointer; user-select: none; }
+.wm { left: 0; right: 0; top: 76px; text-align: center; }
+.ph { inset: 0; display: grid; place-items: center; font: 700 15px var(--f-d); letter-spacing: .08em; color: var(--ink); }
+.slot { position: absolute; background: var(--paper); outline: 2px solid var(--ink); overflow: hidden; }
+.slot .stage { pointer-events: auto; }
+.where { position: absolute; font: 600 11px var(--f-t); letter-spacing: .06em; white-space: nowrap; text-transform: uppercase; background: var(--ink); color: var(--paper); padding: 2px 4px; }
+.controls { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); padding: 10px 0; }
+.controls label { display: flex; gap: 10px; align-items: center; font: 600 11px var(--f-t); letter-spacing: .12em; text-transform: uppercase; }
+.controls output { font: 600 12px var(--f-n); min-width: 40px; }
+input[type=range] { accent-color: var(--ink); width: 140px; height: 32px; }
+.btn { all: unset; cursor: pointer; font: 600 12px var(--f-t); letter-spacing: .12em; text-transform: uppercase; padding: 10px 16px; border: 2px solid var(--ink); min-height: 20px; }
+.btn.ink { background: var(--ink); color: var(--paper); }
+.btn:active { transform: translateY(2px); }
+.btn.pick[aria-pressed=true] { background: var(--yel); }
+.notes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 26px; }
+.notes div { border-top: 1.5px solid var(--line); padding-top: 6px; }
+.notes h3 { margin: 0 0 3px; font: 600 11px var(--f-t); letter-spacing: .14em; text-transform: uppercase; color: var(--mute); }
+.notes p { margin: 0; }
+.notes .full { grid-column: 1 / -1; }
+footer { font-size: 12px; color: var(--mute); display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+footer code { font: 600 12px var(--f-n); color: var(--ink); }
+@media (max-width: 1100px) { body { grid-template-columns: 200px 1fr; } }
+/* embed (#LS04.e): only the study and its controls, for the review questionnaire */
+body.embed { grid-template-columns: minmax(0, 1fr); } body.embed :is(nav, .notes, footer, #pick) { display: none; } body.embed main { padding: 10px 12px 12px; }
+</style>
+</head>
+<body>
+<nav><h1>LUCE STUDIES</h1><p>28 behaviours from REF-032–034. Nothing here is in the game.</p><div id="list"></div></nav>
+<main>
+  <header><span class="id" id="sid"></span><h2 id="title"></h2><span class="tag" id="kind"></span></header>
+  <div class="panes">
+    <figure><figcaption>Reference recreation <button data-p="0" aria-label="Replay reference">↻</button></figcaption><div class="pane ref"><div class="stage"></div></div></figure>
+    <figure><figcaption>GM2 adaptation <button data-p="1" aria-label="Replay adaptation">↻</button></figcaption><div class="pane gm"><div class="stage"></div></div></figure>
+    <figure><figcaption><span id="wherecap">In the game</span> <button data-p="2" aria-label="Replay in game">↻</button></figcaption><div class="pane game"><div class="stage"></div></div></figure>
+  </div>
+  <div class="controls">
+    <label>Speed <input type="range" id="sp" min="0.25" max="2" step="0.05" value="1"><output id="spo">1.00×</output></label>
+    <label>Intensity <input type="range" id="k" min="0" max="1.5" step="0.05" value="1"><output id="ko">1.00</output></label>
+    <button class="btn ink" id="replay">Replay</button><button class="btn" id="reset">Reset</button>
+    <button class="btn pick" id="pick" aria-pressed="false">Shortlist</button>
+  </div>
+  <section class="notes">
+    <div><h3>Reference and timestamp</h3><p id="n-ref"></p></div>
+    <div><h3>GM2 application</h3><p id="n-app"></p></div>
+    <div><h3>Observed behaviour</h3><p id="n-obs"></p></div>
+    <div><h3>Choreography, timing, easing, states</h3><p id="n-chor"></p></div>
+    <div class="full"><h3>Implementation (iPad, 60 fps)</h3><p id="n-impl"></p></div>
+  </section>
+  <footer>Shortlist: <code id="short">none yet</code><button class="btn" id="copy">Copy IDs</button><span>O = observed in frames · I = interpretation. Arrow keys step through studies.</span></footer>
+</main>
+<script src="studies.js"></script>
+<script>
+const P = { sp: 1, k: 1 };
+const EMBED = location.hash.endsWith('.e'); if (EMBED) document.body.classList.add('embed');
+const ids = STUDIES.map((_, i) => 'LS' + String(i + 1).padStart(2, '0'));
+const panes = [...document.querySelectorAll('.pane')], stages = panes.map(p => p.querySelector('.stage'));
+const ctxs = [null, null, null];
+let cur = 0, short = JSON.parse(localStorage.getItem('luce-shortlist') || '[]');
+
+function mkCtx() {
+  const T = [];
+  return { k: P.k, sp: P.sp,
+    A: (n, kf, d, dl = 0, e = E.out, o = {}) => n.animate(kf, { duration: Math.max(1, d / P.sp), delay: dl / P.sp, easing: e, fill: 'both', ...o }),
+    later: (f, ms) => { const id = setTimeout(f, ms / P.sp); T.push(() => clearTimeout(id)); },
+    count: (n, a, b, d, dl = 0, ef = EF.out, fmt = v => String(Math.round(v))) => { n.textContent = fmt(a); const t0 = performance.now() + dl / P.sp, D = d / P.sp; let id;
+      const f = now => { const t = Math.min(1, Math.max(0, (now - t0) / D)); n.textContent = fmt(a + (b - a) * ef(t)); if (t < 1) id = requestAnimationFrame(f); }; id = requestAnimationFrame(f); T.push(() => cancelAnimationFrame(id)); },
+    kill: () => T.splice(0).forEach(f => f()) };
+}
+// The in-game pane: a small desk (order strip, board plate, rail) with the adaptation placed where it lives.
+const SLOT = { board: { x: 40, y: 40, sc: .56 }, top: { x: 8, y: 6, sc: .56 }, rail: { x: 120, y: 40, sc: .56 }, modal: { x: 62, y: 46, sc: .56, scrim: 1 } };
+function desk(st, ctx, where) {
+  const z = SLOT[ctx], w = 300 * z.sc, h = 200 * z.sc;
+  st.innerHTML = `<div class="abs" style="left:8px;top:8px;width:196px;height:20px;display:flex;gap:3px">${['#D7301F', '#1E4D9F', '#F1BE00', '#161616'].map(x => `<i style="flex:1;background:${x}"></i>`).join('')}</div>
+  <div class="abs" style="left:8px;top:34px;width:196px;height:158px;background:#e7e1d3;border:1.5px solid #161616"><svg viewBox="0 0 196 158" width="196" height="158"><path d="M20 40L80 30L120 70L170 50M80 30L70 110L140 130M120 70L140 130" stroke="#cfc6b3" stroke-width="3" fill="none"/>${[[20, 40], [80, 30], [120, 70], [170, 50], [70, 110], [140, 130]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="7" fill="${['#D7301F', '#F2EFE7', '#1E4D9F', '#F2EFE7', '#F1BE00', '#F2EFE7'][i]}" stroke="#161616" stroke-width="1.2"/>`).join('')}</svg></div>
+  <div class="abs" style="left:212px;top:8px;width:80px;height:50px;background:#161616"></div><div class="abs" style="left:212px;top:64px;width:80px;height:32px;border:1.5px solid #161616"></div><div class="abs" style="left:212px;top:102px;width:80px;height:32px;border:1.5px solid #161616"></div><div class="abs" style="left:212px;top:150px;width:80px;height:42px;background:#161616"></div>
+  ${z.scrim ? '<div class="abs" style="inset:0;background:#f2efe7b3"></div>' : ''}
+  <div class="slot" style="left:${z.x}px;top:${z.y}px;width:${w}px;height:${h}px"><div class="stage" style="--s:${z.sc}"></div></div><div class="where" style="left:${z.x}px;top:${z.y + h + 3}px">${where}</div>`;
+  return st.querySelector('.slot .stage');
+}
+function run(i, still) {
+  const S = STUDIES[cur], st = stages[i];
+  ctxs[i] && ctxs[i].kill(); st.getAnimations({ subtree: true }).forEach(a => a.cancel());
+  st.innerHTML = ''; st.removeAttribute('style'); fit();
+  const c = ctxs[i] = mkCtx();
+  let tgt = st;
+  if (i === 2) { tgt = desk(st, S.ctx, S.where); }
+  (i === 0 ? S.ref_ : S.gm).call(S, tgt, c);
+  if (still) { c.kill(); st.getAnimations({ subtree: true }).forEach(a => { a.pause(); a.currentTime = 0; }); }
+}
+const runAll = still => [0, 1, 2].forEach(i => run(i, still));
+function fit() { panes.forEach((p, i) => stages[i].style.setProperty('--s', p.clientWidth / 300)); }
+new ResizeObserver(fit).observe(document.querySelector('.panes'));
+
+function list() {
+  document.getElementById('list').innerHTML = AREAS.map((a, ai) => `<h2>${ai + 1} · ${a}</h2>` + STUDIES.map((s, i) => s.area === ai ? `<button data-i="${i}" ${i === cur ? 'aria-current="true"' : ''}><b>${ids[i]}</b>${s.title}${short.includes(ids[i]) ? '<i>●</i>' : ''}</button>` : '').join('')).join('');
+}
+function show(i) {
+  cur = (i + STUDIES.length) % STUDIES.length; const S = STUDIES[cur];
+  history.replaceState(null, '', '#' + ids[cur] + (EMBED ? '.e' : ''));
+  document.getElementById('sid').textContent = ids[cur];
+  document.getElementById('title').textContent = S.title;
+  const k = document.getElementById('kind'); k.textContent = S.kind === 'O' ? 'Observed' : 'Interpretation'; k.className = 'tag ' + S.kind;
+  document.getElementById('wherecap').textContent = 'In the game · ' + S.where;
+  for (const f of ['ref', 'obs', 'chor', 'app', 'impl']) document.getElementById('n-' + f).textContent = S[f];
+  document.getElementById('pick').setAttribute('aria-pressed', short.includes(ids[cur]));
+  list(); runAll(false);
+  document.querySelector('nav [aria-current]')?.scrollIntoView({ block: 'nearest' });
+}
+function saveShort() { localStorage.setItem('luce-shortlist', JSON.stringify(short)); document.getElementById('short').textContent = short.length ? short.slice().sort().join(', ') : 'none yet'; }
+
+document.getElementById('list').onclick = e => { const b = e.target.closest('button'); b && show(+b.dataset.i); };
+document.querySelectorAll('figcaption button').forEach(b => b.onclick = () => run(+b.dataset.p, false));
+document.getElementById('replay').onclick = () => runAll(false);
+document.getElementById('reset').onclick = () => runAll(true);
+document.getElementById('pick').onclick = () => { const id = ids[cur]; short = short.includes(id) ? short.filter(x => x !== id) : [...short, id]; saveShort(); show(cur); };
+document.getElementById('copy').onclick = () => navigator.clipboard?.writeText(short.slice().sort().join(', '));
+for (const [id, key, o, fmt] of [['sp', 'sp', 'spo', v => v.toFixed(2) + '×'], ['k', 'k', 'ko', v => v.toFixed(2)]]) {
+  const el = document.getElementById(id);
+  el.oninput = () => { P[key] = +el.value; document.getElementById(o).textContent = fmt(P[key]); };
+  el.onchange = () => runAll(false);
+}
+addEventListener('hashchange', () => show(Math.max(0, ids.indexOf(location.hash.slice(1).replace(/\.e$/, '')))));
+addEventListener('keydown', e => { if (EMBED) return; if (e.key === 'ArrowDown' || e.key === 'ArrowRight') show(cur + 1); if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') show(cur - 1); });
+saveShort();
+show(Math.max(0, ids.indexOf(location.hash.slice(1).replace(/\.e$/, ''))));
+</script>
+</body>
+</html>

@@ -28,9 +28,13 @@ const LOOK = { ldir: nrm([.55, -.78, -.42]), key: [1.75, 1.52, 1.2], sky: [.86, 
    Architectural Bauhaus pigments. Region order follows DE.regions; a seventh pigment for Europe and North America */
 const LIGHT0 = { ldir: nrm([.78, -.5, -.38]), key: [2.35, 2.2, 2.02], sky: [.72, .76, .82], ground: [.36, .36, .36], amb: .3, board: .92, expo: .8, bloom: .5, bloomTh: 3.2, vig: .3, bg: [.1, .12, .14], lift: [.004, .004, .005], gain: [1, .99, .97], wrap: .1, lightSize: .2 };
 const MAT = { n: 'Synthesis', board: '#E6DECE', found: '#F3EEE4', strip: '#E9E3D6', chan: '#302F2E', stud: '#F0EBE2', rough: [.48, .4, .3], metal: [0, .45], wrap: .18 };
-const CHROM = { pal: ['#A48A69', '#994C38', '#648395', '#789387', '#B49A52', '#9B808C', '#7E8466', '#8C7A6B'], rough: .5 };
+const CHROMS = { /* round 16 (DEC-034): the three Chromatic editions are a game option (Settings); A stays the default */
+  A: { pal: ['#A48A69', '#994C38', '#648395', '#789387', '#B49A52', '#9B808C', '#7E8466', '#8C7A6B'], rough: .5 },
+  B: { pal: ['#A2927C', '#93604F', '#6F848F', '#81938A', '#AC9C6E', '#968790', '#858A74', '#907F71'], rough: .62 },
+  C: { pal: ['#A8865A', '#A3412A', '#527D97', '#68967F', '#BD9A3E', '#A07188', '#7A845C', '#8E7660'], rough: .3 } };
+let CHROM = CHROMS.A;
 LOOK.pig = 1; LOOK.elec = 1; LOOK.mat = 5; LOOK.chroma = 1;
-Object.assign(LOOK, LIGHT0); LOOK.seamK = [.007, .07]; /* a precision-cut joint between regional slabs */
+Object.assign(LOOK, LIGHT0); LOOK.seamK = [.007, .07]; LOOK.regDim = [.88, .6]; /* round 16 (DEC-034): a sunk region turns grey and darker */ /* a precision-cut joint between regional slabs */
 const MODE = { glyph: 15, paint: 0, water: 3, ceramic: 4, board: 5, piece: 6, contact: 7, pool: 8, filament: 9, halo: 10, dock: 11, beam: 12, glow: 13, ring: 14 };
 const ex = (m, a = 1, e = 0, z = 0) => [e, a, z, m];
 
@@ -199,7 +203,7 @@ function landSlab(poly, g, r = .0065, depth = .14, K = 3, noTop = false) { const
    pigmented wall down to the sea, a channel floor under its cuts, and a graphite bed under the seam. The renderer lifts each
    region by its own amount (gl2.js regionOf), so everything standing on it travels with it */
 const REGK = Object.keys(DE.regions);
-const ARCH = { seam: .0035, seamD: .026, bevel: .0065, thick: .1, drop: .04, speed: 1100 }; /* thick: the wall standing above the sea */
+const ARCH = { seam: .0035, seamD: .026, bevel: .0075, thick: .13, drop: .075, speed: 1650 }; /* round 16 (DEC-034): unused regions sink deeper, plates are thicker, the lift is slower */ /* thick: the wall standing above the sea */
 let RF = null; /* the region raster: the costliest step (seconds on an iPad), built on first use and kept for the page */
 const rfBuild = () => { const CELL = .006, xs = LAND.flat().map(q => q[0]), zs = LAND.flat().map(q => q[1]), m = 4 * CELL;
   const x0 = Math.min(...xs) - m, z0 = Math.min(...zs) - m, NX = Math.ceil((Math.max(...xs) + m - x0) / CELL) + 1, NZ = Math.ceil((Math.max(...zs) + m - z0) / CELL) + 1;
@@ -284,6 +288,11 @@ const fit = (pts, aspect, pitch, pad, minSpan) => { const b = box2(pts, pad), sp
   return { tx: (b.x0 + b.x1) / 2, tz: (b.z0 + b.z1) / 2 + .7 * K, ty: 0, fov: FOV, pitch, yaw: 0, dist: 1.05 * span / (2 * Math.tan(FOV / 2)) }; };
 export function createBoard(canvas, view, opt = {}) {
 const R = createRenderer(canvas, { shadowSize: 4096, maxDpr: 1.5, preserve: !!opt.preserve }); R.look = LOOK; R.cam.fov = FOV;
+CHROM = CHROMS[opt.chroma?.()] || CHROMS.A;
+/* round 16 (DEC-034): daylight by round. The studio key travels over a short day: low and a touch warm from one side in the
+   early rounds, higher and neutral mid-game, low and warm from the other side late; a cycle of seven rounds */
+{ const t = ((Math.max(1, view.round || 1) - 1) % 7) / 6, az = Math.atan2(-.38, .78) + (t - .5) * 1.1, el = .42 + .2 * Math.sin(Math.PI * t), w = 1 - Math.sin(Math.PI * t);
+  LOOK.ldir = nrm([Math.cos(az) * Math.cos(el), -Math.sin(el), Math.sin(az) * Math.cos(el)]); LOOK.key = LIGHT0.key.map((v, i) => v * [1, 1 - .03 * w, 1 - .09 * w][i]); }
 const mk = (g) => R.mesh(g.out()), mkO = (o) => R.mesh(o);
 /* players: the board indexes them by seat; their colours feed the shader's player lights (6 seats) */
 const PL = view.players.map(p => CO_BH[p.co].col), PID = Object.fromEntries(view.players.map((p, i) => [p.co, i]));
@@ -384,7 +393,11 @@ const COST = 'B'; /* cost terminals: the link cost on a disc at the channel's mi
 const CT = { r: .027, h: .0072, aw: .062, ad: .036, ah: .0014 };
 const M_CTB = mk(lathe([[0, 0], [CT.r, 0], [CT.r, CT.h - .0016], [CT.r - .0016, CT.h], [0, CT.h]], 40, () => [1, 1, 1, 1], new G(), false, (k) => k === 2 ? 1 : 0));
 const M_CTA = mk(bevelSlab(rect(1, 1), CT.ah, .02, .0012, [1, 1, 1, 1], [1, 1, 1, 1], new G(), .0009));
-for (const k in EDGE) { const E = EDGE[k], mx = (E.TA[0] + E.TB[0]) / 2, mz = (E.TA[1] + E.TB[1]) / 2; E.mid = [mx, mz];
+/* round 16 (DEC-034): a cost terminal sits where its disc stays clear of every other channel's groove (the midpoint if it can) */
+const segD16 = (x, z, A, B) => { const ux = B[0] - A[0], uz = B[1] - A[1], t = Math.max(0, Math.min(1, ((x - A[0]) * ux + (z - A[1]) * uz) / (ux * ux + uz * uz || 1e-9))); return Math.hypot(x - A[0] - ux * t, z - A[1] - uz * t); };
+const ctAt = (E) => { for (const t of [.5, .44, .56, .38, .62, .32, .68, .26, .74]) { const x = E.TA[0] + (E.TB[0] - E.TA[0]) * t, z = E.TA[1] + (E.TB[1] - E.TA[1]) * t;
+  if (Object.values(EDGE).every(o => o === E || segD16(x, z, o.TA, o.TB) > CT.r * 1.6 + CH.w)) return [x, z]; } return [(E.TA[0] + E.TB[0]) / 2, (E.TA[1] + E.TB[1]) / 2]; };
+for (const k in EDGE) { const E = EDGE[k], [mx, mz] = ctAt(E); E.mid = [mx, mz];
   E.ctB = Object.assign(R.add(M_CTB, M4.trs(mx, -.0015, mz), [1, 1, 1, .9], ex(MODE.ceramic)), { visible: false });
   E.ctA = Object.assign(R.add(M_CTA, M4.trs(mx, 0, mz, E.ry, CT.aw, 1, CT.ad), [1, 1, 1, 1], ex(MODE.ceramic)), { visible: false }); }
 const M_FOUND = mk(bevelSlab(rect(1, 1), FY, FY + .01, .006, [1, 1, 1, 1], [1, 1, 1, 1], new G(), .004)); /* a machined arris, not a soft chamfer */
@@ -652,8 +665,9 @@ function letterL({ sel, busy, lock, z, kv, ppw, bbox, free, taken, onPath, mine,
     const note = isSel && pr && av.conn ? runOf('note', `${SLOT[av.slot]} CITY + ${av.conn} GRID`) : null; if (note) fScale(note, hFor(TL.pricePx * .85) / note.h);
     const hp = pr ? pr.h : hFor(TL.pricePx), pip = hp * .78, nPip = TL.pips && !(lock && !isSel) ? 3 : 0, pipW = nPip ? nPip * pip + (nPip - 1) * pip * .45 + hp * .8 : 0;
     const pad = nm.h * TL.pad, right = TL.price === 'right' && !isSel, gap = nm.h * .55;
-    const l2 = pipW + (pr && !right ? pr.w : 0) + (note ? hp * .9 + note.w : 0), l1 = nm.w + (pr && right ? nm.h * .9 + pr.w : 0);
-    const W = Math.max(l1, l2) + pad * 2, Hp = pad * 2 + nm.h + (l2 > 0 ? gap + hp : 0), H = Hp * kvs;
+    const bare = !!INFO[id]?.bare && !!pr, nh = bare ? 0 : nm.h, gp = bare ? 0 : gap; /* round 16 (DEC-033): in Build a plate carries the price, not the name */
+    const l2 = pipW + (pr && !right ? pr.w : 0) + (note ? hp * .9 + note.w : 0), l1 = bare ? 0 : nm.w + (pr && right ? nm.h * .9 + pr.w : 0);
+    const W = Math.max(l1, l2) + pad * 2, Hp = pad * 2 + nh + (l2 > 0 ? gp + hp : 0), H = Hp * kvs;
     const Tp = TL.pos === 'above' ? add(base, Dn, -H) : [base[0], base[1] + Math.sin(th) * H + .0004, base[2]]; /* hinge: the plate's top edge */
     let r = bbox([add(Tp, U, -W / 2), add(Tp, U, W / 2), add(add(Tp, Dn, H), U, -W / 2), add(add(Tp, Dn, H), U, W / 2)]);
     if (SHOWN.has(id)) r = [r[0] + 2, r[1] + 2, r[2] - 2, r[3] - 2]; /* hysteresis: a label already up holds its place against a newcomer */
@@ -662,9 +676,9 @@ function letterL({ sel, busy, lock, z, kv, ppw, bbox, free, taken, onPath, mine,
     if (TL.plate !== 'none') block(add(C0, N, -t), sc(U, W), sc(N, t), sc(Dn, H), c4(PLATE[TL.plate], 1), isSel && ok ? .25 + .2 * b : 0, pa);
     if (TL.pos === 'above') { const y0 = FY + f.dip; block([x, y0, z0], [.0016, 0, 0], [0, base[1] - y0, 0], [0, 0, .0016], c4(PLATE.graphite, 1), 0, pa); }
     const F0 = add(Tp, N, Math.max(.0007, nm.h * .03)), /* ink stands off the face in proportion to its size: depth precision falls with distance */ at = (u, v) => add(add(F0, U, -W / 2 + u), Dn, v * kvs), g0 = gi;
-    setLines([nm], at(pad + nm.w / 2, pad), U, N, Dn, kvs, al, 0);
+    if (!bare) setLines([nm], at(pad + nm.w / 2, pad), U, N, Dn, kvs, al, 0);
     if (pr && right) setLines([pr], at(pad + nm.w + nm.h * .9 + pr.w / 2, pad + nm.h - pr.h), U, N, Dn, kvs, al * (ok ? 1 : .6), 0);
-    const v2 = pad + nm.h + gap, empty = gr ? '#5A554E' : '#CBC1AC';
+    const v2 = pad + nh + gp, empty = gr ? '#5A554E' : '#CBC1AC';
     for (let k = 0; k < nPip; k++) { const col = k < o.length ? PL[o[k]] : empty, on = k < o.length || k < S.step;
       block(add(at(pad + pip / 2 + k * pip * 1.45, v2 + (hp - pip) / 2), Dn, pip * kvs / 2), sc(U, pip), sc(N, k < o.length ? .0014 : .0004), sc(Dn, pip * kvs), c4(col, 1), 0, pa * (on ? 1 : .3)); }
     if (pr && !right) setLines([pr], at(pad + pipW + pr.w / 2, v2), U, N, Dn, kvs, al * (ok ? 1 : .6), 0);

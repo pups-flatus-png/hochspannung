@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "hochspannung/gm2-src/prototypes/motion-studio/index.html"
+        ],
+        "createdAt": "2026-12-09T10:22:59.743Z",
+        "reason": "GM2's paper #F2EFE7 is the game's established ground (bauhaus/r15/tokens.js PAL.paper, DEC-011/DEC-021); the studio must match the game"
+      }
+    ]
+  }
+}

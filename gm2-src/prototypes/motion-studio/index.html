@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F2EFE7">
+<title>GM2 · Motion & Layout Studio</title>
+<link rel="stylesheet" href="studio.css">
+</head>
+<body>
+<nav class="rail" aria-label="Studies">
+  <header><h1>Motion &amp; Layout Studio</h1><p>Grid Master 2. Proposals only: the game is unchanged.</p></header>
+  <div id="list"></div>
+</nav>
+<main>
+  <div class="tools" role="toolbar" aria-label="Playback">
+    <div class="seg" id="dir" aria-label="Motion direction"></div>
+    <label class="sl">Duration <input id="speed" type="range" min="0.25" max="2" step="0.05" value="1"><output id="speedO">×1.00</output></label>
+    <label class="sl">Easing <select id="ease"><option value="auto">From direction</option><option value="mech">Mechanical</option><option value="out">Exponential out</option><option value="expo">Emphasised</option><option value="spring">Spring</option><option value="linear">Linear (reference only)</option></select></label>
+    <label class="sl">Intensity <input id="int" type="range" min="0" max="1.5" step="0.05" value="1"><output id="intO">100 %</output></label>
+    <div class="seg" id="dev" aria-label="Device"><button data-v="mac">Mac</button><button data-v="ipad" aria-pressed="true">iPad</button><button data-v="iphone">iPhone</button></div>
+    <div class="seg" id="ed" aria-label="Edition"><button data-v="founders" aria-pressed="true">Founders Era</button><button data-v="classic">Classic</button></div>
+    <label class="ck"><input type="checkbox" id="rm"> Reduced motion</label>
+    <button class="tb" id="cmp" aria-pressed="false">Compare with current</button>
+    <button class="tb go" id="replay">Replay <kbd>R</kbd></button>
+  </div>
+  <p class="dirnote" id="dirnote"></p>
+  <div class="view" id="view">
+    <figure class="cur" id="curWrap" hidden><figcaption>Current game <a id="curOpen" target="_blank" rel="noopener">open alone</a></figcaption><div class="dev" id="curDev"><iframe id="curFrame" title="Current implementation"></iframe></div></figure>
+    <figure class="pro"><figcaption id="proCap">Proposal</figcaption><div class="dev" id="devFrame"><div class="stage" id="stage" aria-live="off"></div></div></figure>
+  </div>
+  <section class="sheet" id="sheet" aria-live="polite"></section>
+</main>
+<script type="module" src="studio.js"></script>
+</body>
+</html>

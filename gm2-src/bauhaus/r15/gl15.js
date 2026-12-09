@@ -79,7 +79,11 @@ void mineral(vec2 p, float k, float flat_, inout vec3 n, inout vec3 alb, inout f
     rough=clamp(rough+(c2-.5)*.08,.2,.9);
     if(M==5){ /* + the composite's machining: a whisper of linear tooling that breaks up the sheen, not the tone */
       vec2 mq=vec2(p.x*6.,p.y*900.); float st=vnoise(mq)*.6+vnoise(mq*vec2(.5,.47)+3.)*.4, sf2=fade(vec2(0.,mq.y*.25));
-      g+=vec2(0.,(st-.5)*.016*sf2); rough=clamp(rough+(st-.5)*.12*sf2,.2,.9); } }
+      g+=vec2(0.,(st-.5)*.016*sf2); rough=clamp(rough+(st-.5)*.12*sf2,.2,.9);
+      /* round 16 (DEC-034, "more stone structure"): the composite shows its stone: faint bedding veils, a cloud and fine
+         closed pores in the tone, never a pattern that competes with the cities */
+      float bd=fbm(vec2(p.x*1.4+p.y*.35,p.y*7.5)+2.); alb*=1.+((c1-.5)*.045+(bd-.5)*.06+(c2-.5)*.03)*k;
+      float pp=pit(p,240.,.15,.22,dir)*fade(p*720.)*k; alb*=1.-pp*.06; n=normalize(n-vec3(dir.x,0.,dir.y)*pp*.25*flat_); } }
   else if(M==2){ /* machined: fine parallel tooling along the slab, perfectly even tone, the sheen broken into streaks */
     vec2 mq=vec2(p.x*7.,p.y*1200.); float st=vnoise(mq)*.6+vnoise(mq*vec2(.5,.43)+3.)*.4, sf2=fade(vec2(0.,mq.y*.25));
     alb*=1.+((st-.5)*.018*sf2+(c1-.5)*.012)*k; g=vec2(0.,(st-.5)*.03*sf2); rough=clamp(rough+(st-.5)*.18*sf2,.2,.9); }

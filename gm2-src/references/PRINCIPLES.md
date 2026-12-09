@@ -1,5 +1,7 @@
 # GM2 Design Principles (v1, 2026-11-23)
 
+> Consolidated, with superseded parts marked, in `../design-system/DESIGN_PRINCIPLES.md` (2026-12-09). §2 (painted diorama) no longer applies.
+
 These are opinionated rules distilled from `REFERENCES.md`. Every design, motion and UI skill reads this file first. To break a rule, name the rule and give the reason in the review. The bracketed tags name the references a rule draws on.
 
 ## 1. Hierarchy of the screen

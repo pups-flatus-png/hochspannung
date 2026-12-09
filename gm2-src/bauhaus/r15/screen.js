@@ -10,6 +10,7 @@ import { createBoard } from './board15.js'; /* round 15: the board from prototyp
 import { attachCamera } from '../../studio/world.js';
 import { DE } from '../../studio/state.js';
 import { tween, wait, D } from '../../studio/director.js';
+import * as F from './feel15.js'; /* round 16: the shared interaction and motion system */
 import { EASE } from '../tiles.js'; /* MOTION-TILES.md: approved verbs swap, hop, turn */
 import { ST, RESUPPLY } from '../../engine/engine.js';
 import { MAP, PAL, RES, RES_BH, PLANT_BH, CO_BH, PHASES, shapeSVG, fuel, coMark, motif } from './tokens.js';
@@ -87,7 +88,10 @@ export function mountScreen(host, o = {}) {
 
   /* ---------- desk ---------- */
   const desk = h('section', 'desk'); const stage = h('section', 'stage'); root.append(desk, stage);
-  desk.innerHTML = `<header class="d-head"><div class="round"><span class="lbl">Round</span><b class="num">${pad2(St().round)}</b></div>
+  /* round 16 (LS25 + q28): the round plate carries a dial; its one pointer turns from the last phase to this one and the sign
+     at its centre changes shape with it (circle, square, triangle, diamond) */
+  const PH0 = (ph + 3) % 4;
+  desk.innerHTML = `<header class="d-head"><div class="round"><span class="lbl">Round</span><span class="dl16" aria-hidden="true">${PHASES.map((p, i) => `<i class="dl16-t${i === ph ? ' on' : ''}" style="--a:${i * 90}deg"></i>`).join('')}<i class="dl16-p" style="--a:${ph * 90}deg"></i><i class="dl16-s" style="clip-path:${F.poly(PHASES[PH0].shape)}"></i></span><b class="num">${pad2(St().round)}</b></div>
     <ol class="rail" aria-label="Phases">${PHASES.map((p, i) => `<li class="${i < ph ? 'done' : i === ph ? 'now' : ''}"${i === ph ? ' aria-current="step"' : ''}>${shapeSVG(p.shape, 'currentColor', 16)}<span>${p.name}</span></li>`).join('')}</ol></header>
     <div class="dec"></div><section class="you" aria-label="Your company"></section><div class="commit"></div>`;
   const dec = desk.querySelector('.dec'), you = desk.querySelector('.you'), commit = desk.querySelector('.commit');
@@ -98,14 +102,18 @@ export function mountScreen(host, o = {}) {
       <div class="cc6-s"><div class="cc6-cash"><span class="lbl">Cash</span><b class="num">${eur(p.money)}</b></div><div class="cc6-k" title="Cities"><i class="city-ic" aria-hidden="true"></i><b class="num">${p.cities.length}</b><span class="lbl">Cities</span></div><div class="cc6-k" title="Can power"><i class="bolt" aria-hidden="true"></i><b class="num">${Q.capacity(P)}</b><span class="lbl">Power</span></div></div>
       ${p.plants.length ? `<ul class="cc6-p">${p.plants.map(pl => plantRow(E, pl)).join('')}</ul>` : '<p class="cc6-none">No plants yet</p>'}
       ${founders ? `<div class="cc7-bm"><span class="lbl">Founders' Era · ${TAG[p.co]}</span><div class="bm up">${abilityIc(p.co, 30)}<div><span class="bm-k">${up(1)} Bonus</span><b>${c.ability}</b></div></div><div class="bm dn"><span class="bm-ic" aria-hidden="true">${up(0)}</span><div><span class="bm-k">${up(0)} Malus</span><b>${c.malus}</b></div></div></div>` : ''}</div>`; };
-  function toggleMine() { const was = desk.querySelector('.co-pop:not(.out14)'); const mb = you.querySelector('.mat-mk'); mb?.setAttribute('aria-expanded', !was); if (was) { was.classList.add('out14'); lid(was, false).then(() => was.remove()); return; }
-    const pop = h('div', 'co-pop co-pop6', coCard(ME)); pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', nameOf(me().co)); desk.appendChild(pop); lid(pop, true); }
+  /* round 16 (LS08): the card's surface rises from below inside its own frame; it sinks back the same way */
+  const rise = (el, open) => A(el, open ? [{ clipPath: 'inset(100% 0 0 0)', transform: 'translateY(28px)' }, { clipPath: 'inset(0 0 0 0)', transform: 'none' }] : [{ clipPath: 'inset(0 0 0 0)', transform: 'none' }, { clipPath: 'inset(100% 0 0 0)', transform: 'translateY(28px)' }], open ? 320 : 200, { easing: open ? F.EZ.out : F.EZ.in });
+  function toggleMine() { const was = desk.querySelector('.co-pop:not(.out14)'); const mb = you.querySelector('.mat-mk'); mb?.setAttribute('aria-expanded', !was); if (was) { was.classList.add('out14'); rise(was, false).then(() => was.remove()); return; }
+    const pop = h('div', 'co-pop co-pop6', coCard(ME)); pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', nameOf(me().co)); desk.appendChild(pop); rise(pop, true); }
   function drawYou() { const p = me(), P = St().players[ME]; const sm = phase === 'auction' ? 'sm' : 'md'; const open = !!desk.querySelector('.co-pop');
     you.innerHTML = `<div class="mat5 mat6"><button class="mat-mk" aria-expanded="${open}" aria-label="${nameOf(p.co)}: company card">${coMark(p.co, 60)}</button>
         <div class="mat-id"><b>${nameOf(p.co)}</b><small>You</small></div>
         <div class="mat-cash"><span class="lbl">Cash</span><b class="num" data-cash>${eur(p.money)}</b></div>
         <dl class="mat-sub"><div><dt class="lbl">Income</dt><dd class="num" data-inc>${eur(income())}</dd></div><div><dt class="lbl">Cities</dt><dd class="num" data-cities>${liveC[ME] ?? p.cities.length}</dd></div><div><dt class="lbl">Power for</dt><dd class="num">${Q.capacity(P)}</dd></div></dl></div>
       ${founders ? `<div class="mat-bm"><span class="up">${up(1)}${c7(p.co).ability}</span><span class="dn">${up(0)}${c7(p.co).malus}</span></div>` : ''}<div class="mine-r" style="grid-template-columns:repeat(${Math.max(3, p.plants.length)}, minmax(0, 1fr))">${p.plants.map(pl => poster(E, pl.n, { store: pl.store, size: sm })).join('')}${Array.from({ length: Math.max(0, 3 - p.plants.length) }, () => '<div class="po empty"><span>Empty slot</span></div>').join('')}</div>`;
+    F.count(you.querySelector('[data-cash]'), drawYou.cash, p.money); drawYou.cash = p.money; /* round 16: cash rolls to its new value */
+    if (T.sweep16 != null) { const n = T.sweep16; T.sweep16 = null; requestAnimationFrame(() => F.sweep(you.querySelector(`.mine-r .po[data-n="${n}"]`))); }
     you.querySelector('.mat-mk').onclick = toggleMine;
     if (open) { desk.querySelector('.co-pop').innerHTML = coCard(ME); } }
 
@@ -114,11 +122,11 @@ export function mountScreen(host, o = {}) {
   const ob = stage.querySelector('.order'), world = stage.querySelector('.world'), cv = world.querySelector('canvas'), tags = world.querySelector('.tags'), pins = world.querySelector('.pins'), regs = world.querySelector('.regs'), names = world.querySelector('.names');
   /* menu: rival turns (watch or fast) and the rest live here, out of the map */
   const menuLi = h('li', 'menu-li', `<button class="menu-b" aria-expanded="false" aria-label="Menu"><i></i><i></i><i></i></button>`);
-  { const mb = menuLi.querySelector('button'); mb.onclick = () => { const was = stage.querySelector('.menu'); was?.remove(); mb.setAttribute('aria-expanded', !was); if (was) return;
+  { const mb = menuLi.querySelector('button'); mb.onclick = () => { const was = stage.querySelector('.menu:not(.out15)'); if (was) F.close(was, mb); mb.setAttribute('aria-expanded', !was); if (was) return;
       const m = h('div', 'menu', `<div class="mn-g" role="group" aria-label="Rival turns"><span class="lbl">Rival turns</span><div class="mn-seg" data-k="rivals"><button aria-pressed="${prefs.rivals === 'step'}" data-v="step">Step</button><button aria-pressed="${prefs.rivals === 'watch' || !prefs.rivals}" data-v="watch">Watch</button><button aria-pressed="${fast()}" data-v="fast">Fast</button></div></div>
         <div class="mn-g" role="group" aria-label="Round poster"><span class="lbl">Round poster</span><div class="mn-seg" data-k="auto"><button aria-pressed="${!prefs.auto}" data-v="">On tap</button><button aria-pressed="${!!prefs.auto}" data-v="1">Automatic</button></div></div>
         <div class="mn-g" role="group" aria-label="Grid"><span class="lbl">Grid</span><div class="mn-seg" data-k="grid"><button aria-pressed="${(prefs.grid || 'C') === 'C'}" data-v="C">Power lines</button><button aria-pressed="${prefs.grid === 'B'}" data-v="B">Plain lines</button><button aria-pressed="${prefs.grid === 'A'}" data-v="A">Embedded</button></div></div>
-        <button class="mn-i" data-k="rules">Rules</button><button class="mn-i" data-k="leave">Save and leave</button><button class="mn-i mn-quit" data-k="quit">Abandon game</button>${verHTML()}`); stage.appendChild(m); A(m, [{ transform: 'translateY(-10px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 240);
+        <button class="mn-i" data-k="rules">Rules</button><button class="mn-i" data-k="leave">Save and leave</button><button class="mn-i mn-quit" data-k="quit">Abandon game</button>${verHTML()}`); stage.appendChild(m); F.open(m, mb);
       m.querySelectorAll('.mn-seg button').forEach(b => b.onclick = () => { const g = b.parentElement; if (g.dataset.k === 'auto') prefs.auto = !!b.dataset.v; else if (g.dataset.k === 'grid') { prefs.grid = b.dataset.v; W.setNet(prefs.grid); try { localStorage.setItem('gm2-14-prefs', JSON.stringify(prefs)); } catch {} } else prefs.rivals = b.dataset.v; g.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
       m.querySelector('[data-k="leave"]').onclick = () => { m.remove(); o.onLeave?.(); };
       confirm2(m.querySelector('[data-k="quit"]'), 'Tap again to abandon', () => { m.remove(); o.onQuit?.(); }); m.querySelector('[data-k="rules"]').onclick = () => { m.remove(); mb.setAttribute('aria-expanded', 'false'); }; }; }
@@ -133,8 +141,8 @@ export function mountScreen(host, o = {}) {
   const mktHTML = () => { const s = St(); return `<header class="mk9-h"><b>Fuel market</b><span>Cheapest units first · refills after Power</span></header>${RES.map(r => { const capR = E.CAP[r], left = s.resMarket[r], first = capR - left; const G = runs(r), nc = G.length; const nx = Q.nextPrice(s, r, 0);
       return `<div class="mk9-r"><div class="mk9-k">${fuel(r, 30)}<b>${RES_BH[r].name}</b><span class="mk9-nx">${nx != null ? `next <b class="num">${eur(nx)}</b>` : '<b>sold out</b>'}</span><span class="num mk9-l">${left} left</span><span class="mk9-up num" title="Refill after Power">+${refill(r)}</span></div>
         <div class="mk9-lad" style="--cols:${nc}">${G.map(g => { const nxc = first >= g.s && first < g.s + g.n; return `<div class="mk9-c${nxc ? ' nx' : ''}"><div>${Array.from({ length: g.n }, (_, j) => { const on = g.s + j >= first; return `<i class="${on ? 'on' : ''}">${fuel(r, 18, on ? 'on' : 'empty')}</i>`; }).join('')}</div><small class="num">${g.p}</small></div>`; }).join('')}</div></div>`; }).join('')}`; };
-  fuelB.onclick = () => { const was = stage.querySelector('.mkt9'); was?.remove(); fuelB.setAttribute('aria-expanded', !was); if (was) return;
-    const m = h('div', 'mkt9', mktHTML()); m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', 'Fuel market'); stage.appendChild(m); A(m, [{ transform: 'translateY(-10px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 240); };
+  fuelB.onclick = () => { const was = stage.querySelector('.mkt9:not(.out15)'); if (was) F.close(was, fuelB); fuelB.setAttribute('aria-expanded', !was); if (was) return;
+    const m = h('div', 'mkt9', mktHTML()); m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', 'Fuel market'); stage.appendChild(m); F.open(m, fuelB); };
   if (phase !== 'resources') world.appendChild(fuelB);
   let started15 = false;
   function drawOrder() { const to = St().order.join(), ord = order(); if (swap15.busy) return;
@@ -150,11 +158,15 @@ export function mountScreen(host, o = {}) {
     swap15.busy = false; if (alive) drawOrder(); }
   function liHTML(pid, i) { const V = view(); const a = phaseOf(St()) === phase ? E.actor(St()) : null; const done = V.done; const openPid = stage.querySelector('.rv-pop')?.dataset.pid; { const p = V.players[pid]; const fin = done.includes(pid) && pid !== a; const act = pid === a;
       const au = St().fsm === ST.BID ? St().auc : null; const out = !!au && !au.bidders.includes(pid); /* round 14: dropped out of this auction */
-      return `<li class="${act ? 'act' : ''}${fin ? ' fin' : ''}${out ? ' out14' : ''}${pid === ME ? ' me' : ''}" style="--c:${CO_BH[p.co].col}"><button class="pl" data-pid="${pid}" aria-expanded="${String(openPid) === String(pid)}" aria-label="${i + 1}. ${pid === ME ? 'You' : nameOf(p.co)}${fin ? ', finished' : ''}${out ? ', dropped out' : ''}">${pid === ME ? '<span class="pl-you">You</span>' : ''}<span class="pl-k num">${i + 1}</span>${coMark(p.co, act ? 50 : 42)}
+      return `<li class="${act ? 'act' : ''}${fin ? ' fin' : ''}${out ? ' out14' : ''}${pid === ME ? ' me' : ''}" style="--c:${CO_BH[p.co].col}"><i class="lt16" aria-hidden="true"></i><button class="pl" data-pid="${pid}" aria-expanded="${String(openPid) === String(pid)}" aria-label="${i + 1}. ${pid === ME ? 'You' : nameOf(p.co)}${fin ? ', finished' : ''}${out ? ', dropped out' : ''}">${pid === ME ? '<span class="pl-you">You</span>' : ''}<span class="pl-k num">${i + 1}</span>${coMark(p.co, act ? 50 : 42)}
         <span class="pl-t">${act ? `<span class="pl-n">${pid === ME ? 'Your turn' : nameOf(p.co)}</span>` : ''}<span class="pl-s"><b class="num pl-cash">${eur(p.money)}</b><b class="num" title="Cities">${liveC[pid] ?? p.cities.length}<i class="city-ic"></i></b><b class="num pl-cap" title="Can power">${Q.capacity(St().players[pid])}<i class="bolt" aria-hidden="true"></i></b></span>
         ${act ? `<span class="pl-p">${p.plants.map(pl => `<i style="--bg:${PLANT_BH[E.PLANTS[pl.n].type].bg};--k:${PLANT_BH[E.PLANTS[pl.n].type].ink}">${pl.n}</i>`).join('')}</span>` : ''}</span>
         ${fin ? '<span class="pl-f" aria-label="finished">✓</span>' : ''}</button></li>`; } }
+  let lastAct = null; /* LS26: the light bar under the active company hands over: the old one goes out while the new one comes on */
   function paintOrder(list) { ob.innerHTML = list.map(liHTML).join('');
+    { const now = ob.querySelector('li.act .pl')?.dataset.pid ?? null; if (now !== lastAct && started15) { const nb = ob.querySelector('li.act .lt16'); if (nb) A(nb, [{ transform: 'scaleX(0)' }, { transform: 'none' }], 180, { easing: F.EZ.out });
+        const ol = lastAct != null ? ob.querySelector(`.pl[data-pid="${lastAct}"]`)?.parentElement : null; if (ol && !ol.classList.contains('act')) { const g = h('i', 'lt16 gh16'); ol.appendChild(g); A(g, [{ transform: 'none' }, { transform: 'scaleX(0)' }], 180, { easing: F.EZ.in }).then(() => g.remove()); } }
+      lastAct = now; }
     ob.appendChild(menuLi); const mk = stage.querySelector('.mkt9'); if (mk) mk.innerHTML = mktHTML(); ob.querySelectorAll('.pl').forEach(b => b.onclick = () => togglePlayer(+b.dataset.pid, b));
     const pop = stage.querySelector('.rv-pop'); if (pop) pop.innerHTML = coCard(+pop.dataset.pid); }
   function togglePlayer(pid, b) { const open = stage.querySelector('.rv-pop'); const was = open && +open.dataset.pid === pid; if (was) { open.classList.add('out14'); lid(open, false).then(() => open.remove()); } else open?.remove(); stage.querySelectorAll('.pl').forEach(x => x.setAttribute('aria-expanded', 'false')); W.setSpot(null);
@@ -164,7 +176,7 @@ export function mountScreen(host, o = {}) {
     pop.style.left = left + 'px'; pop.style.top = ((br.bottom - sr.top) / sc + 12) + 'px'; pop.style.setProperty('--nx', (cx - left) + 'px'); lid(pop, true); }
 
   const T0 = {}, T = T0;
-  const liveC = {}; /* round 14: city counts shown while builds are still being drawn */ const W = createBoard(cv, view(), { owners: St().owners, me: ME, preserve: !!o.preserve, names: () => prefs.names, net: () => prefs.grid }), R = W.R; const asp = () => world.clientWidth / Math.max(1, world.clientHeight);
+  const liveC = {}; /* round 14: city counts shown while builds are still being drawn */ const W = createBoard(cv, view(), { owners: St().owners, me: ME, preserve: !!o.preserve, names: () => prefs.names, net: () => prefs.grid, chroma: () => prefs.chroma }), R = W.R; const asp = () => world.clientWidth / Math.max(1, world.clientHeight);
   const cam = attachCamera(R, cv, { home: () => W.frameAll(asp()), onMove: () => place(), lim: W.lim, claim: (e) => W.claim(e) });
   cam.set(W.frameAll(asp()), true); R.resize(); W.onFrame = () => place();
   /* the board letters names, prices and link costs itself: the DOM names stay as the accessible city buttons, visually hidden; the DOM cost tags go */
@@ -185,11 +197,16 @@ export function mountScreen(host, o = {}) {
   Object.assign(T, { root, C, R, W, cam, phase, prefs });
   const rootLoc = (e) => { const rr = root.getBoundingClientRect(), sc = rr.width / root.offsetWidth; const r = e.getBoundingClientRect(); return [(r.left - rr.left) / sc, (r.top - rr.top) / sc, r.width / sc, r.height / sc]; };
 
-  const setCommit = (ghost, go, onGhost, onGo, dis = {}) => { commit.className = 'commit' + (ghost ? '' : ' one');
-    commit.innerHTML = `${ghost ? `<button class="btn ghost"${dis.ghost ? ' disabled' : ''}>${ghost}</button>` : ''}<button class="btn go"${dis.go ? ' disabled' : ''}>${go}</button>`;
-    if (ghost && onGhost) commit.querySelector('.ghost').onclick = onGhost; if (onGo) commit.querySelector('.go').onclick = onGo; return commit; };
-  const waiting = (pid) => { const co = St().players[pid].co; commit.className = 'commit one';
-    commit.innerHTML = `<div class="wait6" style="--c:${CO_BH[co].col}" role="status">${coMark(co, 44)}<b>${nameOf(co)}</b><span class="turn15" aria-hidden="true"><svg class="t15-r" viewBox="0 0 40 40"><path d="M20 3A17 17 0 0 1 37 20M20 37A17 17 0 0 1 3 20"/></svg><svg class="t15-h" viewBox="0 0 40 40"><circle cx="20" cy="20" r="12"/><path d="M8 20A12 12 0 0 0 32 20Z"/></svg></span></div>`;
+  const setCommit = (ghost, go, onGhost, onGo, dis = {}) => { desk.classList.remove('rv16'); commit.className = 'commit' + (ghost ? '' : ' one'); const was = commit._go15; commit._go15 = go;
+    commit.innerHTML = `${ghost ? `<button class="btn ghost"${dis.ghost ? ' disabled' : ''}>${ghost}</button>` : ''}<button class="btn go"${dis.go ? ' disabled' : ''}><span class="lb15">${go}</span></button>`;
+    if (was && was !== go && !dis.go) F.relabel(commit.querySelector('.lb15')); /* the price or verb on the key changed: show it changing */
+    if (ghost && onGhost) { if (dis.arm) F.arm(commit.querySelector('.ghost'), dis.arm, onGhost); else commit.querySelector('.ghost').onclick = onGhost; } if (onGo) commit.querySelector('.go').onclick = onGo; return commit; };
+  /* q39 ticker: what a rival just did is typed into its waiting bar, one character after another, like a teleprinter */
+  let tickMsg = ''; const tick = (msg) => { tickMsg = msg; const t = commit.querySelector('.tk16'); if (!t) return; if (D.reduced) { t.textContent = msg; return; } t.textContent = ''; let i = 0; clearInterval(T._tk);
+    T._tk = setInterval(() => { if (!t.isConnected || tickMsg !== msg) { clearInterval(T._tk); return; } t.textContent = msg.slice(0, ++i); if (i >= msg.length) clearInterval(T._tk); }, 22 / sp()); };
+  const waiting = (pid) => { const co = St().players[pid].co; commit.className = 'commit one'; if (T._wpid !== pid) tickMsg = ''; T._wpid = pid;
+    desk.classList.add('rv16'); desk.style.setProperty('--rv', CO_BH[co].col); /* LS09: in a rival's turn the desk's ground takes its colour; the figures stay */
+    commit.innerHTML = `<div class="wait6" style="--c:${CO_BH[co].col}" role="status">${coMark(co, 44)}<span class="wt16"><b>${nameOf(co)}</b><span class="tk16" aria-live="polite">${tickMsg}</span></span><span class="turn15" aria-hidden="true"><svg class="t15-r" viewBox="0 0 40 40"><path d="M20 3A17 17 0 0 1 37 20M20 37A17 17 0 0 1 3 20"/></svg><svg class="t15-h" viewBox="0 0 40 40"><circle cx="20" cy="20" r="12"/><path d="M8 20A12 12 0 0 0 32 20Z"/></svg></span></div>`;
     /* turn: the half-disc turns 180° (700 ms) and holds (300 ms); the ring follows 120 ms later, a quarter the other way */
     if (D.reduced) return; const sp0 = sp(), sp1 = MECH, kf = (deg, lag) => [{ transform: 'rotate(0deg)', offset: 0 }, { transform: 'rotate(0deg)', offset: lag, easing: sp1 }, { transform: `rotate(${deg}deg)`, offset: lag + .35 }, { transform: `rotate(${deg}deg)`, offset: lag + .5, easing: sp1 }, { transform: `rotate(${2 * deg}deg)`, offset: lag + .85 }, { transform: `rotate(${2 * deg}deg)`, offset: 1 }];
     commit.querySelector('.t15-h')?.animate(kf(180, 0), { duration: 2000 / sp0, iterations: Infinity });
@@ -240,15 +257,16 @@ export function mountScreen(host, o = {}) {
         const pid = E.actor(C.ES); drawOrder();
         if (pid === ME && !briefed) { briefed = true; const bf = BRIEF[phase]?.(); if (bf) { await brief(bf); if (!alive) return; } }
         if (pid === ME && gate) { const g = gate; gate = null; await g(); if (!alive) return; }
-        render(); if (pid === ME) return;
+        render(); if (pid === ME) { if (T._lastA !== ME && started15) F.blink2(commit.querySelector('.go:not(:disabled)')); T._lastA = ME; return; } T._lastA = pid; /* LS17: your turn: only the next action blinks, twice */
         if (prefs.rivals === 'step') { if (!(await stepTap(pid))) return; } else await wait(fast() ? 120 : 1000); if (!alive) return; await act(AI.decide(C.ES, pid)); } }
     catch (e) { console.error(e); } finally { busy = false; } }
   /* round 10: "Step" rival turns: each rival move waits for the player's tap */
   function stepTap(pid) { return new Promise(res => { const p = C.ES.players[pid]; const b = h('button', 'step9', `<span class="lbl">Next move</span><b>${nameOf(p.co)}</b>${coMark(p.co, 30)}`);
     b.style.setProperty('--c', CO_BH[p.co].col); stage.appendChild(b); A(b, [{ transform: 'translateY(12px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 220);
     const done = (v) => { b.remove(); T.step = null; res(v); }; b.onclick = () => done(alive); T.step = () => done(alive); setTimeout(() => b.focus({ preventScroll: true }), 30); }); }
-  async function human(a) { if (busy || !alive) return false; const a0 = { ...a, pid: ME }; const v = E.validate(C.ES, a0); if (!v.ok) { flash(v.reason); return false; }
-    busy = true; commit.querySelectorAll('button').forEach(b => b.disabled = true);
+  async function human(a) { if (busy || !alive) return false; const a0 = { ...a, pid: ME }; const v = E.validate(C.ES, a0); const key = F.lastKey();
+    if (!v.ok) { flash(v.reason); F.refuse(key || commit.querySelector('.go')); return false; }
+    { const k = key && root.contains(key) ? key : commit.querySelector('.go'); setTimeout(() => F.confirm(k, a.type), F.still() ? 0 : F.MS.press); } busy = true; /* LS02: press first, then the light */ commit.querySelectorAll('button').forEach(b => b.disabled = true);
     try { await act(a0); } catch (e) { console.error(e); } finally { busy = false; } loop(); return true; }
   /* round 9: when a phase ends the screen stays: a bar says it is done and Continue goes on to the next phase's poster
      (which then plays by itself). With "Next phase: automatic" it continues after a moment. */
@@ -257,14 +275,16 @@ export function mountScreen(host, o = {}) {
     /* user, 30 Nov: "Fuel complete" told nothing the rival column had not shown already, so Resources goes straight on to Build */
     if (phase === 'resources' && nx === 'build' && !gate) { o.onDone?.(nx); return; } /* rivals bought after you: their takes stay up until you Continue */
     const nextName = nx === 'over' ? 'the final count' : C.ES.round !== R0 ? `round ${C.ES.round}` : PHASES.find(p => p.id === nx)?.name;
-    let gone = false, tm = null; const go = () => { if (gone) return; gone = true; clearTimeout(tm); o.onDone?.(nx); };
+    /* LS27: the key moves first; then the plate beside it names the next step in its own frame; then the table changes */
+    let gone = false, tm = null; const go = () => { if (gone) return; gone = true; clearTimeout(tm); const st = commit.querySelector('.endph');
+      if (st && !D.reduced) { st.innerHTML = `<span class="lbl">Next</span><b>${nx === 'over' ? 'Final count' : nextName[0].toUpperCase() + nextName.slice(1)}</b>`; F.relabel(st); setTimeout(() => o.onDone?.(nx), 200); } else o.onDone?.(nx); };
     const sum = gate ? null : SUM[phase]?.(nx); if (sum) showCard(sum);
     /* build the next screen first, then show Continue: building it blocks the page for a second or more on iPad, and a tap
        on a button that is already showing then seemed to do nothing until it was pressed again */
     commit.innerHTML = ''; await wait(D.reduced ? 0 : 450); o.onReady?.();
     commit.className = 'commit endc'; commit.innerHTML = `<div class="endph" role="status"><span class="lbl">${PHASES[ph].name} done</span><b>${DONE[phase]}</b></div><button class="btn go endph-go" aria-label="Continue to ${nextName}">${prefs.auto ? '<i class="g-tm"></i>' : ''}<span>${nx === 'over' ? 'Final count' : nextName[0].toUpperCase() + nextName.slice(1)}</span>${arrow}</button>`;
     A(commit, [{ transform: 'translateY(16px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 360);
-    const b = commit.querySelector('.endph-go'); b.onclick = go; setTimeout(() => b.focus({ preventScroll: true }), 40);
+    const b = commit.querySelector('.endph-go'); b.onclick = go; setTimeout(() => b.focus({ preventScroll: true }), 40); setTimeout(() => F.blink2(b), 420);
     b.querySelector('.g-tm')?.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: 2200, easing: 'linear', fill: 'both' });
     tm = prefs.auto ? setTimeout(go, 2200) : null; T.endGo = go; }
   T.human = human;
@@ -275,14 +295,21 @@ export function mountScreen(host, o = {}) {
     const cols = (cur) => `repeat(${cur.length > 4 ? 3 : Math.max(1, cur.length)}, minmax(0, 1fr))`; /* round 14: every card the same width, never cut off */
     /* round 9: the bid sits dead centre of a dark banner; plant and leader on the left, the keys on the right */
     const bidPanel = (au, mine, min) => { const t = PLANT_BH[E.PLANTS[sel].type]; const hi = au ? St().players[au.high].co : null; const lead = !!au && au.high === ME;
-      const key = (d, t, l, c = '') => mine ? `<button class="b-st${c}" data-d="${d}" aria-label="${l}">${t}</button>` : ''; /* round 14: the keys sit on the bid itself, only while it is your bid */
+      /* round 16 (LS28): one rocker instead of − / + / +5: press up or down, hold to run; the amount rides right above it */
+      const rocker = mine ? `<span class="rk16" role="group" aria-label="Change your bid"><button class="b-st rk16-u" data-d="1" aria-label="Raise bid">${up(1)}</button><button class="b-st rk16-d" data-d="-1" aria-label="Lower bid">${up(0)}</button></span>` : '';
+      const v = mine ? bid : au ? au.bid : min, money = St().players[ME].money;
       return `<div class="bid9${au ? ' live' : ''}${lead ? ' lead' : ''}"><div class="b9-l"><span class="b6-pl num" style="--bg:${t.bg};--k:${t.ink}">${sel}</span>
         <span class="b9-who">${au ? `${coMark(hi, 30)}<span><span class="lbl">${lead ? 'You lead' : 'Leads'}</span><b class="num">${eur(au.bid)}</b></span>` : `<span><span class="lbl">Opens at</span><b class="num">${eur(min)}</b></span>`}</span></div>
-        <div class="bid-win b14-w${mine ? ' mine' : ''}">${key(-1, '−', 'Lower bid')}<span class="b14-v"><span class="lbl">${mine ? (au ? 'Your raise' : 'Your bid') : 'Bid'}</span><b class="num bid-v" aria-live="polite"><span>${eur(mine ? bid : au ? au.bid : min)}</span></b></span>${key(1, '+', 'Raise bid')}${key(5, '+5', 'Raise by five', ' five')}</div></div>`; };
+        <div class="bid-win b14-w${mine ? ' mine' : ''}"><span class="b14-v"><span class="lbl">${mine ? (au ? 'Your raise' : 'Your bid') : 'Bid'}</span><b class="num bid-v" aria-live="polite"><span>${eur(v)}</span></b>${barHTML(v, money)}</span>${rocker}</div></div>`; };
+    /* LS16 + LS10: under the figure a bar fills with the bid on the same curve as the number; past your cash it turns red at once, and the cash line stays in view */
+    const barTop = (v, m) => Math.max(m, v) * 1.12 || 1;
+    const barHTML = (v, m) => `<span class="bb16${v > m ? ' over' : ''}" aria-hidden="true"><i style="transform:scaleX(${Math.min(1, v / barTop(v, m)).toFixed(3)})"></i><u style="left:${(m / barTop(v, m) * 100).toFixed(1)}%"></u></span>`;
+    const setBar = (v0, v) => { const b = dec.querySelector('.bb16'); if (!b) return; const m = St().players[ME].money, t = barTop(v, m), i = b.firstElementChild;
+      b.classList.toggle('over', v > m); b.lastElementChild.style.left = (m / t * 100).toFixed(1) + '%'; A(i, [{ transform: `scaleX(${Math.min(1, v0 / t)})` }, { transform: `scaleX(${Math.min(1, v / t)})` }], 240, { easing: MECH }); };
     const goLabel = (au) => { const g = commit.querySelector('.go'); if (g) { g.innerHTML = `${au ? 'Raise to' : 'Open at'} ${eur(bid)}`; g.disabled = bid > St().players[ME].money; } };
     function setBid(v, dir, au, min) { const nb = Math.max(min, Math.min(St().players[ME].money, v)); const vv = dec.querySelector('.bid-v');
       if (nb === bid) { A(vv, [{ transform: 'translateX(0)' }, { transform: `translateX(${dir > 0 ? 6 : -6}px)` }, { transform: 'none' }], 200); return; }
-      bid = nb; goLabel(au); const old = vv.querySelector(':scope > span:last-child'); const nw = h('span', 'in', eur(bid)); vv.appendChild(nw); const up = dir > 0 ? -1 : 1;
+      setBar(bid, nb); bid = nb; goLabel(au); const old = vv.querySelector(':scope > span:last-child'); const nw = h('span', 'in', eur(bid)); vv.appendChild(nw); const up = dir > 0 ? -1 : 1;
       A(old, [{ transform: 'none' }, { transform: `translateY(${up * 105}%)` }], 240).then(() => old.remove()); A(nw, [{ transform: `translateY(${-up * 105}%)` }, { transform: 'none' }], 240).then(() => nw.classList.remove('in')); }
     const wonBy = (pid) => phEv.filter(e => e.type === 'PlantWon' && e.pid === pid).at(-1)?.plant; /* the plant just bought: the one that moves in */
     const dscHTML = (pid, sel) => `<div class="dsc">${St().players[pid].plants.map(n => `<button class="dsc-b${n === sel ? ' on14' : ''}${n === wonBy(pid) ? ' new14' : ''}" data-n="${n}" aria-pressed="${n === sel}" aria-label="Give up plant ${n}"${pid === ME ? '' : ' disabled'}>${poster(E, n, { slots: false })}${n === wonBy(pid) ? '<span class="nw14">New</span>' : ''}${n === sel ? '<span class="dsc14">Give up</span>' : ''}</button>`).join('')}</div>`;
@@ -335,16 +362,25 @@ export function mountScreen(host, o = {}) {
       if (!prevCur) openAt = performance.now(); /* the 'Market open' stamp was removed on request; the deal starts at once */
       const el = (performance.now() - openAt) * sp();
       if (el < 1600 && !D.reduced) { const ks = [...dec.querySelectorAll('.mk[data-n]')], f0 = ks[0];
-        ks.forEach((e, i) => A(e, [{ transform: `translate(${f0.offsetLeft - e.offsetLeft}px, 26px) rotate(${-6 + i * 2}deg) scale(.86)`, opacity: 0, offset: 0 }, { transform: `translate(${f0.offsetLeft - e.offsetLeft}px, 0) rotate(-3deg) scale(.92)`, opacity: 1, offset: .3 }, { transform: 'translateY(-10px)', opacity: 1, offset: .8 }, { transform: 'none', opacity: 1 }], 760, { delay: 500 + i * 90 - el, fill: 'backwards' }));
+        /* q21 pop in: each card lands and sets itself, a small settle on its place, current market first, then the future row */
+        ks.forEach((e, i) => A(e, [{ transform: `translate(${f0.offsetLeft - e.offsetLeft}px, 26px) rotate(${-6 + i * 2}deg) scale(.86)`, opacity: 0, offset: 0 }, { transform: `translate(${f0.offsetLeft - e.offsetLeft}px, 0) rotate(-3deg) scale(.92)`, opacity: 1, offset: .3 }, { transform: 'translateY(-8px)', opacity: 1, offset: .76 }, { transform: 'translateY(2px) scale(1.01, .985)', opacity: 1, offset: .9 }, { transform: 'none', opacity: 1 }], 800, { delay: 500 + i * 90 - el, fill: 'backwards' }));
         dec.querySelectorAll('.mk-fr > .po').forEach((e, i) => A(e, [{ transform: 'translateX(40px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 380, { delay: 1100 + i * 70 - el, fill: 'backwards' }));
         const bp = dec.querySelector('.bid9'); bp && A(bp, [{ transform: 'scaleX(0)', transformOrigin: '0 50%' }, { transform: 'none', transformOrigin: '0 50%' }], 420, { delay: 1300 - el, fill: 'backwards' }); }
       prevCur = key;
       { const bp = dec.querySelector('.bid9.live'), ap = St().auc?.plant; if (bp && ap != null && ap !== T._cas && !D.reduced) { T._cas = ap; cascade(bp); } else if (!St().auc) T._cas = null; }
       if (mine && !au) dec.querySelectorAll('.mk').forEach(b => b.onclick = () => { const n = +b.dataset.n; if (n === sel) return; sel = n; render(); });
-      dec.querySelectorAll('.b-st').forEach(b => b.onclick = () => { A(b, [{ transform: 'scale(.9)' }, { transform: 'none' }], 160); setBid(bid + +b.dataset.d, +b.dataset.d, au, min); });
+      /* the rocker: a press steps one; held, it runs (after 380 ms, every 90 ms, in fives after a second); it tilts toward the pressed half */
+      const rk = dec.querySelector('.rk16'); dec.querySelectorAll('.rk16 .b-st').forEach(b => { const d = +b.dataset.d; let t1 = 0, t2 = 0, n = 0;
+        const stop = () => { clearTimeout(t1); clearInterval(t2); t1 = t2 = 0; rk?.classList.remove('u', 'd'); };
+        b.addEventListener('pointerdown', (e) => { if (e.button > 0) return; stop(); n = 0; rk?.classList.add(d > 0 ? 'u' : 'd'); setBid(bid + d, d, au, min); t1 = setTimeout(() => { t2 = setInterval(() => { n++; setBid(bid + d * (n > 10 ? 5 : 1), d, au, min); }, 90); }, 380); });
+        ['pointerup', 'pointerleave', 'pointercancel'].forEach(k => b.addEventListener(k, stop)); b.onclick = (e) => { if (e.detail === 0) setBid(bid + d, d, au, min); }; });
       if (!mine) { waiting(a); return; }
-      if (au) setCommit('Drop out', `Raise to ${eur(bid)}`, () => human({ type: 'DROP' }), () => human({ type: 'RAISE', bid }), { go: min > money });
-      else setCommit('Pass', `Open at ${eur(bid)}`, () => human({ type: 'PASS' }), () => human({ type: 'OPEN', plant: sel, bid }), { ghost: Q.mustBuyR1(s, ME), go: sel == null || min > money }); };
+      if (au) setCommit('Drop out', `Raise to ${eur(bid)}`, () => human({ type: 'DROP' }), () => human({ type: 'RAISE', bid }), { go: min > money, arm: 'Tap again' });
+      else setCommit('Pass', `Open at ${eur(bid)}`, () => human({ type: 'PASS' }), () => human({ type: 'OPEN', plant: sel, bid }), { ghost: Q.mustBuyR1(s, ME), go: sel == null || min > money, arm: 'Tap again' });
+      hold24(); };
+    /* LS24: hold a plant card and it turns toward you on its left edge and grows; let go and it turns back */
+    const hold24 = () => dec.querySelectorAll('.mk[data-n], .mk-fr > .po[data-n]').forEach(c => { let t = 0; const off = () => { clearTimeout(t); c.classList.remove('tw16'); };
+      c.addEventListener('pointerdown', (e) => { if (e.button > 0) return; t = setTimeout(() => c.classList.add('tw16'), 380); }); ['pointerup', 'pointerleave', 'pointercancel'].forEach(k => c.addEventListener(k, off)); });
     /* a rival's bid: their mark and figure fly from the order strip into the bid window */
     async function flyBid(pid, value) { const co = St().players[pid].co; const chip = stage.querySelector(`.pl[data-pid="${pid}"]`), win = dec.querySelector('.bid-win'); if (!chip || !win) return;
       const [cx, cy] = rootLoc(chip), [wx, wy, ww, wh] = rootLoc(win); const fly = h('div', 'bid-fly', `${coMark(co, 44)}<b class="num">${eur(value)}</b>`); Object.assign(fly.style, { left: cx + 'px', top: cy + 'px' }); root.appendChild(fly);
@@ -360,10 +396,12 @@ export function mountScreen(host, o = {}) {
       const fly = h('div', 'sold-fly', poster(E, ev.plant, { slots: false })); Object.assign(fly.style, { left: x0 + 'px', top: y0 + 'px', width: w0 + 'px', height: h0 + 'px' }); fly.firstElementChild.style.height = '100%'; root.appendChild(fly); card.style.visibility = 'hidden';
       A(tag, [{ opacity: 1 }, { opacity: 0 }], 260).then(() => tag.remove());
       await A(fly, [{ transform: 'none' }, { transform: 'translateY(-24px) rotate(-3deg)', offset: .25 }, { transform: `translate(${x1 + w1 / 2 - x0 - w0 / 2}px, ${y1 + h1 / 2 - y0 - h0 / 2}px) scale(${Math.min(.5, h1 / h0)})`, opacity: .9 }], 800);
-      fly.remove(); if (dst) A(dst, [{ transform: 'scale(1.05)', background: PAL.yellow }, { transform: 'none' }], 420); }
+      fly.remove(); if (dst) A(dst, [{ boxShadow: '0 12px 0 -2px rgba(22,22,22,.22)', background: PAL.yellow }, { boxShadow: '0 0 0 0 rgba(22,22,22,0)', background: '' }], 260, { easing: F.EZ.out }); /* LS22: it sits at once; only its shadow closes */
+      if (ev.pid === ME) T.sweep16 = ev.plant; }
     pre.auction = async (a) => { if (a.type === 'DISCARD') { await outIn(a.pid, a.plant); return; } if (a.pid === ME) return;
-      if (a.type === 'OPEN') { rivalSel = a.plant; render(); await wait(300); await flyBid(a.pid, a.bid); }
-      if (a.type === 'RAISE') await flyBid(a.pid, a.bid);
+      if (a.type === 'OPEN') { rivalSel = a.plant; render(); tick(`Opens plant ${a.plant} at €${a.bid}`); await wait(300); await flyBid(a.pid, a.bid); }
+      if (a.type === 'RAISE') { tick(`Raises to €${a.bid}`); await flyBid(a.pid, a.bid); }
+      if (a.type === 'DROP') tick('Drops out'); if (a.type === 'PASS') tick('Passes this round');
       if (a.type === 'DROP' || a.type === 'PASS') { const chip = stage.querySelector(`.pl[data-pid="${a.pid}"]`); await A(chip, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(8px)', opacity: .5 }, { transform: 'none', opacity: 1 }], 420); } };
     post.auction = async (a, ev) => { const won = ev.find(x => x.type === 'PlantWon'); if (won) { await sold(won); rivalSel = null; sel = null; } };
     T.sel = (n) => { sel = n; render(); };
@@ -421,12 +459,17 @@ export function mountScreen(host, o = {}) {
           <div class="ws13-rf"><span class="ws13-rl"><b class="num">${left}</b> left${k ? ` · cart <b class="num">${k}</b> ${eur(Q.buyCost(s, r, k))}` : ` · +${refill(r)} next round`}</span>${on ? `<span class="qty"><button data-r="${r}" data-d="-1" aria-label="One ${RES_BH[r].name} less"${k ? '' : ' disabled'}>−</button><button data-r="${r}" data-d="1" aria-label="One ${RES_BH[r].name} more"${nx == null ? ' disabled' : ''}>+</button></span>` : '<span class="ws13-x">not burned</span>'}</div></div>`; };
       const card = (pl) => { const n = pl.n, q = E.PLANTS[n], t = PLANT_BH[q.type], fl = burnsOf(n); const st = RES.flatMap(r => Array(pl.store?.[r] || 0).fill(r)); const ad = al[n] || zero(); const add = RES.flatMap(r => Array(ad[r]).fill(r)); const k = add.length;
         const ok = !q.need || fl.length === 0 || st.length + k >= q.need;
-        const sl = fl.length ? Array.from({ length: q.need * 2 }, (_, i) => i < st.length ? `<i class="on">${fuel(st[i], 22)}</i>` : i < st.length + k ? `<i class="cart" data-r="${add[i - st.length]}">${fuel(add[i - st.length], 22)}</i>` : '<i></i>').join('') : '';
+        /* LS13: while a plant still needs fuel and you can pay for the next unit, its next empty slot breathes; filling it stops that */
+        const br = !ok && fl.some(r => { const p = Q.nextPrice(s, r, b[r]); return p != null && p <= P.money - tot; }) ? st.length + k : -1;
+        const sl = fl.length ? Array.from({ length: q.need * 2 }, (_, i) => i < st.length ? `<i class="on">${fuel(st[i], 22)}</i>` : i < st.length + k ? `<i class="cart" data-r="${add[i - st.length]}">${fuel(add[i - st.length], 22)}</i>` : `<i${i === br ? ' class="br16"' : ''}></i>`).join('') : '';
         return `<div class="ws13-p${k ? ' has' : ''}" data-n="${n}" data-f="${fl.join(' ')}" style="--bg:${t.bg};--k:${t.ink}"><div class="ws13-pa">${motif(q.type)}<b class="num">${n}</b></div>
           <div class="ws13-pb"><b class="ws13-pt">${t.label} plant</b><span class="ws13-io">${q.need ? `<b class="num">${q.need}</b> fuel` : 'no fuel'} → <b class="num">${q.cities}</b> ${q.cities === 1 ? 'city' : 'cities'}</span>
             ${sl ? `<span class="ws13-sl">${sl}</span>` : ''}<span class="ws13-st ${ok ? 'ok' : 'no'}">${ok ? 'Ready' : 'Needs fuel'}</span></div>
           ${fl.length ? `<span class="ps13" role="group"><button data-d="-1" aria-label="One fuel less for plant ${n}"${k ? '' : ' disabled'}>−</button><b class="num" aria-live="polite">${k}</b><button data-d="1" aria-label="One fuel more for plant ${n}">+</button></span>` : ''}</div>`; };
-      return `<div class="ws13"><svg class="ws13-ln" aria-hidden="true"></svg><div class="ws13-col">${RES.map(tile).join('')}</div><div class="ws13-col ws13-pc">${P.plants.length ? P.plants.map(n => card(me().plants.find(x => x.n === n) || { n })).join('') : '<p class="d-p">No plants yet: nothing to fuel.</p>'}</div></div>`; };
+      /* LS21: two conditions instead of a progress bar */
+      const allOk = P.plants.every(n => { const q = E.PLANTS[n], fl = burnsOf(n); if (!q.need || !fl.length) return true; const pl = me().plants.find(x => x.n === n); const have = RES.reduce((a, r) => a + (pl?.store?.[r] || 0) + (al[n]?.[r] || 0), 0); return have >= q.need; });
+      const cond = `<ul class="cd16" aria-label="Before you confirm"><li class="${allOk ? 'on' : ''}"><i aria-hidden="true"></i>Every plant can run</li><li class="${tot <= P.money ? 'on' : ''}"><i aria-hidden="true"></i>Within your cash</li></ul>`;
+      return `<div class="ws13"><svg class="ws13-ln" aria-hidden="true"></svg><div class="ws13-col">${RES.map(tile).join('')}</div><div class="ws13-col ws13-pc">${P.plants.length ? P.plants.map(n => card(me().plants.find(x => x.n === n) || { n })).join('') : '<p class="d-p">No plants yet: nothing to fuel.</p>'}${cond}</div></div>`; };
     /* the supply lines: from a compartment's right edge along a shared trunk to every plant that burns it */
     const lines = () => { const ws = dec.querySelector('.ws13'), svg = ws?.querySelector('.ws13-ln'); if (!svg) return; const box = ws.getBoundingClientRect(), sc = box.width / ws.offsetWidth;
       const at = (e) => { const r = e.getBoundingClientRect(); return { x: (r.left - box.left) / sc, y: (r.top - box.top) / sc, w: r.width / sc, h: r.height / sc }; };
@@ -439,13 +482,15 @@ export function mountScreen(host, o = {}) {
     const wire = () => { dec.querySelectorAll('.ws13-p .ps13 button').forEach(btn => btn.onclick = () => { if (!stepPlant(+btn.closest('.ws13-p').dataset.n, +btn.dataset.d)) A(btn, [{ transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'none' }], 200); });
       requestAnimationFrame(lines); };
     render = () => { const s = St(), a = E.actor(s), live = phaseOf(s) === 'resources', mine = a === ME && live && !gate; const P = s.players[ME]; /* rivals' takes not yet seen: stay on the market */
-      if (mine && !basket) basket = prefill(); /* round 15: the cheapest mix for one round is in the cart from the start */ const one = mine ? prefill() : null; const oneC = one ? cost(one) : 0; const isOne = one && RES.every(r => one[r] === b0(r)); function b0(r) { return basket[r]; } const b = mine ? basket : zero();
+      if (mine && !basket) basket = zero(); /* round 16 (DEC-032, user): nothing is bought for you; the cart starts empty and the lever below starts off */
+      const morph = mine && !desk.classList.contains('ws13on') && !D.reduced ? Object.fromEntries([...dec.querySelectorAll('.lr[data-r]')].map(e => [e.dataset.r, rootLoc(e)])) : null; /* O2: rivals' market → your shop is one move */ const one = mine ? prefill() : null; const oneC = one ? cost(one) : 0; const isOne = one && RES.every(r => one[r] === b0(r)); function b0(r) { return basket[r]; } const b = mine ? basket : zero();
       const caps = Q.caps(P); const used = RES.filter(r => caps[r] || ((r === 'coal' || r === 'oil') && caps.hybrid)); const tot = cost(b);
-      dec.innerHTML = `${head(mine ? 'Fuel for the next power' : live && a !== ME ? `${nameOf(s.players[a].co)} buys` : 'What the rivals took')}${mine ? `<div class="rf10-row"><button class="rf10${isOne ? ' on' : ''}"${RES.every(r => !one[r]) ? ' disabled' : ''}><span class="rf10-i">${RES.filter(r => one[r]).map(r => `<span>${fuel(r, 20)}<b class="num">${one[r]}</b></span>`).join('') || '<em>Your plants are full</em>'}</span><span class="rf10-t"><b>Fuel for one round</b><span>Cheapest mix to run every plant once</span></span><b class="num rf10-c">${eur(oneC)}</b></button>${tot ? '<button class="rf10-x">Clear</button>' : ''}<span class="rf14-cash${tot > P.money ? ' over' : ''}" aria-live="polite"><span class="lbl">Your cash</span><b class="num" data-cash>${eur(P.money)}</b><small>${tot ? `${eur(P.money - tot)} after` : 'nothing in the cart'}</small></span></div>` : ''}${mine ? shop(b, used) : `<div class="lad lad6 lad10">${RES.map(r => ladder(r, b[r], false, false)).join('')}</div>`}`;
+      dec.innerHTML = `${head(mine ? 'Fuel for the next power' : live && a !== ME ? `${nameOf(s.players[a].co)} buys` : 'What the rivals took')}${mine ? `<div class="rf10-row"><button class="rf10 lv16${isOne ? ' on' : ''}" aria-pressed="${!!isOne && RES.some(r => one[r])}"${RES.every(r => !one[r]) ? ' disabled' : ''}><span class="lv16-s" aria-hidden="true"><i></i></span><span class="rf10-i">${RES.filter(r => one[r]).map(r => `<span>${fuel(r, 20)}<b class="num">${one[r]}</b></span>`).join('') || '<em>Your plants are full</em>'}</span><span class="rf10-t"><b>Fuel for one round</b><span>Cheapest mix to run every plant once</span></span><b class="num rf10-c">${eur(oneC)}</b></button>${tot ? '<button class="rf10-x">Clear</button>' : ''}<span class="rf14-cash${tot > P.money ? ' over' : ''}" aria-live="polite"><span class="lbl">Your cash</span><b class="num" data-cash>${eur(P.money)}</b><small>${tot ? `${eur(P.money - tot)} after` : 'nothing in the cart'}</small></span></div>` : ''}${mine ? shop(b, used) : `<div class="lad lad6 lad10">${RES.map(r => ladder(r, b[r], false, false)).join('')}</div>`}`;
       dec.innerHTML = `<div class="r14-main">${dec.innerHTML}</div>`; dec.appendChild(strip);
       desk.classList.toggle('ws13on', mine); if (mine) wire(b);
       dec.querySelectorAll('.qty button').forEach(btn => btn.onclick = () => { const r = btn.dataset.r; const nb = { ...basket, [r]: Math.max(0, basket[r] + +btn.dataset.d) }; if (fits(nb)) { basket = nb; render(); } else A(btn, [{ transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'none' }], 200); });
-      dec.querySelector('.rf10')?.addEventListener('click', () => { basket = { ...one }; render(); A(dec.querySelector('.rf10'), [{ transform: 'scale(.97)' }, { transform: 'none' }], 200); });
+      /* LS01: a lever with resistance in a slot; on, the slot fills yellow and the cheapest mix for one round goes into the cart; off empties it */
+      dec.querySelector('.rf10')?.addEventListener('click', () => { basket = isOne ? zero() : { ...one }; render(); });
       dec.querySelector('.rf10-x')?.addEventListener('click', () => { basket = zero(); picks = {}; pickT = null; C.prio = null; render(); });
       dec.querySelector('.rf10')?.addEventListener('click', () => { picks = {}; pickT = null; C.prio = null; }, { capture: true });
       you.querySelectorAll('.mine-r .po[data-n]').forEach(po => { const n = +po.dataset.n, q = E.PLANTS[n]; const burns = q.need > 0 && q.type !== 'eco' && q.type !== 'fusion'; po.classList.toggle('pk11', !!picks[n]); po.classList.toggle('tap11', mine && burns); po.setAttribute('role', mine && burns ? 'button' : 'presentation'); if (mine && burns) { po.tabIndex = 0; po.setAttribute('aria-pressed', !!picks[n]); po.setAttribute('aria-label', `Plant ${n}: buy its fuel`); } });
@@ -456,11 +501,21 @@ export function mountScreen(host, o = {}) {
         const st = h('div', 'ps13', `<button data-d="-1" aria-label="One fuel less for plant ${n}"${k ? '' : ' disabled'}>−</button><b class="num" aria-live="polite">${k}</b><button data-d="1" aria-label="One fuel more for plant ${n}">+</button>`); st.setAttribute('role', 'group');
         st.querySelectorAll('button').forEach(btn => btn.onclick = (e) => { e.stopPropagation(); if (!stepPlant(n, +btn.dataset.d)) A(btn, [{ transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'none' }], 200); });
         st.addEventListener('keydown', (e) => e.stopPropagation()); po.appendChild(st); });
-      if (mine) dec.querySelector('.rf10-t > span')?.replaceChildren('Cheapest mix to run every plant once');
+      if (mine) dec.querySelector('.rf10-t > span')?.replaceChildren(isOne && RES.some(r => one[r]) ? 'On: the cheapest mix to run every plant once is in your cart' : 'Off: switch on to fill your cart with the cheapest mix for one round');
+      if (morph) { const sc = root.getBoundingClientRect().width / root.offsetWidth; /* O2: each compartment travels from its place in the rivals' market to its place in your shop; your plants rise in their frame */
+        dec.querySelectorAll('.ws13-r[data-r]').forEach((e, i) => { const o0 = morph[e.dataset.r]; if (!o0) return; const [x, y, w2, h2] = rootLoc(e);
+          A(e, [{ transformOrigin: '0 0', transform: `translate(${o0[0] - x}px, ${o0[1] - y}px) scale(${o0[2] / w2}, ${o0[3] / h2})` }, { transformOrigin: '0 0', transform: 'none' }], 520, { delay: i * 40, easing: F.EZ.out, fill: 'backwards' }); });
+        A(dec.querySelector('.ws13-pc'), [{ clipPath: 'inset(100% 0 0 0)', transform: 'translateY(30px)' }, { clipPath: 'inset(0 0 0 0)', transform: 'none' }], 420, { delay: 260, easing: F.EZ.out, fill: 'backwards' });
+        A(dec.querySelector('.rf10-row'), [{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0 0)' }], 320, { delay: 380, easing: F.EZ.out, fill: 'backwards' }); void sc; setTimeout(printScale, 560); }
+      else if (mine && !T._ps16) setTimeout(printScale, 200);
       drawStrip(); clearStrip(); const cash = dec.querySelector('.rf14-cash'); if (cash) strip.appendChild(cash); /* round 15: your cash sits under the rivals, always in view */
       hopPM();
       if (!mine) { waiting(a); return; }
-      setCommit('Buy nothing', tot ? `Confirm purchase · ${eur(tot)}` : 'Confirm purchase', () => { basket = null; human({ type: 'BUY', cart: {} }); }, () => snapAll(), { go: !tot || tot > P.money }); };
+      setCommit('Buy nothing', tot ? `Confirm purchase · ${eur(tot)}` : 'Confirm purchase', () => { basket = null; human({ type: 'BUY', cart: {} }); }, () => snapAll(), { go: !tot || tot > P.money, arm: 'Tap again' }); };
+    /* LS12: when your shop opens, a pointer runs along each fuel tray and prints its prices, then rests on the next one you would buy */
+    function printScale() { if (T._ps16 || D.reduced || !dec.querySelector('.ws13')) return; T._ps16 = true;
+      dec.querySelectorAll('.ws13-tray').forEach((tr, ri) => { const ps = [...tr.querySelectorAll('i.np14 small')]; ps.forEach((p, j) => A(p, [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], 160, { delay: ri * 60 + j * 110, fill: 'backwards' }));
+        const m = tr.querySelector('.pm15'); if (m) { const x0 = tr.getBoundingClientRect().left, x1 = m.getBoundingClientRect().left, k = root.getBoundingClientRect().width / root.offsetWidth; A(m, [{ transform: `translateX(${(x0 - x1) / k}px)` }, { transform: 'none' }], 160 + ps.length * 110, { delay: ri * 60, easing: F.EZ.out, fill: 'backwards' }); } }); }
     /* round 11: tap a plant to buy fuel for that plant: enough to run it once (or to fill it if it can already run).
        The plants you pick get their fuel first, on screen and in how your stores are shown afterwards. */
     const forPlant = (n) => { const q = E.PLANTS[n]; const st = me().plants.find(x => x.n === n)?.store || {}; const have = Object.values(st).reduce((x, y) => x + y, 0);
@@ -494,7 +549,9 @@ export function mountScreen(host, o = {}) {
           if (srcs[i]) { src.className = 'gone'; src.innerHTML = ''; }
           /* along the supply line: out to the trunk, down it, into the plant's slot */
           const dx = tx - x0 - w0 / 2, tot3 = Math.abs(dx) + Math.abs(y1 - y0) + Math.abs(x1 - tx) || 1;
-          await A(tok, [{ transform: 'none' }, { transform: `translate(${dx}px, 0)`, offset: Math.abs(dx) / tot3 }, { transform: `translate(${dx}px, ${y1 - y0}px)`, offset: (Math.abs(dx) + Math.abs(y1 - y0)) / tot3 }, { transform: `translate(${x1 - x0}px, ${y1 - y0}px) scale(${w1 / w0})` }], 520, { easing: 'cubic-bezier(.4,0,.2,1)' });
+          const kf = [{ transform: 'none' }, { transform: `translate(${dx}px, 0)`, offset: Math.abs(dx) / tot3 }, { transform: `translate(${dx}px, ${y1 - y0}px)`, offset: (Math.abs(dx) + Math.abs(y1 - y0)) / tot3 }, { transform: `translate(${x1 - x0}px, ${y1 - y0}px) scale(${w1 / w0})` }];
+          F.trail(tok, kf, { duration: 520 / sp(), easing: 'cubic-bezier(.4,0,.2,1)', fill: 'both' }); /* q25: two fading echoes follow the unit */
+          await A(tok, kf, 520, { easing: 'cubic-bezier(.4,0,.2,1)' });
           tok.remove(); slot.className = 'on'; A(slot, [{ transform: 'scale(1.4)', background: PAL.yellow }, { transform: 'none', background: PAL.paper }], 260);
           n++; cash.innerHTML = eur(m0 - Math.round(tot * n / Math.max(1, all))); } }
       const al = alloc(cart); C.split = Object.fromEntries(me().plants.map(pl => [pl.n, Object.fromEntries(RES.map(r => [r, (pl.store?.[r] || 0) + (al[pl.n]?.[r] || 0)]))])); /* the stores keep the split you bought with */
@@ -512,6 +569,7 @@ export function mountScreen(host, o = {}) {
     /* a rival's purchase: the units they take leave the ladder and fly to their column */
     pre.resources = async (a) => { if (a.pid === ME) return; const s = St(); const dst = strip.querySelector(`.rs6-c[data-pid="${a.pid}"]`); if (!dst) return; const flights = [], all = [];
       const fx = h('div', 'fx'); root.appendChild(fx);
+      { const got = RES.filter(r => a.cart?.[r]).map(r => `${a.cart[r]} ${RES_BH[r].name.toLowerCase()}`); tick(got.length ? `Buys ${got.join(', ')} · €${RES.reduce((t, r) => t + (a.cart?.[r] ? Q.buyCost(s, r, a.cart[r]) : 0), 0)}` : 'Buys nothing'); }
       for (const r of RES) { const k = a.cart?.[r] || 0; if (!k) continue; const first = E.CAP[r] - s.resMarket[r]; const cells = [...dec.querySelectorAll(`.lr[data-r="${r}"] .lc i`)].slice(first, first + k);
         cells.forEach(c => c.classList.add('pick')); all.push(...cells.map(c => [c, r]));
         const row = dec.querySelector(`.lr[data-r="${r}"]`), co = s.players[a.pid].co; took[r].push({ co, k, cost: Q.buyCost(s, r, k) });
@@ -523,6 +581,7 @@ export function mountScreen(host, o = {}) {
       const slotFor = (r) => [...dst.querySelectorAll('.pr[data-n]')].flatMap(row => { const q = E.PLANTS[+row.dataset.n]; return q && (q.type === r || (q.type === 'hybrid' && (r === 'coal' || r === 'oil'))) ? [...row.querySelectorAll('.pr-f i:not(.on)')] : []; }).find(x => !taken.has(x));
       all.forEach(([c, r], i) => { const [x0, y0, w0] = rootLoc(c); const sl = slotFor(r); if (sl) taken.add(sl); const [tx, ty, tw, th] = rootLoc(sl || tgt); const tok = h('i', 'fly fly7', fuel(r, 18)); tok.style.setProperty('--c', CO_BH[s.players[a.pid].co].col); Object.assign(tok.style, { left: x0 + 'px', top: y0 + 'px', width: w0 + 'px', height: w0 + 'px' }); fx.appendChild(tok);
         const k = sl ? tw / w0 : .8, dx = tx + tw / 2 - x0 - w0 / 2, dy = ty + (sl ? th / 2 : 6) - y0 - w0 / 2;
+        { const kf = arcKF(0, 0, dx, dy, Math.min(90, Math.max(24, Math.hypot(dx, dy) * .18)), 1, k); F.trail(tok, kf, { duration: 1000 / sp(), delay: i * 400 / sp(), easing: 'linear', fill: 'both' }); }
         flights.push(A(tok, arcKF(0, 0, dx, dy, Math.min(90, Math.max(24, Math.hypot(dx, dy) * .18)), 1, k), 1000, { delay: i * 400, easing: 'linear' }).then(() => { if (sl) { sl.classList.add('on'); sl.innerHTML = fuel(r, 14); A(sl, [{ transform: 'scale(1.6)', background: PAL.yellow }, { transform: 'none' }], 300); } tok.remove(); }));
         setTimeout(() => { c.classList.remove('pick'); c.className = 'sold took'; c.innerHTML = fuel(r, 16, 'empty'); }, (i * 400 + 150) / sp()); });
       await Promise.all(flights); fx.remove(); await wait(fast() ? 0 : 600); };
@@ -557,23 +616,29 @@ export function mountScreen(host, o = {}) {
     const step2Note = () => { const s = St(); if (s.step !== 1) return ''; const lim = (E.RULES_N || {})[s.n]?.s2 ?? 7; const top = Math.max(...s.seq.map(pid => s.players[pid].cities.length + (pid === ME ? built.length + sel.length : 0)));
       return top >= lim ? `<p class="s2n14"><b>Step 2 starts after this build phase.</b> A company has ${top} cities, but until every company has built, each city still takes only one company.</p>` : ''; };
     const showSel = () => { W.preview(sel.flatMap(x => x.route || [])); W.mark?.(sel.map(x => x.city)); };
+    /* LS06: one instrument, three characters. The stage opens the next building slot of every city; its price is printed when it opens (10 → 15 → 20) */
+    const stepInst = () => { const st = St().step || 1; return `<div class="st16" role="img" aria-label="Stage ${st} of 3: ${st} ${st === 1 ? 'company' : 'companies'} per city">${[10, 15, 20].map((p, i) => `<span class="${i < st ? 'on' : ''}${i === st - 1 && C._st16 !== st ? ' new' : ''}"><b class="num">${i < st ? '€' + p : ''}</b></span>`).join('')}<small>Stage ${st}</small></div>`; };
     render = () => { const s = St(), a = E.actor(s), mine = a === ME;
       if (!mine) { pins.replaceChildren(); tags.replaceChildren(); setReach(null); nameInfo = {}; drawNames(); dec.innerHTML = `${head(`${nameOf(s.players[a].co)} builds`)}<div class="bld-w" style="--c:${CO_BH[s.players[a].co].col}">${coMark(s.players[a].co, 132)}</div>`; waiting(a); return; }
       recompute(); const l = left(); const reach = opts.filter(x => x.cost <= l).length; const tot = sel.reduce((a2, x) => a2 + x.cost, 0);
-      dec.innerHTML = `${head(built.length ? `${built.length} built · go on or finish` : 'Grow your grid', sel.length ? null : 'Tap cities on the map or in the list. You can choose several.')}<div class="budget"><span class="lbl">Budget</span><b class="num">${eur(l)}</b>${sel.length ? `<span class="tot15" aria-live="polite"><small>${sel.length} ${sel.length === 1 ? 'city' : 'cities'} · total</small><b class="num">${eur(tot)}</b></span>` : `<span>${reach} ${reach === 1 ? 'city' : 'cities'} within reach</span>`}</div>${step2Note()}
+      dec.innerHTML = `${head(built.length ? `${built.length} built · go on or finish` : 'Grow your grid', sel.length ? null : 'Tap cities on the map or in the list. You can choose several.')}${stepInst()}<div class="budget"><span class="lbl">Budget</span><b class="num">${eur(l)}</b>${sel.length ? `<span class="tot15" aria-live="polite"><small>${sel.length} ${sel.length === 1 ? 'city' : 'cities'} · total</small><b class="num">${eur(tot)}</b></span>` : `<span>${reach} ${reach === 1 ? 'city' : 'cities'} within reach</span>`}</div>${step2Note()}
         <ol class="opts">${[...built.map((x, i) => row(x, i)), ...sel.map(x => row(x, -1, true)), ...opts.filter(x => !sel.some(y => y.city === x.city)).map(x => row(x, -1))].join('')}</ol>`;
       dec.querySelectorAll('.op:not(.on)').forEach(b => b.onclick = () => pick(b.dataset.c));
+      { const nw = dec.querySelector('.st16 .new'); if (nw && !D.reduced) A(nw.firstElementChild, [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], 420, { delay: 300 }); C._st16 = St().step || 1; }
       const lbl = sel.length === 1 ? `Build ${CITY[sel[0].city].name} · ${eur(tot)}` : sel.length ? `Build ${sel.length} cities · ${eur(tot)}` : 'Choose a city';
-      setCommit(built.length ? 'Done' : 'Pass', lbl, () => done(), () => buildOne(), { go: !sel.length || busyB, ghost: busyB });
+      setCommit(built.length ? 'Done' : 'Pass', lbl, () => done(), () => buildOne(), { go: !sel.length || busyB, ghost: busyB, arm: built.length ? null : 'Tap again' });
       drawPins(); };
     /* placement close-up: low and from the side, like the placement prototype; the frame's screen-up offset turns with the yaw */
     const side = (f, k) => { const y = -.5, o = .7 * W.K, cz = f.tz - o; return { ...f, tx: f.tx + Math.sin(y) * o, tz: cz + Math.cos(y) * o, yaw: y, pitch: .6, dist: Math.max(4.6 * W.K, f.dist * k) }; };
     const near = async (ids, ms = 750) => { await cam.fly(side(W.frameIds(ids, asp()), .45), ms); };
     function pick(id) { if (busyB) return;
       if (sel.some(x => x.city === id)) { reprice(sel.map(x => x.city).filter(c => c !== id)); focus = sel.at(-1)?.city || null; showSel(); render(); if (!sel.length) { W.clearPreview(); overview(); } return; }
-      const x = opts.find(c => c.city === id); if (!x || x.cost > left()) { flash('Not enough money for that city'); return; }
+      const x = opts.find(c => c.city === id); if (!x || x.cost > left()) { flash('Not enough money for that city'); refuse(id, x); return; }
       sel.push({ ...x, route: routes[id] || [] }); focus = id; showSel(); render();
       const ids = [...new Set(sel.flatMap(y => y.route.length ? y.route.flat() : [y.city]))]; near(ids.length ? ids : [id]); }
+    /* q38: a route you cannot pay blinks twice on the map (in its usual look) and its cost nudges; the map's design is unchanged */
+    async function refuse(id, x) { const row = dec.querySelector(`.op[data-c="${id}"]`); if (row) { A(row, [{ background: PAL.red, color: PAL.white }, { background: '', color: '' }, { background: PAL.red, color: PAL.white }, { background: '', color: '' }], 520, { easing: 'steps(1, end)', fill: 'none' }); F.refuse(row.querySelector('.op-c')); }
+      if (!x || D.reduced) return; const rt = routes[id] || []; for (let i = 0; i < 2; i++) { W.preview(rt); await wait(130); W.preview(sel.flatMap(y => y.route || [])); await wait(130); } }
     const overview = () => { const p = St().players[ME]; const ids = [...p.cities, ...built.map(x => x.city), ...opts.map(x => x.city)]; return cam.fly(W.frameIds(ids.length ? ids : opts.map(x => x.city), asp()), 900); };
     let reachKey = null; const setReach = (set) => { const k = set ? [...set].sort().join() : ''; if (k === reachKey) return; reachKey = k; W.reach(set); };
     function drawPins() { pins.replaceChildren(); tags.replaceChildren(); const l = left(); const sr = sel.flatMap(x => x.route || []);
@@ -581,14 +646,13 @@ export function mountScreen(host, o = {}) {
         W.lines.forEach(L => { if (!L.on || L.co || rt.has([L.a, L.b].sort().join()) || (net.size && !net.has(L.a) && !net.has(L.b))) return; const t = h('span', `tag cost12 ${L.cost <= 10 ? 'lo14' : L.cost <= 16 ? 'mid14' : 'hi14'}`, `<span class="num">${L.cost}</span>`); t._l = L; /* round 14: the shape tells the price class */ tags.appendChild(t); }); }
       sr.forEach(([a, b]) => { const L = W.lines.find(x => (x.a === a && x.b === b) || (x.a === b && x.b === a)); if (!L || L.co) return; const t = h('span', 'tag route', `<span class="num">${L.cost}</span>`); t._l = L; tags.appendChild(t); });
       nameInfo = {}; built.forEach(x => nameInfo[x.city] = { cls: 'mine', pri: 2 });
-      sel.forEach(x => { const f = fromOf(x.city); if (f && !sel.some(y => y.city === f)) nameInfo[f] = { cls: 'from', pri: 5 }; });
-      sel.forEach(x => nameInfo[x.city] = { cost: x.cost, cls: 'opt foc', pri: 6, click: () => pick(x.city) });
+
+      sel.forEach(x => nameInfo[x.city] = { cost: x.cost, bare: true, cls: 'opt foc', pri: 6, click: () => pick(x.city) }); /* round 16 (DEC-033): the list names the city; the map shows its price */
       opts.forEach(x => { if (sel.some(y => y.city === x.city) || x.cost > l) return; /* only what you can still afford gets a plate */
         nameInfo[x.city] = { cost: x.cost, bare: true, cls: 'opt', pri: 3, click: () => pick(x.city) }; });
       setReach(new Set([...St().players[ME].cities, ...built.map(x => x.city), ...sel.map(x => x.city), ...opts.filter(x => x.cost <= l).map(x => x.city)])); drawNames(); }
     /* lay one route and its city on the map, with the camera close; nothing is sent to the rules until Done */
-    async function lay(co, city, path) { nameInfo = { [city]: { cls: 'hot', co, pri: 9 } }; if (path.length) nameInfo[path[0][0]] = { cls: 'from', pri: 5 }; drawNames();
-      const nm = names.querySelector('.nm7.hot'); if (nm) A(nm, [{ transform: nm.style.transform + ' translateY(10px)', opacity: 0 }, { transform: nm.style.transform, opacity: 1 }], 360, { fill: 'none' });
+    async function lay(co, city, path) { nameInfo = {}; drawNames(); /* round 16 (DEC-033): no names while a city is built; the build itself has the stage */
       if (!path.length) await W.build(co, null, city);
       for (const [x, y] of path) { const L = W.lines.find(l => (l.a === x && l.b === y) || (l.a === y && l.b === x)); const last = y === city;
         if (L && L.co) { if (last) await W.build(co, null, y); continue; } await W.build(co, x, y, last); } }
@@ -602,9 +666,9 @@ export function mountScreen(host, o = {}) {
       const cash = you.querySelector('[data-cash]'); const m1 = left(); await tween(D.reduced ? 0 : 500, k => { cash.innerHTML = eur(Math.round(m0 - (m0 - m1) * k)); }, { ease: 'out' });
       await wait(250); busyB = false; render(); overview(); }
     function done() { if (busyB) return; const list = built.map(x => x.city); sel = []; focus = null; pins.replaceChildren(); tags.replaceChildren(); W.clearPreview(); W.mark?.([]); setReach(null); nameInfo = {}; drawNames(); human({ type: 'BUILD', cities: list }); }
-    post.build = async (a, ev) => { const cs = ev.filter(x => x.type === 'CityConnected'); if (!cs.length) return; const co = St().players[a.pid].co;
+    post.build = async (a, ev) => { const cs = ev.filter(x => x.type === 'CityConnected'); if (!cs.length) { if (a.pid !== ME) tick('Builds nothing'); return; } const co = St().players[a.pid].co;
       if (a.pid === ME && cs.every(c => shown.has(c.city))) { built = []; shown.clear(); delete liveC[ME]; drawOrder(); nameInfo = {}; drawNames(); await cam.fly(W.frameAll(asp()), 900); return; }
-      let n = St().players[a.pid].cities.length - cs.length; bump(a.pid, n);
+      let n = St().players[a.pid].cities.length - cs.length; bump(a.pid, n); if (a.pid !== ME) tick(cs.length ? `Builds ${cs.length} ${cs.length === 1 ? 'city' : 'cities'} · €${cs.reduce((t, c) => t + c.cost, 0)}` : 'Builds nothing');
       for (const c of cs) { if (a.pid === ME && shown.has(c.city)) { bump(a.pid, ++n); continue; } const path = c.path || []; const ids = path.length ? [...new Set(path.flat())] : [c.city]; const f = W.frameIds(ids, asp()); await cam.fly(side(f, .5), fast() ? 500 : 800); await lay(co, c.city, path); bump(a.pid, ++n); }
       delete liveC[a.pid]; built = a.pid === ME ? [] : built; await wait(fast() ? 150 : 500); nameInfo = {}; drawNames(); drawOrder(); await cam.fly(W.frameAll(asp()), 900); };
     T.enter = async () => { const p = St().players[ME]; if (p.cities.length) { recompute(); await cam.fly(W.frameIds([...p.cities, ...opts.map(x => x.city)], asp()), 1000); } };
@@ -629,7 +693,7 @@ export function mountScreen(host, o = {}) {
       if (!mine) { const done = s.powered.includes(ME); dec.innerHTML = `${head(done ? 'Your cities are powered' : 'Power your cities')}${payRow(done ? P.lastPowered : 0, P.cities.length)}`; waiting(a); return; }
       if (!use) use = new Set(); /* round 14: every plant starts switched off; you charge each one up */ calc();
       dec.innerHTML = `${head('Power your cities', use.size ? 'Tap a plant to switch it off again.' : 'Every plant is off. Tap one to charge it up.')}<div class="pw" role="group" aria-label="Your plants">${P.plants.map(n => { const on = use.has(n); const q = E.PLANTS[n]; return `<button class="pw-r${on ? ' on' : ''}" aria-pressed="${on}" data-n="${n}" aria-label="Plant ${n}: ${on ? 'on' : 'off'}, powers ${q.cities} ${q.cities === 1 ? 'city' : 'cities'}">${poster(E, n, { size: 'sm', slots: false })}<span class="pw-st" aria-label="${on ? 'burns' : 'needs'} ${q.need || 0} fuel">${on ? (burnOf[n] || []).map(r => `<i class="on" data-r="${r}">${fuel(r, 16)}</i>`).join('') || '<em>free</em>' : q.need ? Array.from({ length: q.need }, () => `<i class="need">${fuel(q.type === 'hybrid' ? 'coal' : q.type, 16)}</i>`).join('') + (q.type === 'hybrid' ? '<em>or oil</em>' : '') : '<em>free</em>'}</span><span class="pw15-sw" aria-hidden="true"><b class="num">${q.cities}</b></span></button>`; }).join('') || '<p class="d-p">No plants: you earn the base income.</p>'}</div>
-        ${P.plants.some(n => !use.has(n)) ? `<div class="pw15-foot"><span>All plants</span><button class="pw14-all" aria-label="Power all: switch on every plant you have fuel for"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></button></div>` : ''}
+        <div class="pw15-foot"><ul class="cd16" aria-label="Before you power"><li class="${use.size || !P.plants.length ? 'on' : ''}"><i aria-hidden="true"></i>Plants switched on</li><li class="${o2.powered >= P.cities.length ? 'on' : ''}"><i aria-hidden="true"></i>Every city reached</li></ul>${P.plants.some(n => !use.has(n)) ? `<span>All plants</span><button class="pw14-all" aria-label="Power all: switch on every plant you have fuel for"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></button>` : ''}</div>
         ${payRow(o2.powered, P.cities.length, o2.cities || 0)}`;
       /* round 14: Power all charges the best set of plants itself, one after another, with the same charge-up as a tap */
       const all = dec.querySelector('.pw14-all'); if (all) all.onclick = async () => { if (T._chg || T._all) return; T._all = true; all.disabled = true; 
@@ -653,9 +717,12 @@ export function mountScreen(host, o = {}) {
       A(po, [{ transform: 'none', boxShadow: '0 0 0 0 transparent', filter: 'none' }, { transform: 'translateY(-12px) scale(1.04)', boxShadow: `0 0 0 8px ${PAL.yellow}, 0 14px 0 8px ${PAL.red}`, filter: 'brightness(1.15)', offset: .3 }, { transform: 'none', boxShadow: `0 0 0 5px ${PAL.yellow}`, filter: 'none' }], 900);
       const toks = [...po.querySelectorAll('.pw-st i.on')].slice(0, q.need); const fx = h('div', 'fx'); root.appendChild(fx);
       /* round 12, geometric activation (the user's video 16): four bars draw a frame round the plant one after another, then the frame steps out twice and fades */
-      { const [x, y, w, hh] = rootLoc(po); const fr = h('div', 'act12'); Object.assign(fr.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: hh + 'px' }); fr.innerHTML = '<i class="t"></i><i class="r"></i><i class="b"></i><i class="l"></i>'; fx.appendChild(fr);
-        [...fr.children].forEach((b, i) => A(b, [{ transform: i % 2 ? 'scaleY(0)' : 'scaleX(0)' }, { transform: 'none' }], 160, { delay: i * 120, fill: 'both', easing: 'cubic-bezier(.3,0,.2,1)' }));
-        A(fr, [{ transform: 'none', opacity: 1 }, { transform: 'scale(1.06)', opacity: 1, offset: .5 }, { transform: 'scale(1.18)', opacity: 0 }], 600, { delay: 640, fill: 'both' }); }
+      /* round 16 (q33 burst): a point at the plant's heart becomes a square that turns a quarter, breaks into four corner angles
+         that fly out to the plant's corners, then everything is still */
+      { const [x, y, w, hh] = rootLoc(po); const bu = h('div', 'bu16'); Object.assign(bu.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: hh + 'px' }); bu.innerHTML = '<b></b><i></i><i></i><i></i><i></i>'; fx.appendChild(bu);
+        const sq = bu.firstElementChild; A(sq, [{ transform: 'translate(-50%, -50%) scale(0) rotate(0deg)', opacity: 1 }, { transform: 'translate(-50%, -50%) scale(1) rotate(0deg)', opacity: 1, offset: .35 }, { transform: 'translate(-50%, -50%) scale(1) rotate(90deg)', opacity: 1, offset: .8 }, { transform: 'translate(-50%, -50%) scale(.2) rotate(90deg)', opacity: 0 }], 520);
+        [...bu.querySelectorAll('i')].forEach((c, i) => { const sx = i % 2 ? 1 : -1, sy = i > 1 ? 1 : -1; A(c, [{ transform: `translate(-50%, -50%) rotate(${i * 90}deg) scale(.4)`, opacity: 0 }, { transform: `translate(-50%, -50%) rotate(${i * 90}deg) scale(.4)`, opacity: 1, offset: .02 },
+          { transform: `translate(calc(-50% + ${sx * (w / 2 - 12)}px), calc(-50% + ${sy * (hh / 2 - 12)}px)) rotate(${i * 90}deg)`, opacity: 1, offset: .7 }, { transform: `translate(calc(-50% + ${sx * (w / 2 - 12)}px), calc(-50% + ${sy * (hh / 2 - 12)}px)) rotate(${i * 90}deg)`, opacity: 0 }], 480, { delay: 420, easing: F.EZ.out }); }); }
       { const [bx, by, bw] = rootLoc(po); const used = toks.map(t => t.dataset.r); const lab = h('b', 'burn10', `−${toks.length || q.need}${used.length ? [...new Set(used)].map(r => fuel(r, 26)).join('') : ''}<span>burned</span>`); Object.assign(lab.style, { left: (bx + bw / 2) + 'px', top: (by - 6) + 'px' }); fx.appendChild(lab);
         A(lab, [{ transform: 'translate(-50%, 10px) scale(.6)', opacity: 0 }, { transform: 'translate(-50%, -30px) scale(1.1)', opacity: 1, offset: .3 }, { transform: 'translate(-50%, -44px)', opacity: 1, offset: .8 }, { transform: 'translate(-50%, -60px)', opacity: 0 }], 1300); }
       await Promise.all(toks.map((t, i) => { const [x, y, w] = rootLoc(t); const f = h('i', 'burn9', t.innerHTML); Object.assign(f.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: w + 'px' }); fx.appendChild(f);
@@ -673,7 +740,9 @@ export function mountScreen(host, o = {}) {
       A(tl, [{ transform: 'translateY(60px) rotate(-6deg) scale(.7)', opacity: 0 }, { transform: 'translateY(-8px) rotate(1deg) scale(1.03)', opacity: 1, offset: .7 }, { transform: 'none', opacity: 1 }], D.reduced ? 0 : 560, { easing: 'cubic-bezier(.2,.8,.2,1)' });
       A(tl.querySelector('.t16-bolt'), [{ transform: 'scale(0) rotate(-40deg)' }, { transform: 'scale(1.3) rotate(8deg)', offset: .6 }, { transform: 'none' }], D.reduced ? 0 : 620, { delay: 200, fill: 'backwards' });
       const step = (i) => { cells.forEach((c, j) => { c.classList.remove('tgt'); c.classList.toggle('cur', j < i); }); if (cells[i - 1]) A(cells[i - 1], [{ transform: 'scaleY(.3)', transformOrigin: 'bottom' }, { transform: 'scaleY(1.25)', transformOrigin: 'bottom', offset: .6 }, { transform: 'none', transformOrigin: 'bottom' }], 360);
-        tb.innerHTML = eur(PAY[i]); tc.textContent = i; tw.textContent = i === 1 ? 'city' : 'cities'; sun.style.transform = `scale(${(.35 + .65 * i / nAll).toFixed(3)})`; bar.style.transform = `scaleX(${(i / nAll).toFixed(3)})`;
+        /* LS10: the figure and the bar are one value: both move on the same 240 ms curve */
+        { const v0 = step.v ?? PAY[0], v1 = PAY[i], f0 = step.f ?? 0, f1 = i / nAll; step.v = v1; step.f = f1; tween(D.reduced ? 0 : 240, k => { tb.innerHTML = eur(Math.round(v0 + (v1 - v0) * k)); bar.style.transform = `scaleX(${(f0 + (f1 - f0) * k).toFixed(3)})`; }, { ease: 'out' }); }
+        tc.textContent = i; tw.textContent = i === 1 ? 'city' : 'cities'; sun.style.transform = `scale(${(.35 + .65 * i / nAll).toFixed(3)})`;
         if (i && !D.reduced) { A(tb, [{ transform: 'scale(1.35)', color: PAL.red }, { transform: 'none' }], 320); const r = h('i', 't16-ring'); tl.appendChild(r); A(r, [{ transform: 'scale(.3)', opacity: 1 }, { transform: 'scale(2.6)', opacity: 0 }], 700).then(() => r.remove()); } };
       step(0);
       const f = ids.length ? W.frameIds(ids, asp()) : null; if (f) await cam.fly({ ...f, yaw: -.9, pitch: .5, dist: f.dist * .75 }, 1100);
@@ -689,11 +758,16 @@ export function mountScreen(host, o = {}) {
         A(tl, [{ transform: 'none' }, { transform: 'scale(1.06)' }, { transform: 'none' }], 300);
         await A(coin, [{ transform: 'none', opacity: 1 }, { transform: `translate(${(cx - ax) * .5}px, ${(cy - ay) * .5 - 120}px) scale(1.25) rotate(-8deg)`, offset: .5 }, { transform: `translate(${cx + cw / 2 - ax - aw / 2}px, ${cy + ch / 2 - ay - ah / 2}px) scale(.5)`, opacity: .9 }], 820, { easing: 'cubic-bezier(.5,0,.6,1)' }); coin.remove();
         A(cash.closest('.mat-cash') || cash, [{ transform: 'scale(1.18)', boxShadow: `0 0 0 10px ${PAL.red}` }, { transform: 'none', boxShadow: '0 0 0 0 transparent' }], 520); }
-      await tween(D.reduced ? 0 : 600, k => { cash.innerHTML = eur(Math.round(m0 + income * k)); }, { ease: 'out' });
+      /* LS07 + LS11 (+ q26): the cash plate turns into the income plate, the payout counts faster and faster and stops hard, the plate sags 3 px as the money lands, then it is the cash plate again */
+      const plate = cash.closest('.mat-cash'), pl = plate?.querySelector('.lbl'); plate?.classList.add('inc16'); if (pl) pl.textContent = 'Income';
+      await tween(D.reduced ? 0 : 760, k => { cash.innerHTML = eur(Math.round(m0 + income * k * k * k)); }, { ease: 'linear' });
+      cash.innerHTML = eur(m0 + income); if (plate) await A(plate, [{ transform: 'none' }, { transform: 'translateY(3px)', offset: .35 }, { transform: 'none' }], 260, { easing: 'ease-out' });
+      setTimeout(() => { plate?.classList.remove('inc16'); if (pl) pl.textContent = 'Cash'; }, D.reduced ? 0 : 700); drawYou.cash = m0 + income;
       A(tl, [{ opacity: 1 }, { opacity: 0, transform: 'translateY(40px) scale(.9)' }], 400).then(() => tl.remove()); W.mono?.(false, 1000); await cam.fly(W.frameAll(asp()), 1000); }
     post.power = async (a, ev, before) => { const e = ev.find(x => x.type === 'IncomePaid' && x.pid === a.pid); if (!e) return; const p = before.players[a.pid]; const ids = p.cities.slice(0, e.powered);
       if (a.pid === ME) await powerSeq(ids, e.income, p.money, ev.find(x => x.type === 'PlantFired'));
-      else if (ids.length && (fast() || D.reduced)) await W.glowAll(ids, p.co, 700);
+      if (a.pid !== ME) tick(`Powers ${e.powered} ${e.powered === 1 ? 'city' : 'cities'} · +€${e.income}`);
+      if (a.pid === ME) {} else if (ids.length && (fast() || D.reduced)) await W.glowAll(ids, p.co, 700);
       else if (ids.length) { /* a rival's grid lights the same way yours does: current runs out from its first city, link by link */
         const adj = {}; (p.links || []).forEach(([x, y]) => { (adj[x] ??= []).push(y); (adj[y] ??= []).push(x); });
         const depth = { [p.cities[0]]: 0 }, q = [p.cities[0]]; while (q.length) { const c = q.shift(); for (const n of adj[c] || []) if (depth[n] == null) { depth[n] = depth[c] + 1; q.push(n); } }
@@ -725,7 +799,7 @@ export function mountScreen(host, o = {}) {
      Continue unless the player chose automatic in the menu. ---------- */
   const arrow = `<svg viewBox="0 0 40 16" width="40" height="16" aria-hidden="true"><path d="M0 8 H32" stroke="currentColor" stroke-width="4"/><path d="M28 1 L38 8 L28 15 Z" fill="currentColor"/></svg>`;
   T.gate = () => new Promise(res => { const p = PHASES[ph]; const s = St(); const ord = order(); const g = h('div', `gate gate6 gate7 g-${p.id}`); g.setAttribute('role', 'dialog'); g.setAttribute('aria-label', `Round ${s.round}, ${p.name}`);
-    const auto = true, AUTO = 1700; /* round 14 (fewer steps): a phase gate only names the phase and the order, so it moves on by itself; a tap skips it */
+    const auto = !!prefs.auto, AUTO = 1700; /* round 16 (DEC-032, user): the key between phases never goes by itself; it waits for your tap unless you chose Automatic */
     g.innerHTML = `<div class="g-shape">${shapeSVG(p.shape, 'currentColor', 520)}</div><div class="g-echo">${shapeSVG(p.shape, 'none', 520).replace('fill="none"', 'fill="none" stroke="currentColor" stroke-width=".35"')}</div><div class="g-bar"></div>
       <div class="g-t"><span class="g-r"><span class="lbl">Round</span><b class="num">${pad2(s.round)}</b></span><h1>${p.name}</h1><p class="g-rule">${p.rule}</p>
         <ol class="g-o6" aria-label="Order of play">${ord.map((pid, i) => `<li class="g-p6${pid === ME ? ' me' : ''}" style="--c:${CO_BH[s.players[pid].co].col}" aria-label="${i + 1}. ${pid === ME ? 'You' : nameOf(s.players[pid].co)}">${pid === ME ? '<span class="g-you">You</span>' : ''}${coMark(s.players[pid].co, 64)}<b class="num">${i + 1}</b></li>`).join(`<li class="g-ar" aria-hidden="true">${arrow}</li>`)}</ol>
@@ -736,7 +810,7 @@ export function mountScreen(host, o = {}) {
     A(g.querySelector('.g-bar'), [{ transform: 'scaleX(0)' }, { transform: 'none' }], 800, { delay: 700 });
     { const gt = g.querySelector('.g-t'); gt.classList.add('pie14'); A(gt, [{ '--pie': '0deg' }, { '--pie': '90deg' }], 800, { delay: 800 }); }
     g.querySelectorAll('.g-p6, .g-ar').forEach((e, i) => A(e, [{ transform: 'translateX(-30px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 460, { delay: 1100 + i * 110 }));
-    A(g.querySelector('.g-go'), [{ opacity: 0 }, { opacity: 1 }], 300, { delay: 500 });
+    A(g.querySelector('.g-go'), [{ opacity: 0 }, { opacity: 1 }], 300, { delay: 500 }).then(() => { if (!auto && !gone) setTimeout(() => !gone && F.blink2(g.querySelector('.g-go')), 900); });
     g.querySelector('.g-tm')?.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: AUTO, easing: 'linear', fill: 'both' });
     const go = g.querySelector('.g-go'); setTimeout(() => go.focus({ preventScroll: true }), 50); let gone = false;
     /* round 14: the tap answers at once (the button presses in), the gate leaves in half a second and play starts as it goes */
@@ -747,7 +821,9 @@ export function mountScreen(host, o = {}) {
   T.destroy = () => { alive = false; R.destroy(); root.remove(); };
   /* round 14: if a summary of the companies before you comes first, show it straight away: your own choice must not flash up before it */
   drawYou(); drawOrder(); { const bf0 = E.actor(St()) === ME ? BRIEF[phase]?.() : null; if (bf0) { showCard(bf0); commit.innerHTML = ''; } else render(); } drawNames();
-  const start = async () => { if (!alive) return; started15 = true; if (phase === 'auction' && St().round === 1 && o.gate === false) { W.sink?.(); setTimeout(() => alive && W.rise?.(), 200); } if (o.hold) T.reopen?.(); if (T.enter) await T.enter(); loop(); };
+  /* LS18: the desk wakes in the order you read it: your cash, the order of play, the rivals; 140 ms apart */
+  const wake = () => { if (D.reduced) return; [you.querySelector('.mat-cash'), ...ob.querySelectorAll(':scope > li:not(.menu-li)'), dec.querySelector('.rv-strip')].filter(Boolean).forEach((e, i) => A(e, [{ opacity: .15, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], 260, { delay: i * 140, easing: F.EZ.out, fill: 'backwards' })); };
+  const start = async () => { if (!alive) return; started15 = true; wake(); F.morph(desk.querySelector('.dl16-s'), PHASES[PH0].shape, PHASES[ph].shape, 700); A(desk.querySelector('.dl16-p'), [{ transform: `rotate(${PH0 * 90 - (ph === 0 ? 360 : 0)}deg)` }, { transform: `rotate(${ph * 90}deg)` }], 700, { easing: F.EZ.mech }); if (phase === 'auction' && St().round === 1 && o.gate === false) { W.sink?.(); setTimeout(() => alive && W.rise?.(), 200); } if (o.hold) T.reopen?.(); if (T.enter) await T.enter(); loop(); };
   const begin = () => { if (T.begun) return; T.begun = true; if (o.gate !== false) T.gate().then(start); else start(); };
   if (o.hold) T.begin = begin; else begin();
   return T;

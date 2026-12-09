@@ -1,5 +1,7 @@
 # GM2 Reference Library
 
+> Indexed in the Design Reference System as REF-101–120 (`../design-system/REFERENCE_INDEX.md`). New references go there, not here.
+
 **Version 1, checked 2026-11-23.** Next refresh is due at the start of Phase 2.
 
 **How this was built:** web search (result summaries only) plus my own knowledge of the shipped games. **I captured no screenshots and measured no footage this round.** Playwright/WebKit, ffmpeg and yt-dlp aren't installed (see `../AUDIT.md`). Each entry is tagged:

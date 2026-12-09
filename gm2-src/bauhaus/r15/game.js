@@ -81,7 +81,9 @@ export function mountGame(host, o = {}) {
     swap('round', () => mountMoment(host, 'round', { C, auto: !!prefs.auto, ready: built, onDone: () => phase(true) }), fromTable ? 'in' : null);
     /* the next 3D scene is built while the poster comes in, and Start appears only once it is ready: a tap during the
        build used to land on a frozen page and seemed lost (user, 30 Nov: "buttons react only after repeated presses") */
-    setTimeout(() => { if (T.kind === 'round') prebuild(true); ready(); }, D.reduced ? 0 : 950); }
+    /* round 16 (DEC-032): in round 1 the turn order is drawn on a split-flap board; building the 3D table blocks the page for a
+       second on iPad and made the flaps stutter, so the table is built only once the last name has landed */
+    setTimeout(() => { if (T.kind === 'round') prebuild(true); ready(); }, D.reduced ? 0 : C.ES.round === 1 ? 1100 + (C.ES.players.length - 1) * 380 + 16 * 70 + 400 : 950); }
   function phase(fromPoster) { const r0 = C.ES.round; T.r0 = r0; save(); T.played = true; const usePre = T.pre && T.preFor === phaseOf(C.ES);
     swap(phaseOf(C.ES), usePre ? 'pre' : () => mountScreen(host, screenOpts(r0, false, fromPoster ? false : undefined)), fromPoster ? 'out' : T.kind && T.kind !== 'start' && T.kind !== 'round' ? 'gate' : null); }
   function quit() { C = null; LS.del('gm2-14-save'); T.played = true; start(); }

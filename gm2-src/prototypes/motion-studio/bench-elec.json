@@ -1,0 +1,358 @@
+{
+ "dev": "ipad",
+ "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.4 Safari/605.1.15",
+ "results": [
+  {
+   "label": "s-open",
+   "frames": 47,
+   "ms": 821,
+   "fps": 60,
+   "p95": 19,
+   "worst": 23,
+   "drops": 2,
+   "long": 0
+  },
+  {
+   "label": "s-mode",
+   "frames": 45,
+   "ms": 779,
+   "fps": 60,
+   "p95": 18,
+   "worst": 19,
+   "drops": 0,
+   "long": 0
+  },
+  {
+   "label": "s-map",
+   "frames": 42,
+   "ms": 747,
+   "fps": 59,
+   "p95": 18,
+   "worst": 31,
+   "drops": 2,
+   "long": 0
+  },
+  {
+   "label": "s-auction",
+   "frames": 76,
+   "ms": 1314,
+   "fps": 60,
+   "p95": 18,
+   "worst": 19,
+   "drops": 0,
+   "long": 0
+  },
+  {
+   "label": "s-res",
+   "frames": 51,
+   "ms": 897,
+   "fps": 60,
+   "p95": 17,
+   "worst": 18,
+   "drops": 0,
+   "long": 0
+  },
+  {
+   "label": "s-build",
+   "frames": 60,
+   "ms": 1031,
+   "fps": 60,
+   "p95": 18,
+   "worst": 19,
+   "drops": 0,
+   "long": 0
+  },
+  {
+   "label": "s-bureau",
+   "frames": 132,
+   "ms": 2230,
+   "fps": 60,
+   "p95": 18,
+   "worst": 18,
+   "drops": 0,
+   "long": 0
+  },
+  {
+   "label": "s-end",
+   "frames": 182,
+   "ms": 3067,
+   "fps": 60,
+   "p95": 18,
+   "worst": 19,
+   "drops": 0,
+   "long": 0
+  },
+  {
+   "label": "h-expand",
+   "frames": 35,
+   "ms": 615,
+   "fps": 60,
+   "p95": 18,
+   "worst": 21,
+   "drops": 1,
+   "long": 0
+  },
+  {
+   "label": "h-shrink",
+   "frames": 34,
+   "ms": 600,
+   "fps": 59,
+   "p95": 23,
+   "worst": 23,
+   "drops": 6,
+   "long": 0
+  },
+  {
+   "label": "h-min",
+   "frames": 79,
+   "ms": 1336,
+   "fps": 60,
+   "p95": 25,
+   "worst": 30,
+   "drops": 9,
+   "long": 0
+  },
+  {
+   "label": "h-type",
+   "frames": 45,
+   "ms": 776,
+   "fps": 60,
+   "p95": 18,
+   "worst": 18,
+   "drops": 0,
+   "long": 0
+  },
+  {
+   "label": "h-video",
+   "frames": 205,
+   "ms": 3466,
+   "fps": 60,
+   "p95": 18,
+   "worst": 41,
+   "drops": 3,
+   "long": 0
+  },
+  {
+   "label": "h-logo",
+   "frames": 47,
+   "ms": 810,
+   "fps": 60,
+   "p95": 18,
+   "worst": 19,
+   "drops": 0,
+   "long": 0
+  },
+  {
+   "label": "h-circle",
+   "frames": 122,
+   "ms": 2064,
+   "fps": 60,
+   "p95": 18,
+   "worst": 20,
+   "drops": 0,
+   "long": 0
+  },
+  {
+   "label": "zoom",
+   "frames": 67,
+   "ms": 1149,
+   "fps": 60,
+   "p95": 19,
+   "worst": 34,
+   "drops": 1,
+   "long": 0
+  },
+  {
+   "label": "pop",
+   "frames": 57,
+   "ms": 976,
+   "fps": 60,
+   "p95": 18,
+   "worst": 19,
+   "drops": 0,
+   "long": 0
+  },
+  {
+   "label": "liquid",
+   "frames": 52,
+   "ms": 897,
+   "fps": 60,
+   "p95": 18,
+   "worst": 18,
+   "drops": 0,
+   "long": 0
+  },
+  {
+   "label": "count",
+   "frames": 35,
+   "ms": 603,
+   "fps": 61,
+   "p95": 18,
+   "worst": 18,
+   "drops": 0,
+   "long": 0
+  },
+  {
+   "label": "particles",
+   "frames": 100,
+   "ms": 1697,
+   "fps": 60,
+   "p95": 18,
+   "worst": 21,
+   "drops": 1,
+   "long": 0
+  },
+  {
+   "label": "mask",
+   "frames": 50,
+   "ms": 852,
+   "fps": 61,
+   "p95": 18,
+   "worst": 18,
+   "drops": 0,
+   "long": 0
+  },
+  {
+   "label": "kinetic",
+   "frames": 61,
+   "ms": 1035,
+   "fps": 61,
+   "p95": 19,
+   "worst": 21,
+   "drops": 1,
+   "long": 0
+  },
+  {
+   "label": "morph",
+   "frames": 54,
+   "ms": 931,
+   "fps": 60,
+   "p95": 18,
+   "worst": 21,
+   "drops": 1,
+   "long": 0
+  },
+  {
+   "label": "parallax",
+   "frames": 89,
+   "ms": 1608,
+   "fps": 62,
+   "p95": 25,
+   "worst": 27,
+   "drops": 12,
+   "long": 0
+  },
+  {
+   "label": "glitch",
+   "frames": 52,
+   "ms": 895,
+   "fps": 60,
+   "p95": 17,
+   "worst": 18,
+   "drops": 0,
+   "long": 0
+  },
+  {
+   "label": "burst",
+   "frames": 53,
+   "ms": 911,
+   "fps": 60,
+   "p95": 19,
+   "worst": 21,
+   "drops": 1,
+   "long": 0
+  },
+  {
+   "label": "tiles",
+   "frames": 79,
+   "ms": 1344,
+   "fps": 60,
+   "p95": 18,
+   "worst": 18,
+   "drops": 0,
+   "long": 0
+  },
+  {
+   "label": "type",
+   "frames": 139,
+   "ms": 2345,
+   "fps": 60,
+   "p95": 18,
+   "worst": 46,
+   "drops": 2,
+   "long": 0
+  },
+  {
+   "label": "trail",
+   "frames": 58,
+   "ms": 994,
+   "fps": 60,
+   "p95": 18,
+   "worst": 19,
+   "drops": 0,
+   "long": 0
+  },
+  {
+   "label": "flip",
+   "frames": 41,
+   "ms": 711,
+   "fps": 60,
+   "p95": 18,
+   "worst": 18,
+   "drops": 0,
+   "long": 0
+  },
+  {
+   "label": "detent",
+   "frames": 42,
+   "ms": 729,
+   "fps": 60,
+   "p95": 18,
+   "worst": 23,
+   "drops": 1,
+   "long": 0
+  },
+  {
+   "label": "line",
+   "frames": 51,
+   "ms": 883,
+   "fps": 60,
+   "p95": 18,
+   "worst": 20,
+   "drops": 0,
+   "long": 0
+  },
+  {
+   "label": "over",
+   "frames": 72,
+   "ms": 1227,
+   "fps": 60,
+   "p95": 18,
+   "worst": 21,
+   "drops": 1,
+   "long": 0
+  },
+  {
+   "label": "sweep",
+   "frames": 62,
+   "ms": 1065,
+   "fps": 60,
+   "p95": 19,
+   "worst": 43,
+   "drops": 2,
+   "long": 0
+  },
+  {
+   "label": "shake",
+   "frames": 34,
+   "ms": 611,
+   "fps": 60,
+   "p95": 19,
+   "worst": 21,
+   "drops": 1,
+   "long": 0
+  }
+ ],
+ "errors": [],
+ "direction": "elec"
+}
