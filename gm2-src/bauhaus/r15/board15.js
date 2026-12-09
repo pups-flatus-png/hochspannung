@@ -655,6 +655,7 @@ function letterL({ sel, busy, lock, z, kv, ppw, bbox, free, taken, onPath, mine,
     const th = TH[id], Dn = [Vg[0] * Math.cos(th), -Math.sin(th), Vg[2] * Math.cos(th)], N = [Vg[0] * Math.sin(th), Math.cos(th), Vg[2] * Math.sin(th)];
     const base = TL.pos === 'strip' ? [x, FYS + f.dip, zf + .006] : TL.pos === 'above' ? [x, (o.length ? .15 : FY) + TL.lift, z0] : [x, 0, zf + f.sd + TL.dist];
     /* measured where it stands: pixels per world unit across, and how much the plate's depth is foreshortened */
+    if (INFO[id]?.bare) { ease1('L' + id, 0); continue; } /* DEC-035: in Build no plate at all; the list names and prices, the map shows the city and its route */
     const p0 = R.project(base), pu = R.project(add(base, U, .05)), pd = R.project(add(base, Dn, .05)); if (p0.z > 1) { ease1('L' + id, 0); continue; }
     const ppwL = Math.hypot(pu.x - p0.x, pu.y - p0.y) / .05, fs = Math.max(.05, Math.hypot(pd.x - p0.x, pd.y - p0.y) / .05 / ppwL);
     const kvs = scr ? 1 : lerp(1, 1 / Math.max(fs, .3), TL.comp), fy = fs * kvs, hFor = (px) => Math.min(.3, px / (ppwL * fy)); /* screen-sized up to the overview; collision, not shrinking, thins them out */
