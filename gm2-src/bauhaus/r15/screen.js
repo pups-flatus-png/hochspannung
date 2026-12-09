@@ -105,7 +105,7 @@ export function mountScreen(host, o = {}) {
   /* round 16 (LS08): the card's surface rises from below inside its own frame; it sinks back the same way */
   const rise = (el, open) => A(el, open ? [{ clipPath: 'inset(100% 0 0 0)', transform: 'translateY(28px)' }, { clipPath: 'inset(0 0 0 0)', transform: 'none' }] : [{ clipPath: 'inset(0 0 0 0)', transform: 'none' }, { clipPath: 'inset(100% 0 0 0)', transform: 'translateY(28px)' }], open ? 320 : 200, { easing: open ? F.EZ.out : F.EZ.in });
   function toggleMine() { const was = desk.querySelector('.co-pop:not(.out14)'); const mb = you.querySelector('.mat-mk'); mb?.setAttribute('aria-expanded', !was); if (was) { was.classList.add('out14'); rise(was, false).then(() => was.remove()); return; }
-    const pop = h('div', 'co-pop co-pop6', coCard(ME)); pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', nameOf(me().co)); desk.appendChild(pop); rise(pop, true); }
+    const pop = h('div', 'co-pop co-pop6', coCard(ME)); pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', nameOf(me().co)); desk.appendChild(pop); rise(pop, true); fold(pop); }
   function drawYou() { const p = me(), P = St().players[ME]; const sm = phase === 'auction' ? 'sm' : 'md'; const open = !!desk.querySelector('.co-pop');
     you.innerHTML = `<div class="mat5 mat6"><button class="mat-mk" aria-expanded="${open}" aria-label="${nameOf(p.co)}: company card">${coMark(p.co, 60)}</button>
         <div class="mat-id"><b>${nameOf(p.co)}</b><small>You</small></div>
@@ -126,7 +126,7 @@ export function mountScreen(host, o = {}) {
       const m = h('div', 'menu', `<div class="mn-g" role="group" aria-label="Rival turns"><span class="lbl">Rival turns</span><div class="mn-seg" data-k="rivals"><button aria-pressed="${prefs.rivals === 'step'}" data-v="step">Step</button><button aria-pressed="${prefs.rivals === 'watch' || !prefs.rivals}" data-v="watch">Watch</button><button aria-pressed="${fast()}" data-v="fast">Fast</button></div></div>
         <div class="mn-g" role="group" aria-label="Round poster"><span class="lbl">Round poster</span><div class="mn-seg" data-k="auto"><button aria-pressed="${!prefs.auto}" data-v="">On tap</button><button aria-pressed="${!!prefs.auto}" data-v="1">Automatic</button></div></div>
         <div class="mn-g" role="group" aria-label="Grid"><span class="lbl">Grid</span><div class="mn-seg" data-k="grid"><button aria-pressed="${(prefs.grid || 'C') === 'C'}" data-v="C">Power lines</button><button aria-pressed="${prefs.grid === 'B'}" data-v="B">Plain lines</button><button aria-pressed="${prefs.grid === 'A'}" data-v="A">Embedded</button></div></div>
-        <button class="mn-i" data-k="rules">Rules</button><button class="mn-i" data-k="leave">Save and leave</button><button class="mn-i mn-quit" data-k="quit">Abandon game</button>${verHTML()}`); stage.appendChild(m); F.open(m, mb);
+        <button class="mn-i" data-k="rules">Rules</button><button class="mn-i" data-k="leave">Save and leave</button><button class="mn-i mn-quit" data-k="quit">Abandon game</button>${verHTML()}`); stage.appendChild(m); F.open(m, mb); fold(m);
       m.querySelectorAll('.mn-seg button').forEach(b => b.onclick = () => { const g = b.parentElement; if (g.dataset.k === 'auto') prefs.auto = !!b.dataset.v; else if (g.dataset.k === 'grid') { prefs.grid = b.dataset.v; W.setNet(prefs.grid); try { localStorage.setItem('gm2-14-prefs', JSON.stringify(prefs)); } catch {} } else prefs.rivals = b.dataset.v; g.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
       m.querySelector('[data-k="leave"]').onclick = () => { m.remove(); o.onLeave?.(); };
       confirm2(m.querySelector('[data-k="quit"]'), 'Tap again to abandon', () => { m.remove(); o.onQuit?.(); }); m.querySelector('[data-k="rules"]').onclick = () => { m.remove(); mb.setAttribute('aria-expanded', 'false'); }; }; }
@@ -142,7 +142,7 @@ export function mountScreen(host, o = {}) {
       return `<div class="mk9-r"><div class="mk9-k">${fuel(r, 30)}<b>${RES_BH[r].name}</b><span class="mk9-nx">${nx != null ? `next <b class="num">${eur(nx)}</b>` : '<b>sold out</b>'}</span><span class="num mk9-l">${left} left</span><span class="mk9-up num" title="Refill after Power">+${refill(r)}</span></div>
         <div class="mk9-lad" style="--cols:${nc}">${G.map(g => { const nxc = first >= g.s && first < g.s + g.n; return `<div class="mk9-c${nxc ? ' nx' : ''}"><div>${Array.from({ length: g.n }, (_, j) => { const on = g.s + j >= first; return `<i class="${on ? 'on' : ''}">${fuel(r, 18, on ? 'on' : 'empty')}</i>`; }).join('')}</div><small class="num">${g.p}</small></div>`; }).join('')}</div></div>`; }).join('')}`; };
   fuelB.onclick = () => { const was = stage.querySelector('.mkt9:not(.out15)'); if (was) F.close(was, fuelB); fuelB.setAttribute('aria-expanded', !was); if (was) return;
-    const m = h('div', 'mkt9', mktHTML()); m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', 'Fuel market'); stage.appendChild(m); F.open(m, fuelB); };
+    const m = h('div', 'mkt9', mktHTML()); m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', 'Fuel market'); stage.appendChild(m); F.open(m, fuelB); fold(m); };
   if (phase !== 'resources') world.appendChild(fuelB);
   let started15 = false;
   function drawOrder() { const to = St().order.join(), ord = order(); if (swap15.busy) return;
@@ -173,7 +173,11 @@ export function mountScreen(host, o = {}) {
     if (was) return; const p = view().players[pid]; const pop = h('div', 'rv-pop rv-pop6', coCard(pid)); pop.dataset.pid = pid; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', nameOf(p.co)); b.setAttribute('aria-expanded', 'true'); W.setSpot(p.co);
     pop.style.setProperty('--c', CO_BH[p.co].col); stage.appendChild(pop); const sr = stage.getBoundingClientRect(), sc = sr.width / stage.offsetWidth, br = b.getBoundingClientRect();
     const cx = (br.left - sr.left + br.width / 2) / sc; const pw = pop.offsetWidth; const left = Math.max(12, Math.min(stage.offsetWidth - pw - 12, cx - pw / 2));
-    pop.style.left = left + 'px'; pop.style.top = ((br.bottom - sr.top) / sc + 12) + 'px'; pop.style.setProperty('--nx', (cx - left) + 'px'); lid(pop, true); }
+    pop.style.left = left + 'px'; pop.style.top = ((br.bottom - sr.top) / sc + 12) + 'px'; pop.style.setProperty('--nx', (cx - left) + 'px'); lid(pop, true); fold(pop); }
+  /* user 2026-12-09: banners never overlap; one that opens folds away every other it would cover, through its own toggle */
+  const PANELS = [['.co-pop:not(.out14)', () => toggleMine()], ['.menu:not(.out15)', () => menuLi.querySelector('button').click()], ['.mkt9:not(.out15)', () => fuelB.click()], ['.rv-pop:not(.out14)', () => togglePlayer(+stage.querySelector('.rv-pop').dataset.pid)]];
+  const lay = (e) => { let x = 0, y = 0; for (let n = e; n && n !== root; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; } return [x, y, x + e.offsetWidth, y + e.offsetHeight]; }; /* where it will rest, not where its opening animation has it now */
+  function fold(el) { const r = lay(el); for (const [sel, close] of PANELS) { const o = root.querySelector(sel); if (!o || o === el) continue; const q = lay(o); if (r[0] < q[2] && q[0] < r[2] && r[1] < q[3] && q[1] < r[3]) close(); } }
 
   const T0 = {}, T = T0;
   const liveC = {}; /* round 14: city counts shown while builds are still being drawn */ const W = createBoard(cv, view(), { owners: St().owners, me: ME, preserve: !!o.preserve, names: () => prefs.names, net: () => prefs.grid, chroma: () => prefs.chroma }), R = W.R; const asp = () => world.clientWidth / Math.max(1, world.clientHeight);
