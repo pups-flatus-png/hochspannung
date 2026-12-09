@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>City Tracker Studio</title>
+<style>
+  :root { --paper: #F2EFE7; --ink: #161616; --grey: #6E6A62; --yellow: #F1BE00; --red: #D23B26; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #E6E2D8; color: var(--ink); font: 15px/1.45 Barlow, "Avenir Next", sans-serif; }
+  header { padding: 22px 28px 8px; display: flex; flex-wrap: wrap; align-items: end; gap: 12px 28px; }
+  h1 { margin: 0; font-size: 26px; letter-spacing: -.01em; }
+  .tabs { display: flex; gap: 6px; }
+  .tabs button { font: 600 15px Barlow, sans-serif; padding: 10px 16px; border: 0; background: #fff; box-shadow: 0 0 0 2px var(--ink); cursor: pointer; }
+  .tabs button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+  .note { max-width: 1180px; margin: 0 28px 12px; min-height: 66px; }
+  .note b { display: block; font-size: 17px; }
+  .note small { color: var(--grey); }
+  .frame { margin: 0 28px 28px; width: 1180px; height: 820px; transform-origin: 0 0; box-shadow: 0 0 0 2px var(--ink), 8px 8px 0 var(--ink); background: var(--paper); }
+  iframe { width: 1180px; height: 820px; border: 0; display: block; }
+</style>
+</head>
+<body>
+<header>
+  <h1>City Tracker: three places</h1>
+  <div class="tabs" role="group" aria-label="Option">
+    <button data-o="1" aria-pressed="true">1 · Player strip</button>
+    <button data-o="2" aria-pressed="false">2 · Race button</button>
+    <button data-o="3" aria-pressed="false">3 · Board-edge track</button>
+  </div>
+</header>
+<div class="note" id="note"></div>
+<div class="frame" id="frame"><iframe id="g" src="../../game15.html?auto=classic&seed=4242&tracker=1" title="Grid Master, live"></iframe></div>
+<script>
+const NOTES = {
+  1: ['Player strip: always on, no tap', 'Under every player card a thin bar fills toward the end of the game (17 cities with 3–4 players). The notch marks Stage 2 (7 cities), the end tick the game end. Glanceable, costs nothing on the map; too small for exact gaps. Refs: REF-101, REF-102 (tracks always at the edge), REF-207 (an instrument scale).'],
+  2: ['Race button beside Market: one tap for the details', 'A second button next to Market opens a banner: one row per player with a ceramic bar from 0 to 17, Stage 2 and End marked, and how many cities each powered last round, because that, not the city count, wins. It folds away whatever it would cover (DEC-042). Refs: REF-207, REF-032 (dial and readout), REF-101.'],
+  3: ['Board-edge track: part of the object', 'A recessed rail along the front edge of the board plate with 18 sockets; each company\'s token sits in the socket of its city count. Closest to "a collectible object first", but drawn here as a sketch: in the game it would be geometry on the plate, and it leaves the view when the camera moves in. Refs: REF-001 (plate material), REF-011, REF-101.']
+};
+const g = document.getElementById('g'), frame = document.getElementById('frame');
+const fit = () => { const k = Math.min(1, (innerWidth - 56) / 1180); frame.style.transform = `scale(${k})`; frame.style.marginBottom = (28 - 820 * (1 - k)) + 'px'; }; addEventListener('resize', fit); fit();
+let opt = 1, ready = false;
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { opt = +b.dataset.o; document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-pressed', x === b)); show(); });
+
+const CSS = `
+.trk1 { position: absolute; z-index: 2; left: 6px; right: 6px; bottom: 9px; height: 8px; background: #CFC9BC; box-shadow: inset 0 1px 2px rgba(0,0,0,.25); pointer-events: none; }
+.trk1 i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--c); }
+.trk1 s { position: absolute; top: -3px; bottom: -3px; width: 2px; background: #161616; }
+.trk1 s.end { right: 0; width: 3px; }
+.trkB { position: absolute; z-index: 3; display: grid; grid-template-columns: auto auto; align-items: center; gap: 10px; padding: 0 16px 0 8px; height: 60px; background: #fff; border: 0; box-shadow: 0 0 0 2px #161616, 4px 4px 0 #161616; font: inherit; text-align: left; }
+.trkB b { display: block; font-size: 22px; line-height: 1; } .trkB small { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: #6E6A62; font-weight: 600; }
+.trkB[aria-expanded="true"] { background: #161616; color: #F2EFE7; } .trkB[aria-expanded="true"] small { color: #F1BE00; }
+.trkP { position: absolute; z-index: 30; left: 12px; top: 178px; width: 456px; padding: 16px 18px 14px; background: #fff; box-shadow: 0 24px 48px -18px rgba(0,0,0,.6), inset 0 0 0 2px #161616; }
+.trkP h3 { margin: 0 0 2px; font-size: 22px; } .trkP p { margin: 0 0 12px; font-size: 13px; color: #6E6A62; }
+.trkP .row { display: grid; grid-template-columns: 92px 1fr 30px 72px; align-items: center; gap: 10px; height: 34px; }
+.trkP .nm { font-weight: 700; font-size: 14px; } .trkP .nm.me::after { content: ' YOU'; font-size: 10px; background: #161616; color: #fff; padding: 1px 4px; margin-left: 4px; letter-spacing: .06em; }
+.trkP .bar { position: relative; height: 16px; background: #ECE8DE; box-shadow: inset 0 1px 2px rgba(0,0,0,.18); }
+.trkP .bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--c); box-shadow: inset 0 -2px 0 rgba(0,0,0,.18); }
+.trkP .bar s, .trkP .scale s { position: absolute; top: -4px; bottom: -4px; width: 2px; background: #161616; }
+.trkP .n { font: 700 20px/1 Barlow, sans-serif; text-align: right; } .trkP .pw { font-size: 12px; color: #6E6A62; text-align: right; }
+.trkP .scale { position: relative; margin: 4px 122px 0 102px; height: 18px; font-size: 10px; font-weight: 700; letter-spacing: .08em; color: #6E6A62; }
+.trkP .scale span { position: absolute; top: 6px; transform: translateX(-50%); white-space: nowrap; }
+.trkP .lead { margin-top: 10px; padding-top: 10px; border-top: 2px solid #161616; font-size: 13px; }
+.trk3 { position: absolute; z-index: 3; left: 520px; right: 40px; bottom: 30px; height: 96px; transform: perspective(900px) rotateX(36deg); transform-origin: 50% 100%;
+  background: linear-gradient(#EDE7DA, #D8D0BF); border-radius: 6px; box-shadow: 0 10px 0 #B9B09D, 0 18px 24px rgba(0,0,0,.35); display: grid; grid-template-columns: repeat(18, 1fr); gap: 5px; padding: 10px 12px; }
+.trk3 > div { position: relative; background: #CFC6B3; border-radius: 3px; box-shadow: inset 0 3px 4px rgba(0,0,0,.28); display: flex; flex-wrap: wrap; align-content: flex-end; justify-content: center; gap: 2px; padding: 3px; }
+.trk3 > div.m { background: #BDB3A0; } .trk3 > div em { position: absolute; left: 0; right: 0; top: -1px; text-align: center; font: 700 13px Barlow, sans-serif; color: #6E6A62; font-style: normal; }
+.trk3 > div.m em { color: #161616; } .trk3 b { width: 15px; height: 15px; background: var(--c); border-radius: 2px; box-shadow: 0 2px 0 rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.35); }
+.trk3l { position: absolute; z-index: 3; left: 520px; bottom: 6px; font: 700 11px Barlow, sans-serif; letter-spacing: .12em; color: #F2EFE7; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+`;
+function boot() {
+  const w = g.contentWindow, d = g.contentDocument;
+  if (!w.game || !w.jump) return setTimeout(boot, 300);
+  w.jump(s => s.round >= 8 && s.fsm === 'PHASE_4_BUILD_CITIES' && w.game.C.E.actor(s) === 0);
+  setTimeout(() => { d.querySelector('.g-go')?.click(); setTimeout(() => { const st = d.createElement('style'); st.textContent = CSS; d.head.appendChild(st); ready = true; show(); setInterval(() => { if (!d.querySelector('.trk1,.trkB,.trk3')) show(); }, 800); }, 3000); /* the game redraws its strip: put the mock back */ }, 3000);
+}
+g.addEventListener('load', boot);
+function show() {
+  const [t, s] = NOTES[opt]; document.getElementById('note').innerHTML = `<b>${t}</b>${s}<br><small>Mock-up on the live game (round 8, Build). Nothing here is in the game yet.</small>`;
+  if (!ready) return;
+  const w = g.contentWindow, d = g.contentDocument, S = w.game.C.ES, END = { 2: 21, 3: 17, 4: 17, 5: 15, 6: 14 }[S.players.length] || 17, S2 = S.players.length === 2 ? 10 : 7;
+  d.querySelectorAll('.trk1,.trkB,.trkP,.trk3,.trk3l').forEach(e => e.remove());
+  const rows = [...d.querySelectorAll('.pl[data-pid]')].map(b => { const li = b.closest('li'), p = S.players[+b.dataset.pid]; return { li, p, c: getComputedStyle(li).getPropertyValue('--c').trim(), me: +b.dataset.pid === 0, n: p.cities.length }; });
+  const pct = (n) => (Math.min(n, END) / END * 100).toFixed(1) + '%';
+  if (opt === 1) rows.forEach(r => { r.li.style.position = 'relative'; const t = d.createElement('div'); t.className = 'trk1'; t.style.setProperty('--c', r.c);
+    t.innerHTML = `<i style="width:${pct(r.n)}"></i><s style="left:${pct(S2)}"></s><s class="end"></s>`; r.li.appendChild(t); });
+  if (opt === 2) { const fuel = d.querySelector('.fuel9'), b = d.createElement('button'); b.className = 'trkB'; b.setAttribute('aria-expanded', 'true');
+    b.style.left = (fuel.offsetLeft + fuel.offsetWidth + 14) + 'px'; b.style.top = fuel.offsetTop + 'px';
+    b.innerHTML = `<svg viewBox="0 0 64 44" width="64" height="44" aria-hidden="true"><rect width="64" height="44" fill="#161616"/>${rows.map((r, i) => `<rect x="6" y="${7 + i * 8}" width="${Math.max(3, r.n / END * 52)}" height="5" fill="${r.c}"/>`).join('')}<rect x="${6 + S2 / END * 52}" y="4" width="1.5" height="36" fill="#F2EFE7"/><rect x="57" y="4" width="2" height="36" fill="#F2EFE7"/></svg><span><b>Race</b><small>Cities to end</small></span>`;
+    fuel.parentElement.appendChild(b);
+    const lead = [...rows].sort((a, z) => (z.p.lastPowered || 0) - (a.p.lastPowered || 0) || z.n - a.n)[0];
+    const P = d.createElement('div'); P.className = 'trkP';
+    P.innerHTML = `<h3>City race</h3><p>The game ends when someone reaches ${END} cities. Then the most cities powered wins.</p>` +
+      [...rows].sort((a, z) => z.n - a.n).map(r => `<div class="row"><span class="nm${r.me ? ' me' : ''}">${r.p.name}</span><span class="bar"><i style="width:${pct(r.n)};--c:${r.c}"></i><s style="left:${pct(S2)}"></s></span><span class="n">${r.n}</span><span class="pw">${r.p.lastPowered ?? 0} powered</span></div>`).join('') +
+      `<div class="scale"><span style="left:0">0</span><span style="left:${pct(S2)}">STAGE 2 · ${S2}</span><span style="left:100%">END · ${END}</span></div>` +
+      `<div class="lead"><b>${lead.p.name}</b> would win now: ${lead.p.lastPowered ?? 0} cities powered last round. Closest to the end: <b>${END - Math.max(...rows.map(r => r.n))}</b> cities away.</div>`;
+    d.querySelector('.stage').appendChild(P); }
+  if (opt === 3) { const st = d.querySelector('.stage'), T = d.createElement('div'); T.className = 'trk3';
+    T.innerHTML = Array.from({ length: 18 }, (_, i) => `<div class="${i === S2 || i === END ? 'm' : ''}">${i === 0 || i === S2 || i === END || i % 5 === 0 ? `<em>${i}</em>` : ''}${rows.filter(r => Math.min(r.n, END) === i).map(r => `<b style="--c:${r.c}"></b>`).join('')}</div>`).join('');
+    const L = d.createElement('div'); L.className = 'trk3l'; L.textContent = 'CITY TRACK · SKETCH OF A RAIL IN THE BOARD PLATE'; d.body.querySelector('.screen').append(T, L); }
+}
+show();
+</script>
+</body>
+</html>
