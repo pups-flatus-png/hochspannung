@@ -176,7 +176,7 @@ const FIT_M = .025, FSZ = [1, 1, 2, 3].map(n => { const e = SLOTS[n - 1].map(([x
 /* the foundation is a docking station of two parts: the raised construction plateau the buildings stand on, and in front of
    it, a step lower, the information strip that carries the city's name and price. Buildings never stand on the strip, and it
    faces the camera, so nothing ever hides it. Selected, the strip draws forward like a drawer to show the full cost */
-const STRIP = .064, STRIP_X = .1, FYS = FY * .42;
+const STRIP = 0, STRIP_X = 0, FYS = FY * .42; /* DEC-044: no tablet in front of the podium any more */
 const exitR = (u) => { const [w, d] = FSZ[3]; return Math.min(w / 2 / Math.max(Math.abs(u[0]), 1e-6), (u[1] > 0 ? d / 2 + STRIP_X : d / 2) / Math.max(Math.abs(u[1]), 1e-6)) + .045; };
 /* B abstracts the coast: Douglas–Peucker to its essential turns, then a single rounding pass */
 const dp = (p, eps) => { const keep = new Uint8Array(p.length); keep[0] = keep[p.length - 1] = 1; const st = [[0, p.length - 1]];
@@ -418,7 +418,7 @@ const M_TYPE = typeOuts().map(mkO), M_PIECE = M_TYPE[0];
 const F = {}; const FOOT_M = .014; /* a plinth's contact occlusion reaches 14 mm past its edge */
 for (const c of DE.cities) { const [x, z] = P[c.id];
   F[c.id] = { dip: 0, sx: 0, sz: 0, sd: STRIP, xs: 0, w: FSZ[0][0], d: FSZ[0][1], it: R.add(M_FOUND, M4.id(), [1, 1, 1, 1], ex(MODE.ceramic)),
-    strip: R.add(M_STRIP, M4.id(), [1, 1, 1, 1], ex(MODE.ceramic)),
+    strip: Object.assign(R.add(M_STRIP, M4.id(), [1, 1, 1, 1], ex(MODE.ceramic)), { visible: false }),
     blob: R.add(M_CQ, M4.id(), [1, 1, 1, 0], ex(MODE.contact, .36, FOOT_M, 0)),
     pips: [0, 1, 2].map(() => R.add(M_PIP, M4.id(), [1, 1, 1, 0], ex(MODE.paint))),
     frame: Object.assign(R.add(M_FRAME, M4.id(), [1, 1, 1, 0], ex(MODE.glow, .9, .12, 3.2)), { visible: false }),
@@ -515,7 +515,7 @@ const BAR = (w) => `${w} *px Barlow, 'Avenir Next', sans-serif`, DIN = `700 *px 
    One parameterised nameplate per city; systems A–E are presets of it. Sizes are set in screen pixels, measured where the
    label stands, so a name reads the same at every zoom. Names are never compressed: the plate grows past its foundation */
 const TL0 = { sys: 'E', font: 'Barlow', wt: 500, namePx: 15, selPx: 20, pricePx: 13, costPx: 12, track: .03, cs: 'upper', minPx: 7,
-  plate: 'ivory', pad: .55, incl: 55, comp: 0, face: 'physical', pos: 'strip', dist: .006, lift: .06, price: 'below', pips: 1, flat: 1 }; /* DEC-038: the name sits on the tablet in front of the podium, always */
+  plate: 'none', pad: .15, incl: 90, comp: 0, face: 'physical', pos: 'face', dist: .006, lift: .06, price: 'below', pips: 0, flat: 0 }; /* DEC-044: no tablet; the name is lettered on the podium's front face, read when you come close */
 const TLSYS = {
   A: { t: 'A · Architectural nameplate', plate: 'ivory', face: 'physical', incl: 38, comp: 0, pos: 'front', price: 'below' },
   B: { t: 'B · Cartographic imprint', plate: 'none', face: 'physical', incl: 0, comp: 1, pos: 'front', price: 'below' },
@@ -658,12 +658,12 @@ function letterL({ sel, busy, lock, z, kv, ppw, bbox, free, taken, onPath, mine,
     const thT = (lock && TL.flat && !isSel ? 0 : scr ? lerp(TL.incl, 90 - pitchD, TL.comp) : TL.incl) * Math.PI / 180; /* lock hinges the plates flat */
     TH[id] = TH[id] == null || D.reduced ? thT : TH[id] + (thT - TH[id]) * dk; if (Math.abs(thT - TH[id]) > .002) R.invalidate();
     const th = TH[id], Dn = [Vg[0] * Math.cos(th), -Math.sin(th), Vg[2] * Math.cos(th)], N = [Vg[0] * Math.sin(th), Math.cos(th), Vg[2] * Math.sin(th)];
-    const base = TL.pos === 'strip' ? [x, FYS + f.dip, zf + .006] : TL.pos === 'above' ? [x, (o.length ? .15 : FY) + TL.lift, z0] : [x, 0, zf + f.sd + TL.dist];
+    const base = TL.pos === 'face' ? [x, f.dip + FY * .12, zf + .0012] : TL.pos === 'strip' ? [x, FYS + f.dip, zf + .006] : TL.pos === 'above' ? [x, (o.length ? .15 : FY) + TL.lift, z0] : [x, 0, zf + f.sd + TL.dist];
     /* measured where it stands: pixels per world unit across, and how much the plate's depth is foreshortened */
     const p0 = R.project(base), pu = R.project(add(base, U, .05)), pd = R.project(add(base, Dn, .05)); if (p0.z > 1) { ease1('L' + id, 0); continue; }
     const ppwL = Math.hypot(pu.x - p0.x, pu.y - p0.y) / .05, fs = Math.max(.05, Math.hypot(pd.x - p0.x, pd.y - p0.y) / .05 / ppwL);
     const kvs = scr ? 1 : lerp(1, 1 / Math.max(fs, .3), TL.comp), fy = fs * kvs, hFor = (px) => Math.min(.3, px / (ppwL * fy)); /* screen-sized up to the overview; collision, not shrinking, thins them out */
-    const nm = runOf('name', TL.cs === 'title' ? CITY[id].name : CITY[id].name.toUpperCase()); fScale(nm, Math.min(hFor(isSel ? TL.selPx : TL.namePx), f.sd * .78) / nm.h); /* DEC-038: lettered to the tablet's own size, so it reads as part of the podium */
+    const nm = runOf('name', TL.cs === 'title' ? CITY[id].name : CITY[id].name.toUpperCase()); fScale(nm, Math.min(hFor(isSel ? TL.selPx : TL.namePx), FY * .55, f.w * .9 * nm.h / nm.w) / nm.h); /* DEC-044: lettered to fit the podium's front face */
     const nPx = nm.h * ppwL * fy; if (nPx < TL.minPx && !isSel) { ease1('L' + id, 0); continue; } /* LOD: too small to read is not drawn */
     const pr = null; /* DEC-035/038: no prices on the plates; the Build list carries them */ void buy;
     if (pr) fScale(pr, hFor(TL.pricePx * (isSel ? 1.15 : 1)) / pr.h);
