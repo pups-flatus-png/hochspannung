@@ -127,3 +127,6 @@
 .t16 .t16-bar { height: 4px; margin-top: 7px; }
 .t16 .t16-ring { left: 14px; top: 18px; width: 56px; height: 56px; box-shadow: inset 0 0 0 3px var(--yellow); }
 .t16-coin { font-size: 22px; padding: 5px 12px; box-shadow: 0 0 0 3px var(--ink); }
+
+/* the whole-map button sits on the map, under every menu, sheet and banner (user, 2026-12-09) */
+.cam-ov { z-index: 2 !important; }
