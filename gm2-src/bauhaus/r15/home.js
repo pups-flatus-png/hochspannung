@@ -165,7 +165,7 @@ export function mountMenu(root, o = {}) {
     settings: '<path d="M3 7H21M3 17H21" stroke="currentColor" stroke-width="2.4"/><rect x="6" y="4" width="6" height="6" fill="currentColor"/><rect x="13" y="14" width="6" height="6" fill="currentColor"/>' };
   const row = (k, t, d) => `<li><button data-go="${k}"><svg viewBox="0 0 26 24" width="26" height="24" aria-hidden="true">${ic[k]}</svg><span><b>${t}</b><small>${d}</small></span><i aria-hidden="true">›</i></button></li>`;
   el.innerHTML = `<section class="h8-side">
-      <div class="h8-mt h9-mt">${o.logo || ''}<h1>Grid Master</h1><i class="h8-rule" aria-hidden="true"></i><p class="h8-tag">The energy strategy game</p></div>
+      <div class="h8-mt h9-mt"><h1 aria-label="Grid Master">${o.logo ? `<span class="g16" aria-hidden="true">${o.logo}</span><span aria-hidden="true">rid Master</span>` : 'Grid Master'}</h1><i class="h8-rule" aria-hidden="true"></i><p class="h8-tag">The energy strategy game</p></div>
       <nav class="h8-nav" aria-label="Main menu">
         ${rs ? `<button class="h9-cont s5-cont" style="--c:${CO_BH[rs.co].col}"><span class="h9-ct"><span class="lbl">Continue</span><b>${CO_BH[rs.co].name}</b></span>${coMark(rs.co, 46)}
           <dl class="h9-cs"><div><dt>Round</dt><dd class="num">${rs.round}</dd></div><div><dt>Cities</dt><dd class="num">${rs.cities}</dd></div><div><dt>Cash</dt><dd class="num">€${rs.cash}</dd></div><div><dt>Rank</dt><dd class="num">${rs.rank}<small>/${rs.of}</small></dd></div></dl></button>` : ''}
@@ -177,7 +177,7 @@ export function mountMenu(root, o = {}) {
     </section>
     <section class="h8-right" aria-label="Germany, the grid">
       <div class="h9-mapw">${art.svg}</div>
-      <p class="h8-cap"><b>Germany</b><span class="num">${art.ids.length} cities · ${DE.edges.length} links · tap a city</span></p>
+      <p class="h8-cap"><b>${DE.name}</b><span class="num">${art.ids.length} cities · ${DE.edges.length} links · tap a city</span></p>
     </section>`;
   root.appendChild(el);
   const $ = (s) => el.querySelector(s), $$ = (s) => [...el.querySelectorAll(s)];

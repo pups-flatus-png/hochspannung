@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F2EFE7">
+<title>GM2 · Opening Studio</title>
+<style>
+@font-face { font-family: 'Barlow'; src: url('../../fonts/barlow-latin-500-normal.woff2') format('woff2'); font-weight: 500; }
+@font-face { font-family: 'Barlow'; src: url('../../fonts/barlow-latin-600-normal.woff2') format('woff2'); font-weight: 600; }
+@font-face { font-family: 'Barlow'; src: url('../../fonts/barlow-latin-700-normal.woff2') format('woff2'); font-weight: 700; }
+:root { --paper: #F2EFE7; --paper2: #E6E1D6; --ink: #161616; --red: #D7301F; --blue: #24587F; --yellow: #F1BE00; --smoke: #E2DCCD;
+  --f-d: Futura, 'Futura PT', 'Century Gothic', sans-serif; --f-t: 'Barlow', 'Avenir Next', sans-serif; --f-n: 'IBM Plex Mono', 'SF Mono', ui-monospace, monospace;
+  --mech: cubic-bezier(.7,0,.2,1); --arch: cubic-bezier(.16,1,.3,1); }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--paper2); color: var(--ink); font: 500 15px/1.45 var(--f-t); }
+body { display: grid; grid-template-columns: 300px 1fr; }
+button { font: inherit; color: inherit; cursor: pointer; }
+.rail { background: var(--paper); border-right: 2px solid var(--ink); padding: 22px 18px; overflow: auto; height: 100vh; }
+.rail h1 { font: 700 20px/1.1 var(--f-d); letter-spacing: .02em; margin: 0 0 6px; text-transform: uppercase; }
+.rail > p { margin: 0 0 18px; font-size: 13px; color: #55524b; }
+.rail ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.rail li button { width: 100%; text-align: left; border: 0; background: none; padding: 12px 12px 12px 50px; position: relative; box-shadow: inset 0 0 0 2px var(--ink); }
+.rail li button[aria-current="true"] { background: var(--ink); color: var(--paper); }
+.rail li button b { display: block; font: 700 16px/1.2 var(--f-d); text-transform: uppercase; letter-spacing: .03em; }
+.rail li button small { display: block; font-size: 12px; opacity: .75; margin-top: 3px; }
+.rail li button i { position: absolute; left: 12px; top: 12px; width: 26px; height: 26px; display: grid; place-items: center; font: 700 14px var(--f-n); font-style: normal; background: var(--yellow); color: var(--ink); }
+.rail .cur { margin-top: 18px; display: block; font-size: 13px; color: var(--ink); }
+main { display: grid; grid-template-rows: auto 1fr auto; min-width: 0; height: 100vh; }
+.tools { display: flex; gap: 8px; align-items: center; padding: 10px 16px; border-bottom: 2px solid var(--ink); background: var(--paper); flex-wrap: wrap; }
+.tools button { border: 0; padding: 8px 14px; background: var(--paper); box-shadow: inset 0 0 0 2px var(--ink); font-weight: 600; }
+.tools button.pri { background: var(--ink); color: var(--paper); }
+.tools label { display: flex; gap: 6px; align-items: center; font-size: 13px; margin-left: auto; }
+.view { position: relative; overflow: hidden; display: grid; place-items: center; min-height: 0; }
+#stage { position: absolute; left: 50%; top: 50%; width: 1180px; height: 820px; background: var(--paper); overflow: hidden; transform-origin: 0 0; box-shadow: 0 18px 40px rgba(22,22,22,.18); }
+#stage::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .5; mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .47 0 0 0 0 .42 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); }
+.ly { position: absolute; inset: 0; pointer-events: none; }
+.ly svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.hit { pointer-events: auto; cursor: pointer; }
+.hint { position: absolute; font: 600 13px/1 var(--f-t); letter-spacing: .14em; text-transform: uppercase; }
+.wm { font: 700 92px/.92 var(--f-d); letter-spacing: .01em; text-transform: uppercase; margin: 0; }
+.mask { display: inline-block; overflow: hidden; vertical-align: top; }
+.mask > span { display: inline-block; }
+.tag { font: 600 14px/1 var(--f-t); letter-spacing: .22em; text-transform: uppercase; }
+.menu { position: absolute; display: grid; gap: 10px; }
+.menu button { border: 0; text-align: left; padding: 0 22px; height: 64px; background: var(--paper); box-shadow: inset 0 0 0 2px var(--ink); font: 700 22px/1 var(--f-d); text-transform: uppercase; letter-spacing: .03em; display: flex; align-items: center; justify-content: space-between; pointer-events: auto; }
+.menu button small { font: 600 12px/1 var(--f-t); letter-spacing: .08em; text-transform: none; opacity: .65; }
+.menu button.go { background: var(--ink); color: var(--paper); height: 84px; font-size: 30px; }
+.info { border-top: 2px solid var(--ink); background: var(--paper); padding: 14px 18px 16px; display: grid; grid-template-columns: 1.1fr 1.4fr 1fr; gap: 22px; max-height: 38vh; overflow: auto; }
+.info h2 { font: 700 22px/1.1 var(--f-d); text-transform: uppercase; margin: 0 0 6px; letter-spacing: .02em; }
+.info h3 { font: 700 12px/1 var(--f-t); letter-spacing: .14em; text-transform: uppercase; margin: 0 0 8px; color: #55524b; }
+.info p { margin: 0 0 8px; font-size: 14px; }
+.info ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 13.5px; }
+.info li b { font: 700 12.5px var(--f-n); background: var(--ink); color: var(--paper); padding: 1px 5px; margin-right: 6px; }
+.info li b.p { background: var(--yellow); color: var(--ink); }
+.info li b.d { background: var(--red); color: var(--paper); }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<nav class="rail" aria-label="Opening approaches">
+  <h1>Opening Studio</h1>
+  <p>Five ways to open Grid Master 2 and take the first tap. Proposals only: the game is unchanged (the Sun opening stays until you choose, DEC-029).</p>
+  <ol id="list"></ol>
+  <a class="cur" href="../../game15.html" target="_blank" rel="noopener">Today's Sun opening in the game ↗</a>
+  <a class="cur" href="../studio/index.html">Back to the review studio</a>
+</nav>
+<main>
+  <div class="tools" role="toolbar" aria-label="Playback">
+    <button class="pri" id="replay">Replay opening</button>
+    <button id="start">First tap: start</button>
+    <label><input type="checkbox" id="rm"> Reduced motion</label>
+  </div>
+  <div class="view" id="view"><div id="stage" role="img" aria-label="Opening preview"></div></div>
+  <section class="info" id="info" aria-live="polite"></section>
+</main>
+<script type="module">
+const $ = (s, r = document) => r.querySelector(s);
+const C = { paper: '#F2EFE7', paper2: '#E6E1D6', side: '#D6CEBD', ink: '#161616', red: '#D7301F', blue: '#24587F', yellow: '#F1BE00', smoke: '#E2DCCD' };
+const MECH = 'cubic-bezier(.7,0,.2,1)', ARCH = 'cubic-bezier(.16,1,.3,1)', OUT = 'cubic-bezier(.05,.7,.1,1)';
+const W = 1180, H = 820, stage = $('#stage');
+let RM = matchMedia('(prefers-reduced-motion: reduce)').matches; $('#rm').checked = RM;
+const DE = await fetch('../../bauhaus/r15/maps/de.json').then(r => r.json());
+
+/* every animation is registered so a replay interrupts it; reduced motion collapses it to its end state */
+let runs = [], timers = [];
+function A(el, kf, ms, o = {}) { const a = el.animate(kf, { duration: RM ? 1 : ms, delay: RM ? 0 : (o.delay || 0), easing: o.ease || MECH, fill: 'both', iterations: RM ? 1 : (o.it || 1) }); runs.push(a); return a; }
+const later = (ms, f) => timers.push(setTimeout(f, RM ? 0 : ms));
+function reset() { runs.forEach(a => a.cancel()); runs = []; timers.forEach(clearTimeout); timers = []; stage.replaceChildren(); stage.style.background = C.paper; }
+function layer(html, css = '') { const d = document.createElement('div'); d.className = 'ly'; d.style.cssText = css.includes('inset:auto') ? 'inset:auto;' + css.replace(';inset:auto', '') : css; /* inset:auto must come first or it resets left/top */ d.innerHTML = html; stage.appendChild(d); return d; }
+const svg = (inner, vb = `0 0 ${W} ${H}`) => `<svg viewBox="${vb}" aria-hidden="true">${inner}</svg>`;
+
+/* the map, fitted into a box */
+const land = DE.land.slice().sort((a, b) => b.length - a.length);
+const allPts = DE.land.flat(), bx = [Math.min(...allPts.map(p => p[0])), Math.min(...allPts.map(p => p[1])), Math.max(...allPts.map(p => p[0])), Math.max(...allPts.map(p => p[1]))];
+function fit(x, y, w, h) { const s = Math.min(w / (bx[2] - bx[0]), h / (bx[3] - bx[1])), ox = x + (w - (bx[2] - bx[0]) * s) / 2, oy = y + (h - (bx[3] - bx[1]) * s) / 2;
+  const P = (p) => [ox + (p[0] - bx[0]) * s, oy + (p[1] - bx[1]) * s];
+  const path = (dx = 0, dy = 0) => land.map(poly => 'M' + poly.map(p => { const q = P(p); return `${(q[0] + dx).toFixed(1)},${(q[1] + dy).toFixed(1)}`; }).join('L') + 'Z').join('');
+  const city = (id) => { const c = DE.cities.find(c => c.id === id) || DE.cities[0]; return P([c.x, c.y]); };
+  return { P, path, city, s }; }
+const cityId = (name) => (DE.cities.find(c => c.name.toLowerCase().startsWith(name)) || DE.cities[0]).id;
+
+/* the home menu the first tap leads to (today's items) */
+const ITEMS = [['New game', 'Classic · 4 companies'], ['Continue', 'Round 5 · your turn'], ['How to play', 'The five steps of a round'], ['Statistics', 'Your games and records'], ['Settings', 'Rivals, pace, names, motion']];
+function menu(x, y, w) { const m = document.createElement('div'); m.className = 'menu'; m.style.cssText = `left:${x}px;top:${y}px;width:${w}px`;
+  m.innerHTML = ITEMS.map(([t, s], i) => `<button class="${i ? '' : 'go'}">${t}<small>${s}</small></button>`).join(''); stage.appendChild(m); return [...m.children]; }
+/* letters slide up inside their own line (P-M17) */
+function word(text, x, y, css = '', delay = 0, step = 40, cls = 'wm') { const d = document.createElement('div'); d.style.cssText = `position:absolute;left:${x}px;top:${y}px;${css}`; d.className = cls;
+  d.innerHTML = text.split('\n').map(line => `<div>${[...line].map(ch => `<span class="mask"><span>${ch === ' ' ? '&nbsp;' : ch}</span></span>`).join('')}</div>`).join(''); stage.appendChild(d);
+  d.querySelectorAll('.mask > span').forEach((s, i) => A(s, [{ transform: 'translateY(105%)' }, { transform: 'none' }], 520, { delay: delay + i * step, ease: ARCH })); return d; }
+const hint = (t, x, y, delay, col = C.ink) => { const h = document.createElement('div'); h.className = 'hint'; h.style.cssText = `left:${x}px;top:${y}px;color:${col}`; h.textContent = t; stage.appendChild(h);
+  A(h, [{ opacity: 0 }, { opacity: 1 }], 400, { delay }); later(delay + 400, () => A(h, [{ opacity: 1 }, { opacity: .35 }, { opacity: 1 }], 2400, { ease: 'ease-in-out', it: Infinity })); return h; };
+const ripple = (x, y, s, delay) => { const r = layer('', `left:${x - s / 2}px;top:${y - s / 2}px;width:${s}px;height:${s}px;inset:auto;box-shadow:inset 0 0 0 2px ${C.ink}`); A(r, [{ transform: 'scale(.6)', opacity: .7 }, { transform: 'scale(2.4)', opacity: 0 }], 340, { delay, ease: OUT }); };
+
+/* an isometric cube: the city piece */
+const cube = (x, y, s, top, l, r) => `<path d="M${x},${y - s}l${s},${s / 2}l${-s},${s / 2}l${-s},${-s / 2}z" fill="${top}"/><path d="M${x - s},${y - s / 2}l${s},${s / 2}v${s}l${-s},${-s / 2}z" fill="${l}"/><path d="M${x},${y}l${s},${-s / 2}v${s}l${-s},${s / 2}z" fill="${r}"/>`;
+const pylon = (x, y, h) => `<g stroke="${C.ink}" stroke-width="3" fill="none"><path d="M${x - h * .22},${y}L${x},${y - h}L${x + h * .22},${y}M${x - h * .3},${y - h * .72}h${h * .6}M${x - h * .22},${y - h * .5}h${h * .44}M${x - h * .16},${y - h * .25}L${x + h * .16},${y - h * .5}M${x + h * .16},${y - h * .25}L${x - h * .16},${y - h * .5}"/></g>`;
+const plant = (x, y, s) => `<rect x="${x - s}" y="${y - s * .9}" width="${s * 2}" height="${s * .9}" fill="${C.ink}"/><rect x="${x - s * .7}" y="${y - s * 2}" width="${s * .32}" height="${s * 1.2}" fill="${C.ink}"/><rect x="${x - s * .2}" y="${y - s * 1.6}" width="${s * .3}" height="${s * .8}" fill="${C.ink}"/>${[0, 1, 2].map(i => `<rect x="${x - s * .78 + i * s * .56}" y="${y - s * .66}" width="${s * .34}" height="${s * .42}" fill="${C.yellow}"/>`).join('')}`;
+
+/* ───────────────────────── the five approaches ───────────────────────── */
+const APP = [
+{ id: 'kit', n: 1, t: 'The Kit', sub: 'The collectible object assembles itself',
+  idea: 'The app opens on the object, not a picture of it. The board slab lies on the paper, its pieces hang above it in an exploded drawing, then fall into their places one by one. Each lands with a contact ripple. Last, the wordmark is set beneath the object. You start by pressing the board itself.',
+  refs: [['REF-034', 'exploded parts on guide lines: the object shown as its assembly'], ['REF-011', 'contact leaves a trace: square ripple and a tighter shadow on every landing'], ['REF-001', 'relief map slab: thickness, matte top, grooves for links, soft shadow'], ['REF-017 #6', 'wordmark letters slide up behind a mask']],
+  pats: [['P-M17', 'mask reveal'], ['P-M06', 'the slab stays when the menu arrives']],
+  tap: 'Press the board: it sinks 5 px and its shadow tightens. The menu slides out from under its right edge like drawers.',
+  why: 'Principles 3 and 6 first: material fidelity and mechanical honesty. Without any light or motion it is still a still life of the real pieces.',
+  risk: 'Closest to "Design a collectible Bauhaus object first". Needs the 3D board for the real version; this studio fakes the slab in flat layers. About 3.4 s to the hint.',
+  conflict: 'None recorded. It replaces the Sun opening (DEC-029 keeps the Sun until you choose).',
+  play() { const g = fit(90, 150, 520, 560), sh = layer(svg(`<path d="${g.path(14, 30)}" fill="rgba(22,22,22,.20)" filter="url(#b)"/><filter id="b"><feGaussianBlur stdDeviation="10"/></filter>`));
+    const side = layer(svg(`<path d="${g.path(0, 16)}" fill="${C.side}"/>`)), top = layer(svg(`<path d="${g.path()}" fill="${C.paper}" stroke="${C.ink}" stroke-width="1.5"/>${DE.edges.map(([a, b]) => { const p = g.city(a), q = g.city(b); return `<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="${C.side}" stroke-width="3"/>`; }).join('')}${DE.cities.map(c => { const p = g.P([c.x, c.y]); return `<circle cx="${p[0]}" cy="${p[1]}" r="5" fill="${C.paper2}" stroke="${C.side}" stroke-width="1.5"/>`; }).join('')}`));
+    [sh, side, top].forEach((l, i) => A(l, [{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'none' }], 600, { delay: i * 60, ease: ARCH }));
+    this._slab = [sh, side, top];
+    const spots = [[cityId('berlin'), 'cube', C.red], [cityId('hamburg'), 'cube', C.blue], [cityId('köln'), 'plant'], [cityId('frankfurt'), 'pylon'], [cityId('münchen'), 'cube', C.yellow], [cityId('leipzig'), 'fuel']];
+    spots.forEach(([id, kind, col], i) => { const [x, y] = g.city(id), up = 300 - i * 24, d = 900 + i * 260;
+      const art = kind === 'cube' ? cube(x, y, 15, col, C.ink, '#3a3936') : kind === 'plant' ? plant(x, y + 4, 18) : kind === 'pylon' ? pylon(x, y + 2, 46) : `<rect x="${x - 11}" y="${y - 22}" width="22" height="22" fill="${C.ink}"/><rect x="${x - 11}" y="${y - 22}" width="22" height="6" fill="#3a3936"/>`;
+      const guide = layer(svg(`<line x1="${x}" y1="${y - up - 30}" x2="${x}" y2="${y - 6}" stroke="${C.ink}" stroke-width="1" stroke-dasharray="3 5"/>`)); A(guide, [{ opacity: 0 }, { opacity: .55, offset: .2 }, { opacity: .55, offset: .8 }, { opacity: 0 }], d + 200, { ease: 'linear' });
+      const p = layer(svg(art)); A(p, [{ transform: `translateY(${-up}px)`, opacity: 0 }, { transform: `translateY(${-up}px)`, opacity: 1, offset: .25 }, { transform: 'translateY(0)', offset: .88 }, { transform: 'translateY(-3px)', offset: .94 }, { transform: 'none', opacity: 1 }], d, { ease: 'linear' });
+      later(d, () => ripple(x, y - 4, 30, 0)); });
+    word('Grid\nMaster', 680, 250, '', 2700, 45); const tg = document.createElement('div'); tg.className = 'tag'; tg.style.cssText = 'position:absolute;left:684px;top:440px'; tg.textContent = 'The energy strategy game'; stage.appendChild(tg); A(tg, [{ opacity: 0 }, { opacity: 1 }], 400, { delay: 3200 });
+    this._hint = hint('Press the board to start', 684, 640, 3500);
+    const hit = layer('', 'left:90px;top:150px;width:520px;height:560px;inset:auto'); hit.classList.add('hit'); hit.onclick = () => this.start(); },
+  start() { if (this._go) return; this._go = 1; this._hint?.remove(); this._slab.forEach(l => A(l, [{ transform: 'none' }, { transform: 'translateY(5px)' }, { transform: 'translateY(3px)' }], 260));
+    const rows = menu(640, 210, 470); rows.forEach((b, i) => A(b, [{ transform: 'translateX(-120px)', clipPath: 'inset(0 0 0 100%)', opacity: 0 }, { transform: 'none', clipPath: 'inset(0 0 0 0)', opacity: 1 }], 420, { delay: 160 + i * 70 }));
+    stage.querySelectorAll('.wm, .tag').forEach(e => A(e, [{ opacity: 1 }, { opacity: 0 }], 200)); } },
+
+{ id: 'instrument', n: 2, t: 'The Instrument', sub: 'One device; light shows where the energy is',
+  idea: 'The opening is a single control panel in the manner of a Braun device: one round key, one detent selector carrying the five menu choices, and one readout window. At rest only the key\'s ring is lit, because that is where the energy is. Pressing the key sends the light along a printed groove to the selector, and the needle steps to "New game". The light is never in two places.',
+  refs: [['REF-032', 'one physical object, many functions; light moves key → selector → instrument, never two places for one state'], ['REF-207', 'Braun devices and dials: housings, printed scales, one colour for the active part'], ['REF-033', 'the hands-on feel: a press is answered at once by the part you touched'], ['REF-021', 'buttons as physical parts with travel, not as flat labels']],
+  pats: [['LS25', 'dial with pointer (already on the round plate)'], ['LS03', 'arm, then confirm'], ['P-I', 'detent steps instead of a free scroll']],
+  tap: 'Press the key: it sinks 3 px, its ring goes dark as the light runs the groove (320 ms) and lights the selector. The needle steps to New game with one knock per detent. Tap any label to turn the needle there.',
+  why: 'Principles 1, 5 and 6: one object with a purpose, light as a functional material, tactile cause and effect. The menu is the instrument, so there is no cut between opening and home.',
+  risk: 'The most "product design" of the five, and the least about energy as landscape. The selector must stay usable with 5+ items; a sixth item would crowd the arc.',
+  conflict: 'Builds on the approved Luce work (DEC-031). Rocker and dial stay in their phases; this reuses the dial language for the menu.',
+  play() { const cx = 330, cy = 430, dx = 790, dy = 440, R0 = 150;
+    const panel = layer(svg(`<rect x="70" y="100" width="1040" height="620" rx="34" fill="rgba(22,22,22,.18)" filter="url(#b)" transform="translate(10,22)"/><filter id="b"><feGaussianBlur stdDeviation="16"/></filter>
+      <rect x="70" y="100" width="1040" height="620" rx="34" fill="#ECE7DB"/><rect x="70" y="100" width="1040" height="620" rx="34" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="2" transform="translate(0,1)"/>
+      <rect x="70" y="100" width="1040" height="620" rx="34" fill="none" stroke="${C.ink}" stroke-opacity=".25" stroke-width="2"/>
+      <text x="120" y="172" font-family="Futura, Century Gothic, sans-serif" font-weight="700" font-size="30" letter-spacing="6" fill="${C.ink}">GRID MASTER</text>
+      <text x="122" y="200" font-family="Barlow, sans-serif" font-weight="600" font-size="13" letter-spacing="3" fill="${C.ink}" opacity=".6">THE ENERGY STRATEGY GAME · GM2</text>
+      <path d="M${cx + 92},${cy} C ${cx + 220},${cy} ${dx - 280},${dy + 120} ${dx - R0 - 40},${dy + 40}" fill="none" stroke="${C.ink}" stroke-opacity=".28" stroke-width="10" stroke-linecap="round"/>
+      <circle cx="${cx}" cy="${cy}" r="96" fill="#DED7C6"/><circle cx="${dx}" cy="${dy}" r="${R0 + 22}" fill="none" stroke="${C.ink}" stroke-opacity=".12" stroke-width="2"/>
+      <circle cx="${dx}" cy="${dy}" r="46" fill="#DED7C6"/><circle cx="${dx}" cy="${dy}" r="30" fill="${C.ink}"/>`));
+    A(panel, [{ opacity: 0, transform: 'translateY(26px)' }, { opacity: 1, transform: 'none' }], 640, { ease: ARCH });
+    const ang = (i) => -70 + i * 35; this._ang = ang; this._dial = [dx, dy];
+    const ticks = layer(svg(ITEMS.map((_, i) => { const a = (ang(i) - 90) * Math.PI / 180, x1 = dx + Math.cos(a) * (R0 - 8), y1 = dy + Math.sin(a) * (R0 - 8), x2 = dx + Math.cos(a) * (R0 + 14), y2 = dy + Math.sin(a) * (R0 + 14); return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${C.ink}" stroke-width="4"/>`; }).join('') +
+      Array.from({ length: 29 }, (_, k) => { const a = (-70 + k * 5 - 90) * Math.PI / 180; return `<line x1="${dx + Math.cos(a) * R0}" y1="${dy + Math.sin(a) * R0}" x2="${dx + Math.cos(a) * (R0 + 6)}" y2="${dy + Math.sin(a) * (R0 + 6)}" stroke="${C.ink}" stroke-opacity=".5" stroke-width="1.5"/>`; }).join('')));
+    A(ticks, [{ opacity: 0 }, { opacity: 1 }], 300, { delay: 500 });
+    this._labels = ITEMS.map(([t], i) => { const a = (ang(i) - 90) * Math.PI / 180, x = dx + Math.cos(a) * (R0 + 40), y = dy + Math.sin(a) * (R0 + 40); const b = document.createElement('button');
+      b.style.cssText = `position:absolute;left:${x}px;top:${y - 15}px;height:30px;padding:0 6px;border:0;background:none;font:700 15px/30px var(--f-d);letter-spacing:.06em;text-transform:uppercase;color:rgba(22,22,22,.45);pointer-events:auto;transform:translate(${x < dx - 5 ? '-100%' : x > dx + 5 ? '0' : '-50%'},${y < dy - R0 ? '-60%' : '0'})`;
+      b.textContent = t; b.onclick = () => { if (this._on) this.turn(i); }; stage.appendChild(b); A(b, [{ opacity: 0 }, { opacity: 1 }], 260, { delay: 620 + i * 40 }); return b; });
+    const nd = layer(`<div style="position:absolute;left:${dx - 3}px;top:${dy - R0 + 10}px;width:6px;height:${R0 - 10}px;background:${C.ink};transform-origin:3px ${R0 - 10}px"></div>`); this._needle = nd.firstChild; this._needle.style.transform = 'rotate(-100deg)';
+    const ro = document.createElement('div'); ro.style.cssText = `position:absolute;left:660px;top:150px;width:330px;height:62px;background:${C.ink};color:${C.yellow};font:600 26px/62px var(--f-n);letter-spacing:.18em;padding:0 20px;overflow:hidden`; stage.appendChild(ro); this._ro = ro;
+    this.relabel('GRID MASTER', 800);
+    const key = document.createElement('button'); key.setAttribute('aria-label', 'Power key: start'); key.style.cssText = `position:absolute;left:${cx - 74}px;top:${cy - 74}px;width:148px;height:148px;border-radius:50%;border:0;background:${C.paper};box-shadow:0 6px 0 #c9c1ae,0 10px 18px rgba(22,22,22,.18);pointer-events:auto;display:grid;place-items:center`;
+    key.innerHTML = `<svg viewBox="0 0 60 60" width="54" height="54" aria-hidden="true"><path d="M30 10v18" stroke="${C.ink}" stroke-width="5" stroke-linecap="round"/><path d="M18 18a17 17 0 1 0 24 0" fill="none" stroke="${C.ink}" stroke-width="5" stroke-linecap="round"/></svg>`; key.onclick = () => this.start(); stage.appendChild(key); this._key = key;
+    const ring = layer(svg(`<circle cx="${cx}" cy="${cy}" r="88" fill="none" stroke="${C.yellow}" stroke-width="7" pathLength="1" stroke-dasharray="1 1" transform="rotate(-90 ${cx} ${cy})"/>`)); this._ring = ring;
+    A(ring.querySelector('circle'), [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], 560, { delay: 1300, ease: ARCH });
+    this._groove = layer(svg(`<path d="M${cx + 92},${cy} C ${cx + 220},${cy} ${dx - 280},${dy + 120} ${dx - R0 - 40},${dy + 40}" fill="none" stroke="${C.yellow}" stroke-width="10" stroke-linecap="round" pathLength="1" stroke-dasharray=".14 2" stroke-dashoffset=".14"/>`));
+    this._sel = layer(svg(`<circle cx="${dx}" cy="${dy}" r="${R0 + 22}" fill="none" stroke="${C.yellow}" stroke-width="5" opacity="0"/>`));
+    this._hint = hint('Press the key', cx - 56, cy + 120, 1900); },
+  relabel(t, delay = 0) { const ro = this._ro; ro.innerHTML = [...t].map(c => `<span style="display:inline-block">${c === ' ' ? '&nbsp;' : c}</span>`).join(''); [...ro.children].forEach((s, i) => A(s, [{ transform: 'translateY(-100%)', opacity: 0 }, { transform: 'none', opacity: 1 }], 160, { delay: delay + i * 28, ease: MECH })); },
+  turn(i) { const from = this._cur ?? -100, to = this._ang(i); A(this._needle, [{ transform: `rotate(${from}deg)` }, { transform: `rotate(${to}deg)`, offset: .9 }, { transform: `rotate(${to + (to > from ? 1.5 : -1.5)}deg)`, offset: .95 }, { transform: `rotate(${to}deg)` }], 220 + Math.abs(to - from) * 2.4); this._cur = to;
+    this._labels.forEach((b, k) => b.style.color = k === i ? C.ink : 'rgba(22,22,22,.45)'); this.relabel(ITEMS[i][0].toUpperCase(), 120); },
+  start() { if (this._on) return; this._on = 1; this._hint?.remove(); A(this._key, [{ transform: 'none' }, { transform: 'translateY(3px)', boxShadow: `0 3px 0 #c9c1ae,0 5px 10px rgba(22,22,22,.18)` }], 120);
+    A(this._ring, [{ opacity: 1 }, { opacity: 0 }], 160, { delay: 80 }); A(this._groove.querySelector('path'), [{ strokeDashoffset: .14 }, { strokeDashoffset: -1 }], 380, { delay: 100, ease: 'cubic-bezier(.4,0,.6,1)' });
+    A(this._sel.querySelector('circle'), [{ opacity: 0 }, { opacity: 1 }], 140, { delay: 470 }); later(520, () => this.turn(0)); } },
+
+{ id: 'poster', n: 3, t: 'The Poster', sub: 'A modernist energy poster that becomes the home card',
+  idea: 'The first screen is a printed poster built from the shape alphabet: a red sun disc, a blue half-moon of oil, ink bars for the line, yellow steps. Its tiles set themselves on a 400 ms beat, a quarter of them moving at once. Red and blue overprint where they cross. Then a giant GRID crosses the sheet and comes to rest. You start by tapping the poster, which shrinks into the card at the head of the home menu.',
+  refs: [['REF-201', 'modernist energy posters: 2–4 flat colours, big empty space, one hot signal'], ['REF-014', 'a closed shape alphabet: every mark comes from twelve elements'], ['REF-016', 'red/blue overprint: overlap shown as mixing ink'], ['REF-009', 'tiles move, hold, move on a beat; motion clipped to the tile; never all at once'], ['REF-017 #4 / #2', 'bold typography reveal, then the hero shrinks into a card']],
+  pats: [['P-M16', 'shrink into its slot'], ['P-M17', 'mask reveal'], ['DEC-016', 'tile motion is for posters']],
+  tap: 'Tap the poster: it shrinks into a card at the top left (500 ms), and the menu fills the right column beside it. The card keeps the poster as the identity of the home screen.',
+  why: 'Principles 2 and 4: geometric reduction and functional colour, with red = power plant, blue = oil, yellow = current, ink = line. It is the boldest of the five, and its tiles stay inside their frames.',
+  risk: 'The most graphic and the least material. It suits the round posters, so the opening and the round posters would share one language. Keep the ambient tile loop slow, or it becomes decoration.',
+  conflict: 'DEC-029 put hero 2 (Shrinking) and 4 (Bold type) on "later", not "no": this approach would bring them forward. DEC-016 limits tile motion to posters, and this is a poster.',
+  play() { const tw = W / 4, th = H / 3; const shapes = [
+      `<circle cx="${tw * .55}" cy="${th * .62}" r="${th * .52}" fill="${C.red}"/>`, `<path d="M${tw * .15},${th * .5} a${tw * .35},${tw * .35} 0 0 0 ${tw * .7},0z" fill="${C.blue}" style="mix-blend-mode:multiply"/>`,
+      `${[0, 1, 2, 3].map(i => `<rect x="${tw * .12 + i * tw * .2}" y="${th * .1}" width="${tw * .08}" height="${th * .8}" fill="${C.ink}"/>`).join('')}`, `<path d="M0,${th} A${tw},${th} 0 0 1 ${tw},0 V${th}z" fill="${C.yellow}"/>`,
+      `${[0, 1, 2, 3].map(i => `<rect x="${tw * .12 + i * tw * .19}" y="${th * (.75 - i * .17)}" width="${tw * .19}" height="${th * (.17 + i * .17)}" fill="${C.yellow}"/>`).join('')}`, '', '',
+      '', /* the GRID band runs through this tile */
+      `<rect x="0" y="${th * .4}" width="${tw}" height="${th * .2}" fill="${C.blue}"/><circle cx="${tw * .3}" cy="${th * .5}" r="${th * .28}" fill="${C.red}" style="mix-blend-mode:multiply"/>`,
+      `${Array.from({ length: 16 }, (_, k) => `<circle cx="${tw * (.16 + (k % 4) * .23)}" cy="${th * (.18 + Math.floor(k / 4) * .21)}" r="${th * .05}" fill="${C.ink}"/>`).join('')}`,
+      `<path d="M0,${th} L${tw},0 V${th}z" fill="${C.ink}"/>`, `<rect x="${tw * .25}" y="${th * .25}" width="${tw * .5}" height="${th * .5}" fill="${C.red}" transform="rotate(45 ${tw / 2} ${th / 2})"/>`];
+    const poster = document.createElement('div'); poster.style.cssText = `position:absolute;left:0;top:0;width:${W}px;height:${H}px;transform-origin:0 0;pointer-events:auto;cursor:pointer`; stage.appendChild(poster); this._poster = poster; poster.onclick = () => this.start();
+    this._tiles = shapes.map((s, i) => { const t = document.createElement('div'), x = (i % 4) * tw, y = Math.floor(i / 4) * th; t.style.cssText = `position:absolute;left:${x}px;top:${y}px;width:${tw}px;height:${th}px;overflow:hidden;background:${C.paper}`;
+      t.innerHTML = `<div style="position:absolute;inset:0">${svg(s, `0 0 ${tw} ${th}`)}</div>`; poster.appendChild(t); const dir = [[0, 1], [1, 0], [0, -1], [-1, 0]][(i * 7) % 4];
+      A(t.firstChild, [{ transform: `translate(${dir[0] * 100}%,${dir[1] * 100}%)` }, { transform: 'none' }], 520, { delay: 200 + Math.floor((i * 5) % 12 / 3) * 400 + (i % 3) * 40 }); return t; });
+    const grid = layer(svg(`${[1, 2, 3].map(i => `<line x1="${i * tw}" y1="0" x2="${i * tw}" y2="${H}" stroke="${C.ink}" stroke-width="2"/>`).join('')}${[1, 2].map(i => `<line x1="0" y1="${i * th}" x2="${W}" y2="${i * th}" stroke="${C.ink}" stroke-width="2"/>`).join('')}`)); poster.appendChild(grid); A(grid, [{ opacity: 0 }, { opacity: .9 }], 300, { delay: 1700 });
+    const band = document.createElement('div'); band.style.cssText = `position:absolute;left:0;top:${th}px;width:${W}px;height:${th}px;overflow:hidden;pointer-events:none`;
+    band.innerHTML = `<div style="position:absolute;left:${tw + 18}px;top:-6px;font:700 236px/1 var(--f-d);letter-spacing:-.02em;color:${C.ink};white-space:nowrap">GRID</div><div style="position:absolute;left:${tw + 24}px;bottom:14px;font:700 40px/1 var(--f-d);letter-spacing:.42em;color:${C.ink}">MASTER</div>`;
+    poster.appendChild(band); A(band.children[0], [{ transform: `translateX(${W}px)` }, { transform: 'translateX(-14px)', offset: .9 }, { transform: 'none' }], 900, { delay: 2100, ease: ARCH }); A(band.children[1], [{ transform: 'translateY(160%)' }, { transform: 'none' }], 420, { delay: 2800, ease: ARCH });
+    later(4200, () => this.loop()); this._hint = hint('Tap the poster', W - 230, H - 40, 3300); },
+  loop() { if (this._go || RM) return; const i = [0, 3, 8, 11, 4, 10][Math.floor(Math.random() * 6)], t = this._tiles[i].firstChild; A(t, [{ transform: 'none' }, { transform: 'rotate(90deg)' }], 520); t.animate([{ transform: 'rotate(90deg)' }, { transform: 'none' }], { duration: 1, delay: 4000, fill: 'forwards' }); later(2600, () => this.loop()); },
+  start() { if (this._go) return; this._go = 1; this._hint?.remove(); const s = .34; A(this._poster, [{ transform: 'none' }, { transform: `translate(60px,60px) scale(${s})` }], 520, { ease: ARCH });
+    const f = layer('', `left:58px;top:58px;width:${W * s + 4}px;height:${H * s + 4}px;inset:auto;box-shadow:inset 0 0 0 2px ${C.ink}`); A(f, [{ opacity: 0 }, { opacity: 1 }], 200, { delay: 500 });
+    const cap = document.createElement('div'); cap.className = 'tag'; cap.style.cssText = `position:absolute;left:62px;top:${60 + H * s + 18}px`; cap.textContent = 'The energy strategy game'; stage.appendChild(cap); A(cap, [{ opacity: 0 }, { opacity: 1 }], 300, { delay: 560 });
+    menu(520, 60, 600).forEach((b, i) => A(b, [{ transform: 'translateY(30px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 400, { delay: 380 + i * 60, ease: ARCH })); } },
+
+{ id: 'draft', n: 4, t: 'Line, Outline, Body', sub: 'Drafted first, built second; the map carries over',
+  idea: 'A single ink line is drawn across the sheet. It becomes the outline of Germany, the outline fills and grows its thickness into the slab, and the network is drafted onto it as a transit diagram. Then current travels outward from one plant and the cities it reaches light up. The wordmark is drafted the same way: outline letters, then solid letters, with a dimension line above them. You start by tapping the map: it stays and slides to the right while the menu is drafted in on the left.',
+  refs: [['REF-007', 'continuity over cuts: one object stays while the scene rebuilds; line → outline → solid'], ['REF-004', 'blueprint world: light travels, then the thing materialises'], ['REF-003', 'outline first, then the body extrudes from its footprint'], ['REF-202', 'diagrams and transit maps: the network drawn as a clean diagram']],
+  pats: [['P-M02', 'line → outline → solid'], ['P-M06', 'hero carries over'], ['DEC-027', 'Architectural Precision timing (600 ms, no overshoot)']],
+  tap: 'Tap the map: the slab slides right (600 ms, no overshoot) and stays. Each menu row is drafted: outline rect first, then its fill and label. The map is already the map of the game you will start.',
+  why: 'Principles 2 and 7: geometric reduction and the unity of art and technology. It tells the game\'s story (build, connect, power) in 4 s, and it hands off directly to the map picker.',
+  risk: 'The longest opening (about 4.4 s to the hint). It needs a fast skip and, on later launches, a short version. The real version would use the WebGL board for the slab and should reuse the map appear (P-M02).',
+  conflict: 'Not hero 1 (Expanding, rejected in DEC-029): no frame grows to fill the screen; the map keeps its size and carries over. Your call whether it reads too close to it.',
+  play() { const g = fit(560, 110, 540, 610), y0 = 690;
+    const line = layer(svg(`<line x1="60" y1="${y0}" x2="${W - 60}" y2="${y0}" stroke="${C.ink}" stroke-width="2.5" pathLength="1" stroke-dasharray="1 1"/>`)); const l = line.querySelector('line');
+    A(l, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], 600, { ease: ARCH }); A(l, [{ strokeDashoffset: 0 }, { strokeDashoffset: -1 }], 700, { delay: 900, ease: 'cubic-bezier(.5,0,.9,.4)' });
+    const sh = layer(svg(`<path d="${g.path(12, 26)}" fill="rgba(22,22,22,.18)" filter="url(#b)"/><filter id="b"><feGaussianBlur stdDeviation="10"/></filter>`)), side = layer(svg(`<path d="${g.path(0, 14)}" fill="${C.side}"/>`));
+    const fill = layer(svg(`<path d="${g.path()}" fill="${C.paper}"/>`)), out = layer(svg(`<path d="${g.path()}" fill="none" stroke="${C.ink}" stroke-width="2" pathLength="1" stroke-dasharray="1 1"/>`));
+    A(out.querySelector('path'), [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], 1000, { delay: 700, ease: ARCH });
+    A(fill, [{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0 0)' }], 500, { delay: 1600, ease: ARCH }); A(side, [{ transform: 'translateY(-14px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 450, { delay: 1900, ease: ARCH }); A(sh, [{ opacity: 0 }, { opacity: 1 }], 450, { delay: 1950 });
+    const src = cityId('essen') || cityId('köln'), dist = { [src]: 0 }, q = [src]; while (q.length) { const a = q.shift(); DE.edges.forEach(([x, y]) => { const b = x === a ? y : y === a ? x : null; if (b && dist[b] == null) { dist[b] = dist[a] + 1; q.push(b); } }); }
+    const net = layer(svg(DE.edges.map(([a, b]) => { const p = g.city(a), q2 = g.city(b); return `<line x1="${p[0]}" y1="${p[1]}" x2="${q2[0]}" y2="${q2[1]}" stroke="${C.ink}" stroke-width="2" pathLength="1" stroke-dasharray="1 1" data-d="${Math.min(dist[a] ?? 9, dist[b] ?? 9)}"/>`; }).join('')));
+    net.querySelectorAll('line').forEach(e => A(e, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], 260, { delay: 2300 + +e.dataset.d * 70, ease: ARCH }));
+    const cities = layer(svg(DE.cities.map(c => { const p = g.P([c.x, c.y]); return `<rect x="${p[0] - 6}" y="${p[1] - 6}" width="12" height="12" fill="${C.paper}" stroke="${C.ink}" stroke-width="2" data-d="${dist[c.id] ?? 9}"/>`; }).join('')));
+    cities.querySelectorAll('rect').forEach(e => A(e, [{ opacity: 0 }, { opacity: 1 }], 160, { delay: 2400 + +e.dataset.d * 70 }));
+    const lit = layer(svg(DE.cities.filter(c => (dist[c.id] ?? 9) <= 3).map(c => { const p = g.P([c.x, c.y]); return `<rect x="${p[0] - 6}" y="${p[1] - 6}" width="12" height="12" fill="${C.yellow}" stroke="${C.ink}" stroke-width="2" data-d="${dist[c.id]}"/>`; }).join('') + (() => { const p = g.city(src); return `<rect x="${p[0] - 10}" y="${p[1] - 10}" width="20" height="20" fill="${C.red}" stroke="${C.ink}" stroke-width="2"/>`; })()));
+    lit.querySelectorAll('rect').forEach(e => A(e, [{ opacity: 0 }, { opacity: 1 }], 180, { delay: 3300 + (+e.dataset.d || 0) * 160, ease: OUT }));
+    this._map = [sh, side, fill, out, net, cities, lit];
+    const dim = layer(svg(`<g stroke="${C.ink}" stroke-width="1.5"><line x1="80" y1="190" x2="520" y2="190"/><line x1="80" y1="182" x2="80" y2="198"/><line x1="520" y1="182" x2="520" y2="198"/></g><text x="300" y="180" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12" fill="${C.ink}">440</text>`)); A(dim, [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], 600, { delay: 2600, ease: ARCH });
+    const wo = document.createElement('div'); wo.className = 'wm'; wo.style.cssText = `position:absolute;left:78px;top:220px;color:transparent;-webkit-text-stroke:1.5px ${C.ink}`; wo.innerHTML = 'Grid<br>Master'; stage.appendChild(wo);
+    const wf = document.createElement('div'); wf.className = 'wm'; wf.style.cssText = 'position:absolute;left:78px;top:220px'; wf.innerHTML = 'Grid<br>Master'; stage.appendChild(wf);
+    A(wo, [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], 700, { delay: 2700, ease: ARCH }); A(wf, [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], 600, { delay: 3400, ease: ARCH });
+    const tg = document.createElement('div'); tg.className = 'tag'; tg.style.cssText = 'position:absolute;left:82px;top:420px'; tg.textContent = 'Build. Connect. Power.'; stage.appendChild(tg); A(tg, [{ opacity: 0 }, { opacity: 1 }], 300, { delay: 3900 });
+    this._hint = hint('Tap the map to start', 82, 640, 4400); const hit = layer('', 'left:560px;top:110px;width:540px;height:610px;inset:auto'); hit.classList.add('hit'); hit.onclick = () => this.start(); },
+  start() { if (this._go) return; this._go = 1; this._hint?.remove(); this._map.forEach(l => A(l, [{ transform: 'none' }, { transform: 'translateX(40px)' }], 600, { ease: ARCH }));
+    stage.querySelectorAll('.wm, .tag').forEach(e => A(e, [{ opacity: 1 }, { opacity: 0 }], 180)); const dim = stage.querySelectorAll('.ly')[0]; void dim;
+    menu(70, 120, 470).forEach((b, i) => { A(b, [{ background: 'transparent', color: 'transparent', boxShadow: `inset 0 0 0 0 ${C.ink}`, clipPath: 'inset(0 100% 0 0)' }, { background: 'transparent', color: 'transparent', boxShadow: `inset 0 0 0 2px ${C.ink}`, clipPath: 'inset(0 0 0 0)', offset: .55 }, { clipPath: 'inset(0 0 0 0)' }], 700, { delay: 200 + i * 45, ease: ARCH }); }); } },
+
+{ id: 'current', n: 5, t: 'Current First', sub: 'A quantum of current builds the name, then the country',
+  idea: 'The screen starts dark, as a transition only. A single yellow square, one unit of current, splits into quanta. They move in grid steps and assemble into the wordmark, which is built from the things it counts. A column scan then switches the sheet to paper, and the cities light up ring by ring from one plant. You start by tapping anywhere: the dots of the name gather into the five markers of the menu.',
+  refs: [['REF-012', 'dots assemble into a word: the figure keeps its provenance; staggered arrivals ~1.3 s'], ['REF-013', 'quantised grid scan: everything snaps to the grid, step functions instead of tweens'], ['REF-006', 'powered city: light arrives ring by ring'], ['REF-209', 'raw current: electricity as the protagonist'], ['REF-020', 'hand-off: each scene\'s last element starts the next']],
+  pats: [['P-M09', 'assemble from the counted things'], ['P-M11', 'a dark dive is only a transition, never a resting scene']],
+  tap: 'Tap anywhere: the 170 dots of the wordmark fly in grid steps to five points and become the square markers of the menu rows. The rows type in beside them.',
+  why: 'Principles 4 and 5: colour and light carry meaning. Yellow is current, and it is the only thing that moves. It is the most "electrical" of the five and the most game-like.',
+  risk: 'It starts dark, and the board identity is paper (DEC-003 retired the night look). Here the dark lasts 1.6 s and always ends on paper. REF-013 was sent without comment, and its card says to ask before using it.',
+  conflict: 'Check against DEC-003: the dark is a transition only and never a resting screen. Not hero 5 (Network / video, rejected in DEC-029): no video and no network fly-through.',
+  play() { stage.style.background = C.ink; const F = { G: ['.###.', '#...#', '#....', '#.###', '#...#', '#...#', '.###.'], R: ['####.', '#...#', '#...#', '####.', '#.#..', '#..#.', '#...#'], I: ['###', '.#.', '.#.', '.#.', '.#.', '.#.', '###'], D: ['####.', '#...#', '#...#', '#...#', '#...#', '#...#', '####.'],
+      M: ['#...#', '##.##', '#.#.#', '#.#.#', '#...#', '#...#', '#...#'], A: ['.###.', '#...#', '#...#', '#####', '#...#', '#...#', '#...#'], S: ['.####', '#....', '#....', '.###.', '....#', '....#', '####.'], T: ['#####', '..#..', '..#..', '..#..', '..#..', '..#..', '..#..'], E: ['#####', '#....', '#....', '####.', '#....', '#....', '#####'] };
+    const u = 14, pts = []; let x0 = 0; [...'GRID MASTER'].forEach(ch => { if (ch === ' ') { x0 += u * 3; return; } const f = F[ch]; f.forEach((row, r) => [...row].forEach((v, c) => { if (v === '#') pts.push([x0 + c * u, r * u]); })); x0 += (f[0].length + 1) * u; });
+    const ox = (W - x0 + u) / 2, oy = 200; this._dots = [];
+    const scan = document.createElement('div'); scan.style.cssText = 'position:absolute;inset:0;display:grid;grid-template-columns:repeat(12,1fr)'; scan.innerHTML = Array.from({ length: 12 }, () => `<i style="background:${C.paper};box-shadow:0 0 0 1px ${C.paper}"></i>`).join(''); stage.appendChild(scan);
+    [...scan.children].forEach((c, i) => A(c, [{ opacity: 0 }, { opacity: 1 }], 60, { delay: 2600 + i * 55, ease: 'steps(1,end)' }));
+    const seed = document.createElement('div'); seed.style.cssText = `position:absolute;left:${W / 2 - 8}px;top:${H / 2 - 8}px;width:16px;height:16px;background:${C.yellow}`; stage.appendChild(seed);
+    A(seed, [{ transform: 'scale(0)' }, { transform: 'scale(1)', offset: .4 }, { transform: 'scale(1.6)', offset: .7 }, { transform: 'scale(0)' }], 900, { ease: 'steps(6,end)' });
+    pts.forEach(([x, y], i) => { const d = document.createElement('div'); d.style.cssText = `position:absolute;left:${ox + x}px;top:${oy + y}px;width:${u - 2}px;height:${u - 2}px;background:${C.yellow}`; stage.appendChild(d); this._dots.push(d);
+      const sx = W / 2 - (ox + x), sy = H / 2 - (oy + y), del = 700 + (i * 37) % 700;
+      A(d, [{ transform: `translate(${sx}px,${sy}px) scale(.5)`, opacity: 0 }, { transform: `translate(${sx}px,${sy}px) scale(.5)`, opacity: 1, offset: .05 }, { transform: 'none', opacity: 1 }], 640, { delay: del, ease: 'steps(5,end)' });
+      A(d, [{ background: C.yellow }, { background: C.ink }], 60, { delay: 2600 + Math.floor((ox + x) / (W / 12)) * 55, ease: 'steps(1,end)' }); });
+    const g = fit(390, 380, 400, 400), src = cityId('leipzig'), dist = { [src]: 0 }, q = [src]; while (q.length) { const a = q.shift(); DE.edges.forEach(([x, y]) => { const b = x === a ? y : y === a ? x : null; if (b && dist[b] == null) { dist[b] = dist[a] + 1; q.push(b); } }); }
+    const net = layer(svg(DE.edges.map(([a, b]) => { const p = g.city(a), q2 = g.city(b); return `<line x1="${p[0]}" y1="${p[1]}" x2="${q2[0]}" y2="${q2[1]}" stroke="${C.ink}" stroke-opacity=".25" stroke-width="1.5"/>`; }).join('')));
+    A(net, [{ opacity: 0 }, { opacity: 1 }], 300, { delay: 3300 });
+    const cs = layer(svg(DE.cities.map(c => { const p = g.P([c.x, c.y]); return `<rect x="${p[0] - 5}" y="${p[1] - 5}" width="10" height="10" fill="${C.paper2}" stroke="${C.ink}" stroke-width="1.5"/><rect x="${p[0] - 5}" y="${p[1] - 5}" width="10" height="10" fill="${C.yellow}" stroke="${C.ink}" stroke-width="1.5" data-d="${dist[c.id] ?? 9}" class="on"/>`; }).join('')));
+    A(cs, [{ opacity: 0 }, { opacity: 1 }], 300, { delay: 3300 }); cs.querySelectorAll('.on').forEach(e => A(e, [{ opacity: 0 }, { opacity: 1 }], 120, { delay: 3500 + +e.dataset.d * 120, ease: 'steps(1,end)' }));
+    const tg = document.createElement('div'); tg.className = 'tag'; tg.style.cssText = `position:absolute;left:0;right:0;text-align:center;top:${oy + 7 * u + 26}px`; tg.textContent = 'The energy strategy game'; stage.appendChild(tg); A(tg, [{ opacity: 0 }, { opacity: 1 }], 300, { delay: 3000 });
+    this._net = [net, cs, tg]; this._hint = hint('Tap anywhere to start', W / 2 - 100, H - 46, 4400); const hit = layer(''); hit.classList.add('hit'); hit.onclick = () => this.start(); },
+  start() { if (this._go) return; this._go = 1; this._hint?.remove(); this._net.forEach(l => A(l, [{ opacity: 1 }, { opacity: 0 }], 220));
+    const rows = menu(300, 150, 640); const tg = rows.map(b => { const r = b.getBoundingClientRect(), s = stage.getBoundingClientRect(), k = s.width / W; return [(r.left - s.left) / k - 34, (r.top - s.top) / k + r.height / k / 2 - 7]; });
+    this._dots.forEach((d, i) => { const [x, y] = tg[i % 5], dx = x - parseFloat(d.style.left), dy = y - parseFloat(d.style.top);
+      A(d, [{ transform: 'none', background: C.ink }, { transform: `translate(${dx}px,${dy}px)`, background: i % 5 ? C.ink : C.yellow }], 460, { delay: (i * 13) % 260, ease: 'steps(4,end)' }); });
+    rows.forEach((b, i) => { A(b, [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], 360, { delay: 560 + i * 60, ease: 'steps(8,end)' }); }); } },
+];
+
+/* ── studio shell ── */
+let cur = APP[0];
+$('#list').innerHTML = APP.map(a => `<li><button data-id="${a.id}"><i>${a.n}</i><b>${a.t}</b><small>${a.sub}</small><small>${a.refs.map(r => r[0]).join(' · ')}</small></button></li>`).join('');
+$('#list').onclick = (e) => { const b = e.target.closest('button'); if (b) pick(b.dataset.id); };
+function info(a) { $('#info').innerHTML = `<div><h2>${a.n} · ${a.t}</h2><p>${a.idea}</p></div>
+  <div><h3>References and what each contributes</h3><ul>${a.refs.map(([id, t]) => `<li><b>${id}</b>${t}</li>`).join('')}${a.pats.map(([id, t]) => `<li><b class="${id.startsWith('DEC') ? 'd' : 'p'}">${id}</b>${t}</li>`).join('')}</ul></div>
+  <div><h3>First tap</h3><p>${a.tap}</p><h3>Why it fits</h3><p>${a.why}</p><h3>Cost and risk</h3><p>${a.risk}</p><h3>Decisions it touches</h3><p>${a.conflict}</p></div>`; }
+function play() { reset(); for (const k of Object.keys(cur)) if (k.startsWith('_')) delete cur[k]; cur.play(); }
+function pick(id) { cur = APP.find(a => a.id === id) || APP[0]; document.querySelectorAll('#list button').forEach(b => b.setAttribute('aria-current', String(b.dataset.id === cur.id))); info(cur); history.replaceState(null, '', '#' + cur.id); play(); }
+$('#replay').onclick = play; $('#start').onclick = () => cur.start(); $('#rm').onchange = (e) => { RM = e.target.checked; play(); };
+function scale() { const v = $('#view'), k = Math.min(v.clientWidth / W, v.clientHeight / H) * .96; stage.style.transform = `translate(${-W * k / 2}px,${-H * k / 2}px) scale(${k})`; }
+addEventListener('resize', scale); new ResizeObserver(scale).observe($('#view')); scale();
+pick(location.hash.slice(1) || 'kit');
+</script>
+</body>
+</html>
