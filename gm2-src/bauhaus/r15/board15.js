@@ -418,12 +418,13 @@ for (const c of DE.cities) { const [x, z] = P[c.id];
     blob: R.add(M_CQ, M4.id(), [1, 1, 1, 0], ex(MODE.contact, .36, FOOT_M, 0)),
     pips: [0, 1, 2].map(() => R.add(M_PIP, M4.id(), [1, 1, 1, 0], ex(MODE.paint))),
     frame: Object.assign(R.add(M_FRAME, M4.id(), [1, 1, 1, 0], ex(MODE.glow, .9, .12, 3.2)), { visible: false }),
-    lum: Object.assign(R.add(M_FRAME, M4.id(), [1, 1, 1, 0], ex(MODE.glow, .99, 0, 2.4)), { visible: false }) }; /* a supplied plinth's light where it meets the board */
+    lum: Object.assign(R.add(M_FRAME, M4.id(), [1, 1, 1, 0], ex(MODE.glow, .99, 0, 2.4)), { visible: false }),
+    pool: Object.assign(R.add(M_POOL, M4.id(), [1, 1, 1, 0], ex(MODE.pool, 1, 0)), { visible: false }) }; /* DEC-039: a pool of warm light on the stone marks a city you can afford to connect */ /* a supplied plinth's light where it meets the board */
   setFound(c.id); }
 function setFound(id) { const [x0, z0] = P[id], f = F[id], x = x0 + f.sx, z = z0 + f.sz, y = f.dip;
   const zb = z + f.sd / 2, db = f.d + f.sd; /* the whole station: plateau plus strip */
   f.it.m = M4.trs(x, y, z, 0, f.w, 1, f.d); f.strip.m = M4.trs(x, y, z + f.d / 2 + f.sd / 2, 0, f.w, 1, f.sd); f.blob.m = M4.trs(x, .0005, zb, 0, f.w + 2 * FOOT_M, 1, db + 2 * FOOT_M);
-  f.frame.m = M4.trs(x, .0007, zb, 0, f.w + .03, 1, db + .03); f.lum.m = M4.trs(x, .0009, zb, 0, f.w + .026, 1, db + .026);
+  f.frame.m = M4.trs(x, .0007, zb, 0, f.w + .03, 1, db + .03); f.pool.m = M4.trs(x, .0004, zb, 0, (f.w + db) * .95, 1, (f.w + db) * .95); f.lum.m = M4.trs(x, .0009, zb, 0, f.w + .026, 1, db + .026);
   f.pips.forEach((p, i) => p.m = M4.trs(x + [.045, -.045, 0][i], /* pips sit where their buildings end up: right, left, centre */ FY + y + .0006, z + f.d / 2 - .016)); setDrops(id); }
 /* the plinth eases to the size its occupancy needs */
 function growFound(id, n, ms = 260) { const f = F[id], [w1, d1, z1] = FSZ[Math.min(3, n)], w0 = f.w, d0 = f.d, z0 = f.sz; if (w0 === w1 && d0 === d1 && z0 === z1) return;
@@ -509,8 +510,8 @@ const BAR = (w) => `${w} *px Barlow, 'Avenir Next', sans-serif`, DIN = `700 *px 
 /* ---------- the adaptive label engine (type L) ----------
    One parameterised nameplate per city; systems A–E are presets of it. Sizes are set in screen pixels, measured where the
    label stands, so a name reads the same at every zoom. Names are never compressed: the plate grows past its foundation */
-const TL0 = { sys: 'E', font: 'Barlow', wt: 500, namePx: 15, selPx: 20, pricePx: 13, costPx: 12, track: .03, cs: 'upper', minPx: 9,
-  plate: 'ivory', pad: .55, incl: 34, comp: 1, face: 'screen', pos: 'front', dist: .006, lift: .06, price: 'below', pips: 1, flat: 1 };
+const TL0 = { sys: 'E', font: 'Barlow', wt: 500, namePx: 15, selPx: 20, pricePx: 13, costPx: 12, track: .03, cs: 'upper', minPx: 7,
+  plate: 'ivory', pad: .55, incl: 55, comp: 0, face: 'physical', pos: 'strip', dist: .006, lift: .06, price: 'below', pips: 1, flat: 1 }; /* DEC-038: the name sits on the tablet in front of the podium, always */
 const TLSYS = {
   A: { t: 'A · Architectural nameplate', plate: 'ivory', face: 'physical', incl: 38, comp: 0, pos: 'front', price: 'below' },
   B: { t: 'B · Cartographic imprint', plate: 'none', face: 'physical', incl: 0, comp: 1, pos: 'front', price: 'below' },
@@ -648,20 +649,19 @@ function letterL({ sel, busy, lock, z, kv, ppw, bbox, free, taken, onPath, mine,
   const rank = (id) => id === sel ? 0 : AV[id]?.ok ? 1 : mine.has(id) ? 2 : S.occ[id].length ? 3 : 4;
   for (const id of DE.cities.map(q => q.id).sort((p, q) => rank(p) - rank(q) || SHOWN.has(q) - SHOWN.has(p))) {
     const av = AV[id], f = F[id], o = S.occ[id], isSel = id === sel, open = av.slot != null, ok = av.ok, buy = ok || av.why === 'money';
-    const x = P[id][0] + f.sx, z0 = P[id][1], zf = z0 + f.d / 2; f.frame.visible = (isSel || MARK.has(id)) && ok; if (!regOk(id) || (!INFO[id] && !isSel && opt.names?.() !== 'all')) { ease1('L' + id, 0); continue; } /* as the old board: a name only where the phase has something to say */
+    const x = P[id][0] + f.sx, z0 = P[id][1], zf = z0 + f.d / 2; f.frame.visible = (isSel || MARK.has(id)) && ok; if (!regOk(id)) { ease1('L' + id, 0); continue; } /* DEC-038: every city in play keeps its name, always, and only on its plate in front of the podium */
     let a = ok || o.length ? 1 : .62; if (busy && !isSel) a *= lock ? .25 : .45; /* lock: all but the target recede; building: the rest dim */
     const thT = (lock && TL.flat && !isSel ? 0 : scr ? lerp(TL.incl, 90 - pitchD, TL.comp) : TL.incl) * Math.PI / 180; /* lock hinges the plates flat */
     TH[id] = TH[id] == null || D.reduced ? thT : TH[id] + (thT - TH[id]) * dk; if (Math.abs(thT - TH[id]) > .002) R.invalidate();
     const th = TH[id], Dn = [Vg[0] * Math.cos(th), -Math.sin(th), Vg[2] * Math.cos(th)], N = [Vg[0] * Math.sin(th), Math.cos(th), Vg[2] * Math.sin(th)];
     const base = TL.pos === 'strip' ? [x, FYS + f.dip, zf + .006] : TL.pos === 'above' ? [x, (o.length ? .15 : FY) + TL.lift, z0] : [x, 0, zf + f.sd + TL.dist];
     /* measured where it stands: pixels per world unit across, and how much the plate's depth is foreshortened */
-    if (INFO[id]?.bare) { ease1('L' + id, 0); continue; } /* DEC-035: in Build no plate at all; the list names and prices, the map shows the city and its route */
     const p0 = R.project(base), pu = R.project(add(base, U, .05)), pd = R.project(add(base, Dn, .05)); if (p0.z > 1) { ease1('L' + id, 0); continue; }
     const ppwL = Math.hypot(pu.x - p0.x, pu.y - p0.y) / .05, fs = Math.max(.05, Math.hypot(pd.x - p0.x, pd.y - p0.y) / .05 / ppwL);
     const kvs = scr ? 1 : lerp(1, 1 / Math.max(fs, .3), TL.comp), fy = fs * kvs, hFor = (px) => Math.min(.3, px / (ppwL * fy)); /* screen-sized up to the overview; collision, not shrinking, thins them out */
-    const nm = runOf('name', TL.cs === 'title' ? CITY[id].name : CITY[id].name.toUpperCase()); fScale(nm, hFor(isSel ? TL.selPx : TL.namePx) / nm.h);
+    const nm = runOf('name', TL.cs === 'title' ? CITY[id].name : CITY[id].name.toUpperCase()); fScale(nm, Math.min(hFor(isSel ? TL.selPx : TL.namePx), f.sd * .78) / nm.h); /* DEC-038: lettered to the tablet's own size, so it reads as part of the podium */
     const nPx = nm.h * ppwL * fy; if (nPx < TL.minPx && !isSel) { ease1('L' + id, 0); continue; } /* LOD: too small to read is not drawn */
-    const pr = buy && (isSel || (open && TL.price !== 'off' && !(lock && !isSel))) ? runOf('price', `€${isSel ? av.cost : SLOT[av.slot]}`) : null;
+    const pr = null; /* DEC-035/038: no prices on the plates; the Build list carries them */ void buy;
     if (pr) fScale(pr, hFor(TL.pricePx * (isSel ? 1.15 : 1)) / pr.h);
     const note = isSel && pr && av.conn ? runOf('note', `${SLOT[av.slot]} CITY + ${av.conn} GRID`) : null; if (note) fScale(note, hFor(TL.pricePx * .85) / note.h);
     const hp = pr ? pr.h : hFor(TL.pricePx), pip = hp * .78, nPip = TL.pips && !(lock && !isSel) ? 3 : 0, pipW = nPip ? nPip * pip + (nPip - 1) * pip * .45 + hp * .8 : 0;
@@ -692,7 +692,7 @@ function letterL({ sel, busy, lock, z, kv, ppw, bbox, free, taken, onPath, mine,
 function refresh() {
   AV = Object.fromEntries(DE.cities.map(c => [c.id, evaluate(c.id)]));
   for (const c of DE.cities) { const id = c.id, o = S.occ[id], av = AV[id], f = F[id];
-    f.frame.visible = av.ok; f.pips.forEach((p, i) => { const own = o[i];
+    f.frame.visible = av.ok; f.pool.visible = av.ok; f.pool.ex[0] = /\bfoc\b/.test(INFO[id]?.cls || '') ? 1.15 : .6; f.pips.forEach((p, i) => { const own = o[i];
       p.tint = own != null ? c4(PL[own], 1) : [1, 1, 1, 0]; p.ex = own == null && i === o.length && av.ok ? ex(MODE.paint, 1, .5) : ex(MODE.paint, i < S.step || own != null ? 1 : .35); }); }
   for (const k in EDGE) { const o = S.edges[k], E = EDGE[k]; E.inlay.visible = !!o?.length && !E.pending; if (o?.length) E.inlay.tint = c4(PL[o[0]], 1); overheadState(k); }
   R.invalidate();

@@ -51,12 +51,16 @@
 
 /* DEC-032 (1): your plants' fuel store sits as one row of equal slots along the foot of the card, under what the plant burns */
 .bh7 .mine-r .po-sl, .bh4.bh7 .mine-r .po-sl { display: flex !important; flex-wrap: nowrap; gap: 3px; align-self: end; align-items: center; padding: 0 8px 8px !important; grid-template-columns: none !important; }
-.bh7 .mine-r .po-sl::before { content: 'Store'; margin-right: 4px; font: 700 10px/1 var(--f-b, 'Barlow', sans-serif); letter-spacing: .08em; text-transform: uppercase; opacity: .6; }
+.bh7.ph-resources .mine-r .po-sl::before { content: 'Store'; margin-right: 4px; font: 700 10px/1 var(--f-b, 'Barlow', sans-serif); letter-spacing: .08em; text-transform: uppercase; opacity: .6; }
 .bh7 .mine-r .po-sl i { width: 20px !important; height: 20px !important; flex: none; aspect-ratio: auto; }
 .bh7 .mine-r .po-sl i .fuel { width: 15px; height: 15px; }
 .bh7.ph-resources .mine-r .po.md { grid-template-rows: auto minmax(0, 1fr) auto; }
 .bh7.ph-resources .mine-r .po-sl { grid-column: 2; grid-row: 3; }
 .ws13-sl { flex-wrap: nowrap; }
+/* the store row never widens a narrow plant card (Build/Power desk: three cards side by side) */
+.bh7 .mine-r .po, .bh7 .mine-r .po > * { min-width: 0; }
+.bh7 .mine-r .po-sl i { flex: 0 1 20px !important; min-width: 10px; aspect-ratio: 1; height: auto !important; }
+.bh7 .mine-r .po-foot { overflow: hidden; } .bh7 .mine-r .po-foot .po-ar { min-width: 10px; flex-shrink: 1; }
 
 /* LS01: "Fuel for one round" is a lever in a slot; on, the slot fills yellow */
 .rf10.lv16 { grid-template-columns: auto auto 1fr auto; }
@@ -110,3 +114,5 @@
 /* the logo is the G of the wordmark (user, 2026-12-09) */
 .h9-mt h1 .g16 { display: inline-block; width: 1.125em; height: 1.125em; vertical-align: -.145em; margin: 0 -.06em 0 -.1em; } /* the route stands exactly cap-high on the baseline; the sun rides above like a dot */
 .h9-mt h1 .g16 svg { width: 100% !important; height: 100% !important; display: block; }
+.bh7:not(.ph-resources) .mine-r .po-foot { padding: 6px 7px; gap: 4px; grid-template-columns: auto minmax(8px, 1fr) auto; }
+.bh7:not(.ph-resources) .mine-r .po-foot svg.fuel { width: 20px; height: 20px; }

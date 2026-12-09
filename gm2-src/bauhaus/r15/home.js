@@ -276,7 +276,6 @@ export function panel(root, kind, o = {}) {
       ${seg('lang', [['en', 'English'], ['de', 'Deutsch']], 'Language', 'Sprache / language of every screen.')}
       ${seg('rivals', [['step', 'Step'], ['watch', 'Watch'], ['fast', 'Fast']], 'Rival turns', 'Step waits for your tap before every rival move; Watch plays them at reading pace; Fast skips ahead.')}
       ${seg('auto', [['false', 'On tap'], ['true', 'Automatic']], 'Next phase', 'On tap waits for Continue when a phase is done.')}
-      ${seg('names', [['chosen', 'Chosen only'], ['all', 'All cities']], 'City names', 'Show names only for the cities you are looking at, or always.')}
       ${seg('level', [['normal', 'Normal'], ['hard', 'Hard'], ['expert', 'Expert']], 'Default difficulty', 'Used when you start a new game.')}
       ${seg('chroma', [['A', 'Bauhaus'], ['B', 'Mineral'], ['C', 'Porcelain']], 'Board edition', 'The pigments of the regions: Architectural Bauhaus, Mineral Modernism or Pigmented Porcelain. Applies to the next screen you open.')}
       ${seg('motion', [['full', 'Full'], ['reduced', 'Reduced']], 'Motion', 'Reduced shows every finished picture at once.')}</div>`;

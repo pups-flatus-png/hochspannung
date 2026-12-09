@@ -448,7 +448,8 @@ export function mountScreen(host, o = {}) {
     /* which plant each cart unit goes to: your per-plant picks first, the rest fills plants in order */
     const alloc = (b) => { const ps = me().plants.map(pl => pl.n).filter(n => burnsOf(n).length); const out = {}, left = { ...b };
       ps.forEach(n => { out[n] = { ...(picks[n] || zero()) }; RES.forEach(r => left[r] -= out[n][r]); });
-      ps.forEach(n => { let c = E.PLANTS[n].need * 2 - held(n) - RES.reduce((a, r) => a + out[n][r], 0); burnsOf(n).forEach(r => { const k = Math.max(0, Math.min(c, left[r])); out[n][r] += k; left[r] -= k; c -= k; }); });
+      /* first every plant gets what one run needs, then the rest fills storage: "Fuel for one round" lands on every plant */
+      for (const cap of [1, 2]) ps.forEach(n => { let c = E.PLANTS[n].need * cap - held(n) - RES.reduce((a, r) => a + out[n][r], 0); burnsOf(n).forEach(r => { const k = Math.max(0, Math.min(c, left[r])); out[n][r] += k; left[r] -= k; c -= k; }); });
       return out; };
     const shop = (b, used) => { const s = St(), P = s.players[ME], al = alloc(b), tot = cost(b);
       const tile = (r) => { const on = used.includes(r), k = b[r], left = s.resMarket[r], first = E.CAP[r] - left, nx = Q.nextPrice(s, r, k);
