@@ -144,6 +144,21 @@ export function mountScreen(host, o = {}) {
   fuelB.onclick = () => { const was = stage.querySelector('.mkt9:not(.out15)'); if (was) F.close(was, fuelB); fuelB.setAttribute('aria-expanded', !was); if (was) return;
     const m = h('div', 'mkt9', mktHTML()); m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', 'Fuel market'); stage.appendChild(m); F.open(m, fuelB); fold(m); };
   if (phase !== 'resources') world.appendChild(fuelB);
+  /* DEC-043 (City Tracker Studio, option 2): beside Market, the race to the end. One row per company: cities on a bar from
+     0 to the end, Stage 2 and the end marked, and the cities it powered last round, because that, not the count, wins */
+  const raceInfo = () => { const s = St(), R = (E.RULES_N || {})[s.n] || {}, end = R.end ?? 17, s2 = R.s2 ?? 7;
+    const rows = view().players.map((p, pid) => ({ pid, p, n: p.cities.length, pw: p.lastPowered ?? 0 })); return { end, s2, rows }; };
+  const raceArt = () => { const { end, s2, rows } = raceInfo(); return `<svg viewBox="0 0 64 44" width="64" height="44"><rect width="64" height="44" fill="#161616"/>${rows.map((r, i) => `<rect x="6" y="${6 + i * (32 / rows.length)}" width="52" height="${Math.max(3, 32 / rows.length - 3).toFixed(1)}" fill="#3a3935"/><rect x="6" y="${6 + i * (32 / rows.length)}" width="${Math.max(3, Math.min(r.n, end) / end * 52).toFixed(1)}" height="${Math.max(3, 32 / rows.length - 3).toFixed(1)}" fill="${CO_BH[r.p.co].col}"/>`).join('')}<rect x="${(6 + s2 / end * 52).toFixed(1)}" y="3" width="1.5" height="38" fill="#F2EFE7"/><rect x="57" y="3" width="2" height="38" fill="#F2EFE7"/></svg>`; };
+  const raceB = h('button', 'fuel9 fuel11 race16', `<span class="f11-art" aria-hidden="true">${raceArt()}</span><span class="f11-t"><b>Race</b><small>Cities to end</small></span>`); raceB.setAttribute('aria-expanded', 'false');
+  const raceHTML = () => { const { end, s2, rows } = raceInfo(), pct = (n) => (Math.min(n, end) / end * 100).toFixed(1) + '%';
+    const lead = rows.some(r => r.pw) ? [...rows].sort((a, z) => z.pw - a.pw || z.p.money - a.p.money)[0] : null, top = Math.max(...rows.map(r => r.n));
+    return `<header class="rc16-h"><b>City race</b><span>The game ends when someone reaches ${end} cities. Then the most cities powered wins.</span></header>` +
+      [...rows].sort((a, z) => z.n - a.n || z.pw - a.pw).map(r => `<div class="rc16-r" style="--c:${CO_BH[r.p.co].col}"><span class="rc16-n">${nameOf(r.p.co)}${r.pid === ME ? '<i>You</i>' : ''}</span><span class="rc16-b"><i style="width:${pct(r.n)}"></i><s style="left:${pct(s2)}"></s></span><b class="num">${r.n}</b><small>${r.pw} powered</small></div>`).join('') +
+      `<div class="rc16-s"><span style="left:0">0</span><span style="left:${pct(s2)}">Stage 2 · ${s2}</span><span style="left:100%">End · ${end}</span></div>` +
+      `<p class="rc16-f">${lead ? `<b>${nameOf(lead.p.co)}</b> would win now: ${lead.pw} ${lead.pw === 1 ? 'city' : 'cities'} powered last round. ` : ''}Closest to the end: <b class="num">${Math.max(0, end - top)}</b> ${end - top === 1 ? 'city' : 'cities'} away.</p>`; };
+  raceB.onclick = () => { const was = stage.querySelector('.race16p:not(.out15)'); if (was) F.close(was, raceB); raceB.setAttribute('aria-expanded', !was); if (was) return;
+    raceB.querySelector('.f11-art').innerHTML = raceArt(); const m = h('div', 'race16p', raceHTML()); m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', 'City race'); stage.appendChild(m); F.open(m, raceB); fold(m); };
+  world.appendChild(raceB);
   let started15 = false;
   function drawOrder() { const to = St().order.join(), ord = order(); if (swap15.busy) return;
     const moved = swap15.C === C && swap15.shown && swap15.to !== to && swap15.shown.length === ord.length && !D.reduced;
@@ -175,7 +190,7 @@ export function mountScreen(host, o = {}) {
     const cx = (br.left - sr.left + br.width / 2) / sc; const pw = pop.offsetWidth; const left = Math.max(12, Math.min(stage.offsetWidth - pw - 12, cx - pw / 2));
     pop.style.left = left + 'px'; pop.style.top = ((br.bottom - sr.top) / sc + 12) + 'px'; pop.style.setProperty('--nx', (cx - left) + 'px'); lid(pop, true); fold(pop); }
   /* user 2026-12-09: banners never overlap; one that opens folds away every other it would cover, through its own toggle */
-  const PANELS = [['.co-pop:not(.out14)', () => toggleMine()], ['.menu:not(.out15)', () => menuLi.querySelector('button').click()], ['.mkt9:not(.out15)', () => fuelB.click()], ['.rv-pop:not(.out14)', () => togglePlayer(+stage.querySelector('.rv-pop').dataset.pid)]];
+  const PANELS = [['.co-pop:not(.out14)', () => toggleMine()], ['.menu:not(.out15)', () => menuLi.querySelector('button').click()], ['.mkt9:not(.out15)', () => fuelB.click()], ['.rv-pop:not(.out14)', () => togglePlayer(+stage.querySelector('.rv-pop').dataset.pid)], ['.race16p:not(.out15)', () => raceB.click()]];
   const lay = (e) => { let x = 0, y = 0; for (let n = e; n && n !== root; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; } return [x, y, x + e.offsetWidth, y + e.offsetHeight]; }; /* where it will rest, not where its opening animation has it now */
   function fold(el) { const r = lay(el); for (const [sel, close] of PANELS) { const o = root.querySelector(sel); if (!o || o === el) continue; const q = lay(o); if (r[0] < q[2] && q[0] < r[2] && r[1] < q[3] && q[1] < r[3]) close(); } }
 

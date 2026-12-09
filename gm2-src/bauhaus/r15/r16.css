@@ -130,3 +130,18 @@
 
 /* the whole-map button sits on the map, under every menu, sheet and banner (user, 2026-12-09) */
 .cam-ov { z-index: 2 !important; }
+
+/* DEC-043: the Race button beside Market and its banner (City Tracker Studio, option 2) */
+.race16 { left: 208px; }
+.ph-resources .race16 { display: flex; left: 12px; }
+.race16p { position: absolute; z-index: 30; left: 12px; top: 182px; width: 470px; padding: 18px 20px 16px; background: var(--white); box-shadow: 0 24px 48px -18px rgba(0,0,0,.6), inset 0 0 0 2px var(--ink); display: grid; gap: 6px; }
+.rc16-h { display: grid; gap: 2px; margin-bottom: 8px; } .rc16-h b { font-family: var(--f-d); font-size: 24px; } .rc16-h span { font-size: 13px; color: var(--grey); }
+.rc16-r { display: grid; grid-template-columns: 96px 1fr 30px 74px; align-items: center; gap: 10px; min-height: 36px; }
+.rc16-n { font-weight: 700; font-size: 15px; white-space: nowrap; } .rc16-n i { font-style: normal; font-size: 10px; letter-spacing: .06em; text-transform: uppercase; background: var(--ink); color: var(--white); padding: 1px 4px; margin-left: 5px; vertical-align: 2px; }
+.rc16-b { position: relative; height: 18px; background: var(--paper2, #ECE8DE); box-shadow: inset 0 1px 2px rgba(0,0,0,.18); }
+.rc16-b i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--c); box-shadow: inset 0 -2px 0 rgba(0,0,0,.18); }
+.rc16-b s, .rc16-s::after { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--ink); }
+.rc16-r > b { font-family: var(--f-d); font-size: 22px; text-align: right; } .rc16-r small { font-size: 12px; color: var(--grey); text-align: right; }
+.rc16-s { position: relative; margin: 2px 124px 0 106px; height: 18px; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--grey); }
+.rc16-s span { position: absolute; top: 4px; transform: translateX(-50%); white-space: nowrap; }
+.rc16-f { margin: 8px 0 0; padding-top: 10px; border-top: 2px solid var(--ink); font-size: 14px; }
