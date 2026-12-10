@@ -97,9 +97,11 @@ export function mountMoment(host, kind = 'round', o = {}) {
        through letters on a neutral bar, then, top to bottom, settles into the company in its drawn place and takes its colour */
     const R1 = V.round === 1 && !D.reduced && !o.at; if (R1) flap(root);
     root.querySelectorAll('.mr10-ph li').forEach((b, i) => A(b, [{ transform: 'translateY(16px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 500, { delay: 1200 + i * 110 }));
+    /* the why line comes last, once the order (and the round-1 draw) has settled */
+    A(root.querySelector('.mr10-why'), [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], 400, { delay: R1 ? 1000 + S.order.length * 500 : 1700 });
     const go = root.querySelector('.mr-go'); const t0 = performance.now();
     /* Start shows once the next screen is built (o.ready), never earlier than its place in the sequence */
-    if (go) { go.style.visibility = 'hidden'; Promise.resolve(o.ready).then(() => { go.style.visibility = ''; A(go, [{ opacity: 0 }, { opacity: 1 }], 400, { delay: Math.max(0, (R1 ? 3000 : 1300) - (performance.now() - t0)) }); go.querySelector('.g-tm')?.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: 3200, easing: 'linear', fill: 'both' }); go.focus({ preventScroll: true }); if (o.auto) tm = setTimeout(done, 3200); }); }
+    if (go) { go.style.visibility = 'hidden'; Promise.resolve(o.ready).then(() => { go.style.visibility = ''; A(go, [{ opacity: 0 }, { opacity: 1 }], 400, { delay: Math.max(0, (R1 ? 1400 + S.order.length * 500 : 1900) - (performance.now() - t0)) }); go.querySelector('.g-tm')?.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: 3200, easing: 'linear', fill: 'both' }); go.focus({ preventScroll: true }); if (o.auto) tm = setTimeout(done, 3200); }); }
     /* in a game the poster waits for Continue (or lifts by itself when the player chose automatic) */
     let tm = null; if (o.onDone) { let gone = false; var done = () => { if (gone || !root.isConnected) return; gone = true; clearTimeout(tm); o.onDone(); }; go.onclick = done; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', `Round ${V.round}`); T.done = done; } }
 

@@ -6,6 +6,7 @@ Sources: `BAUHAUS-BRIEF.md` (B), `studio/refs/*/notes.md` (N), `MOTION-TILES.md`
 
 | ID | Date | Decision | State | Refs | Source |
 |---|---|---|---|---|---|
+| DEC-099 | 2026-12-10 | Round poster: the line under the turn order ("Round 1: the order is drawn by lot …") comes in last, after the order has settled (and the round-1 draw has landed) and the phases are in; Start follows it. | impl | DEC-068 | User, chat |
 | DEC-098 | 2026-12-10 | Player bar: every seat keeps the same width the whole game (also in Resources); the seat to move is shown by the white ground, ink frame, red base and a "Your turn" tag beside its number (just "You" at 5–6 seats), never by growing. The rival's name and plant chips leave the bar; they stay on the seat's card (tap). | impl | DEC-073, P17 | User, chat (screenshots) |
 | DEC-097 | 2026-12-10 | The plant deck is on the table: a face-down pile (ink back, red disc) at the end of the future row with the number of plants left. A new plant is visibly drawn: the top card lifts, travels to its gap and turns face up there with a short settle; the next move waits until it lies. The last draw of a round is not shown (the phase moves on). Extends DEC-067. | impl | DEC-067, P-M22 | User, chat ("Baue den Deckstapel mit sichtbarem Ziehen") |
 | DEC-096 | 2026-12-10 | Korea's fuel banner shows South and North side by side within the banner: columns may shrink, key rows tighten, the "n left" figure is dropped there (the filled cells count it). | impl | DEC-076, DEC-095 | User, chat (screenshot) |
