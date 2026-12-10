@@ -92,7 +92,6 @@ export function createAI(E) {
     return Math.max(0, Math.round(v * pl.mul * noise(S, p, 'v' + n)));
   }
 
-
   /* ---- ported from the original game ---- */
   const rnd = (S, p, key) => hash(S.seed, S.round, p.id, key); // stands in for Math.random, deterministic
   const human = (S, pid) => pid != null && !S.players[pid]?.ai;
