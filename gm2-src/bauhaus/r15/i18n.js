@@ -90,12 +90,32 @@ const WORDS = {
   // colours and names
   'You': 'Du', 'Yellow': 'Gelb', 'Blue': 'Blau', 'Green': 'Grün', 'Red': 'Rot', 'Brown': 'Braun', 'Orange': 'Orange', 'First': 'Erster', '1st': '1.', '2nd': '2.', '3rd': '3.', '4th': '4.', '5th': '5.', '6th': '6.',
   'North': 'Nord', 'South': 'Süd', 'East': 'Ost', 'West': 'West', 'Northwest': 'Nordwest', 'Northeast': 'Nordost', 'Southwest': 'Südwest', 'Southeast': 'Südost', 'Mexico': 'Mexiko',
+  // round 18 (q44): strings found missing while playing in German
+  'Start Resources': 'Brennstoff starten', 'Start Build': 'Bauen starten', 'Start Power': 'Strom starten', 'Race': 'Rennen', 'Cities to end': 'Städte bis zum Ende', 'takes': 'nimmt',
+  'Stage 1': 'Stufe 1', 'Stage 2': 'Stufe 2', 'Stage 3': 'Stufe 3', 'Plants switched on': 'Kraftwerke eingeschaltet', 'Every city reached': 'Jede Stadt erreicht', 'Grid': 'Netz', 'Power lines': 'Stromleitungen', 'Plain lines': 'Schlichte Leitungen', 'Embedded': 'Eingelassen', 'Version': 'Version',
+  'Round 1: the order is drawn by lot. The leader opens the auction; fuel and building go the other way, last place first.': 'Runde 1: Die Reihenfolge wird ausgelost. Wer führt, eröffnet die Auktion; Brennstoff und Bauen laufen andersherum, der Letzte zuerst.',
+  'Nord': 'Nord', 'Mitte': 'Mitte', 'Südost': 'Südost', 'Buys nothing': 'Kauft nichts', 'Done buying this round': 'Kauft diese Runde nichts mehr', 'Undo': 'Zurück', 'Undo last move': 'Letzten Zug zurücknehmen', 'Quick start': 'Schnellstart', 'Germany · 4 players · Expert': 'Deutschland · 4 Spieler · Experte',
+  'Daily challenge': 'Tagesaufgabe', 'Same start for everyone today': 'Heute dieselbe Startlage', 'Records': 'Rekorde', 'Best win': 'Bester Sieg', 'Highest income': 'Höchstes Einkommen', 'Wins': 'Siege', 'Income this round': 'Einkommen dieser Runde', 'Close to winning': 'Kurz vor dem Sieg',
+  'Board edition': 'Brett-Ausgabe', 'Mineral': 'Mineral', 'Porcelain': 'Porzellan', 'Sprache / language of every screen.': 'Sprache aller Bildschirme / language of every screen.',
+  'The pigments of the regions: Architectural Bauhaus, Mineral Modernism or Pigmented Porcelain. Applies to the next screen you open.': 'Die Pigmente der Regionen: architektonisches Bauhaus, mineralische Moderne oder pigmentiertes Porzellan. Gilt ab dem nächsten Bildschirm.',
+  'cities,': 'Städte,', 'Centre': 'Mitte', 'Linked': 'Verbunden', 'Not linked': 'Nicht verbunden', 'Shuffle': 'Mischen', 'Regions must touch': 'Regionen müssen sich berühren', 'Tap regions on the map': 'Tippe Regionen auf der Karte an',
 };
 const COL = { Yellow: 'Gelb', Blue: 'Blau', Green: 'Grün', Red: 'Rot', Brown: 'Braun', Orange: 'Orange', Purple: 'Lila', You: 'Du' };
 const FUEL = { Coal: 'Kohle', Oil: 'Öl', Gas: 'Gas', Garbage: 'Müll', Uranium: 'Uran', Renewable: 'Erneuerbar', 'Coal or oil': 'Kohle oder Öl', coal: 'Kohle', oil: 'Öl', garbage: 'Müll', uranium: 'Uran' };
 const w = (s) => WORDS[s] || COL[s] || s;
 Object.assign(WORDS, {"Promo cards": "Promokarten", "Nine extras shuffled into the deck: the flux generator, extra auctions, events": "Neun Extras im Stapel: Flux-Generator, Zusatzversteigerungen, Ereignisse", "On": "An", "Off": "Aus", "Extra auction": "Zusatzversteigerung", "Opens at": "Startet bei", "High bid": "Höchstgebot", "Pass": "Passen", "Bidders": "Bieter", "Lower bid": "Gebot senken", "Raise bid": "Gebot erhöhen", "Attach the substation": "Umspannwerk anschließen", "Pick the plant that powers one more city.": "Wähle das Kraftwerk, das eine Stadt mehr versorgt.", "Any fuel": "Beliebig", "Flux generator": "Flux-Generator", "Substation": "Umspannwerk", "Amusement park": "Freizeitpark", "Supply contract": "Liefervertrag", "Warehouse": "Lagerhalle", "Taxes": "Steuern", "Fuel shortage": "Rohstoffmangel", "Fuel surplus": "Rohstoffüberschuss", "Industrial espionage": "Industriespionage", "Espionage": "Spionage", "Substation, next plant": "Umspannwerk, nächstes Kraftwerk", "Plant 33⅓. Burns 3 of any fuel, powers 6 cities. When revealed, the smallest plant leaves the market.": "Kraftwerk 33⅓. Verbrennt 3 beliebige Rohstoffe, versorgt 6 Städte. Beim Aufdecken fällt das kleinste Kraftwerk aus dem Markt.", "Attach it to one of your plants: that plant powers one more city.": "An eines deiner Kraftwerke gehängt, versorgt es eine Stadt mehr.", "Counts as one more city of yours. Not a plant, takes no slot, no connection.": "Zählt als eine Stadt mehr. Kein Kraftwerk, kein Platz, keine Anschlusskosten.", "You move one place back in turn order for good: earlier to fuel and building.": "Du rückst dauerhaft einen Platz nach hinten: früher an Rohstoffe und Bauplätze.", "Three extra storage spaces for any fuel.": "Drei zusätzliche Lagerplätze für beliebige Rohstoffe.", "From Step 2: everyone pays 20 % of their cash at the next bureaucracy. In Step 1 it goes under the deck.": "Ab Stufe 2 zahlt jeder bei der nächsten Bürokratie 20 % seines Bargelds. In Stufe 1 kommt sie unter den Stapel.", "The 3 cheapest units of the cheapest fuel leave the market (uranium: 1).": "Die 3 günstigsten Einheiten der billigsten Sorte verlassen den Markt (Uran: 1).", "3 units of the dearest fuel come from the supply into the market (uranium: 1).": "3 Einheiten der teuersten Sorte kommen aus dem Vorrat in den Markt (Uran: 1).", "From round 2 the last in turn order sees the top card of the deck. Buying a plant passes it forward.": "Ab Runde 2 sieht der Letzte der Reihenfolge die oberste Stapelkarte. Wer ein Kraftwerk kauft, gibt sie nach vorn weiter.", "Taxes in Step 1: under the deck": "Steuern in Stufe 1: unter den Stapel", "Taxes: 20 % of cash at the next bureaucracy": "Steuern: 20 % des Bargelds bei der nächsten Bürokratie"}); /* DEC-057: promo cards */
 const PAT = [
+  [/^of (\d+)$/, (m, n) => `von ${n}`],
+  [/^regions · (\d+) companies$/, (m, n) => `Regionen · ${n} Firmen`],
+  [/^Pick (\d+) more$/, (m, n) => `Noch ${n} wählen`],
+  [/^Raises to €(\d+)$/, (m, n) => `Erhöht auf ${n} €`],
+  [/^Buys (.+?)( in the (north|south))? · €(\d+)$/, (m, a, s, sd, c) => `Kauft ${a.replace(/(\d+) (coal|oil|garbage|uranium)/g, (x, k, f) => k + ' ' + FUEL[f])}${sd ? (sd === 'north' ? ' im Norden' : ' im Süden') : ''} · ${c} €`],
+  [/^Powers (\d+) cities · \+€(\d+)$/, (m, n, c) => `Versorgt ${n} Städte · +${c} €`],
+  [/^Powers (\d+) city · \+€(\d+)$/, (m, n, c) => `Versorgt ${n} Stadt · +${c} €`],
+  [/^(\d+) · (\d+) cities · powers (\d+)$/, (m, a, b, c) => `${a} · ${b} Städte · versorgt ${c}`],
+  [/^(\d+) · 1 city · powers (\d+)$/, (m, a, c) => `${a} · 1 Stadt · versorgt ${c}`],
+  [/^(.+) takes (.+) from you$/, (m, a, b) => `${w(a)} nimmt dir ${b} weg`],
+  [/^(\d+) cities to win$/, (m, n) => `noch ${n} Städte bis zum Sieg`],
   /* DEC-057: promo cards */
   [/^(.+) revealed: extra auction from €10$/, (m, a) => `${w(a)} aufgedeckt: Zusatzversteigerung ab 10 €`],
   [/^(.+) wins the (.+) for €(\d+)$/, (m, a, b, c) => `${w(a)} ersteigert ${w(b)} für ${c} €`],
@@ -156,9 +176,11 @@ const PAT = [
 export function tr(s) { if (WORDS[s]) return WORDS[s]; for (const [re, f] of PAT) { const m = s.match(re); if (m) return f(...m); } return null; }
 
 const ORIG = new WeakMap(); let lang = 'en', obs = null;
+/* strings seen in German that have no translation yet: read self.I18N_MISS in the console to extend WORDS */
+const MISS = globalThis.I18N_MISS = new Set();
 const ATTR = ['aria-label', 'title', 'placeholder'];
 function text(n) { const v = n.nodeValue, t = v.trim(); if (!t || !/[A-Za-z]/.test(t)) return; const o = ORIG.get(n);
-  if (o && o.de === v) return; const g = tr(t); if (!g) return; const nv = v.replace(t, g); ORIG.set(n, { en: v, de: nv }); n.nodeValue = nv; }
+  if (o && o.de === v) return; const g = tr(t); if (!g) { MISS.add(t); return; } const nv = v.replace(t, g); ORIG.set(n, { en: v, de: nv }); n.nodeValue = nv; }
 function attrs(e) { for (const a of ATTR) { const v = e.getAttribute?.(a); if (!v) continue; const g = tr(v.trim()); if (g && g !== v) { const k = '_en' + a; if (!e[k]) e[k] = v; e.setAttribute(a, g); } } }
 function walk(root) { if (root.nodeType === 3) return text(root); if (root.nodeType !== 1) return; attrs(root);
   const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT); let n; while ((n = tw.nextNode())) n.nodeType === 3 ? text(n) : attrs(n); }
