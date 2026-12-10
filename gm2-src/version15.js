@@ -1,4 +1,4 @@
 /* The one place the round-15 build is named. The game shows it in its menu; sw15.js names its offline store after it.
    Ship a change: set BUILD to the current time (date +%s) and a letter, and say in NOTE what changed. */
-self.GM2_BUILD = '1796890100a';
-self.GM2_NOTE = 'Map special rules in the engine, Rules button and banner';
+self.GM2_BUILD = '1796890200a';
+self.GM2_NOTE = 'Regions step: the map is the hero';
