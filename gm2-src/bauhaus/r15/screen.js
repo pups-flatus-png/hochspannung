@@ -139,7 +139,7 @@ export function mountScreen(host, o = {}) {
   /* the market's price columns: one per run of equal prices (Europe, North America and Korea have 16 or 20 slots, not threes) */
   const runs = (r, pr = E.PRICES[r]) => pr.reduce((a, p, i) => { const g = a[a.length - 1]; if (g && g.p === p) g.n++; else a.push({ s: i, n: 1, p }); return a; }, []);
   const refill = (r, sd) => { const s = St(); return sd === 'north' ? ((E.X.north.resupply[s.n] || E.X.north.resupply[4])[r] || [0, 0, 0])[s.step - 1] : Q.resupply(s, r); };
-  /* Korea (DEC-055): the North market (no uranium) beside the South one; sd picks the side, 'south' is every other map's only market */
+  /* Korea (DEC-056): the North market (no uranium) beside the South one; sd picks the side, 'south' is every other map's only market */
   const NPR = E.X.north?.prices; const mkOf = (s, sd) => sd === 'north' ? s.resNorth : s.resMarket;
   const capOf = (r, sd) => sd === 'north' ? NPR[r]?.length || 0 : E.CAP[r]; const prOf = (r, sd) => sd === 'north' ? NPR[r] || [] : E.PRICES[r];
   const fuelB = h('button', 'fuel9 fuel11', `<span class="f11-art" aria-hidden="true">${mktArt()}</span><span class="f11-t"><b>Market</b><small>Fuel prices</small></span>`); fuelB.setAttribute('aria-expanded', 'false');
@@ -458,7 +458,7 @@ export function mountScreen(host, o = {}) {
   /* ================= RESOURCES ================= */
   if (phase === 'resources') {
     const hist = { coal: [], oil: [], garbage: [], uranium: [] }; const bought = {}; const took = { coal: [], oil: [], garbage: [], uranium: [] }; let basket = null; let picks = {}; let pickT = null;
-    let side = NPR ? null : 'south'; const nP = (s, r, k) => Q.nextPrice(s, r, k, null, side); const IND = !!E.X.india; /* Korea: the market your cart buys from, chosen for every purchase, no default (DEC-055). India: one unit a turn */
+    let side = NPR ? null : 'south'; const nP = (s, r, k) => Q.nextPrice(s, r, k, null, side); const IND = !!E.X.india; /* Korea: the market your cart buys from, chosen for every purchase, no default (DEC-056). India: one unit a turn */
     const zero = () => ({ coal: 0, oil: 0, garbage: 0, uranium: 0 });
     const cost = (b) => RES.reduce((s, r) => s + (b[r] ? Q.buyCost(St(), r, b[r], null, side) : 0), 0);
     const fits = (b) => { const P = St().players[ME]; const pool = { ...P.pool }; RES.forEach(r => pool[r] += b[r]); return Q.canHold(P, pool) && RES.every(r => b[r] <= mkOf(St(), side)[r]) && (!IND || RES.reduce((a, r) => a + b[r], 0) <= 1); };
