@@ -168,3 +168,8 @@
 
 /* a resumed round: phases already played recede */
 .m-round .mr10-ph li.fin { opacity: .45; }
+/* round 17: a hybrid plant takes any mix of coal and oil, one − / + per fuel */
+.ws13-p .ps13.ps17 { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+.ps17-r { display: grid; grid-template-columns: 40px 24px 1fr 40px; align-items: center; height: 100%; }
+.ps17-r + .ps17-r { border-left: 2px solid var(--ink); }
+.ps17-r i { display: grid; place-items: center; } .ps17-r b { text-align: center; font-size: 20px; }

@@ -666,7 +666,7 @@ function letterL({ sel, busy, lock, z, kv, ppw, bbox, free, taken, onPath, mine,
     const ppwL = Math.hypot(pu.x - p0.x, pu.y - p0.y) / .05, fs = Math.max(.05, Math.hypot(pd.x - p0.x, pd.y - p0.y) / .05 / ppwL);
     const kvs = scr ? 1 : lerp(1, 1 / Math.max(fs, .3), TL.comp), fy = fs * kvs, hFor = (px) => Math.min(.3, px / (ppwL * fy)); /* screen-sized up to the overview; collision, not shrinking, thins them out */
     const nm = runOf('name', TL.cs === 'title' ? CITY[id].name : CITY[id].name.toUpperCase()); fScale(nm, Math.min(hFor(isSel ? TL.selPx : TL.namePx), FY * .55, f.w * .9 * nm.h / nm.w) / nm.h); /* DEC-044: lettered to fit the podium's front face */
-    const nPx = nm.h * ppwL * fy; if (nPx < TL.minPx && !isSel) { ease1('L' + id, 0); continue; } /* LOD: too small to read is not drawn */
+    const nPx = nm.h * ppwL * fy; if (nPx < TL.minPx && !isSel && TL.pos !== 'face') { ease1('L' + id, 0); continue; } /* LOD: too small to read is not drawn; lettered on the podium the name always stays (user, 10 Dec) */
     const pr = null; /* DEC-035/038: no prices on the plates; the Build list carries them */ void buy;
     if (pr) fScale(pr, hFor(TL.pricePx * (isSel ? 1.15 : 1)) / pr.h);
     const note = isSel && pr && av.conn ? runOf('note', `${SLOT[av.slot]} CITY + ${av.conn} GRID`) : null; if (note) fScale(note, hFor(TL.pricePx * .85) / note.h);
@@ -678,7 +678,7 @@ function letterL({ sel, busy, lock, z, kv, ppw, bbox, free, taken, onPath, mine,
     const Tp = TL.pos === 'above' ? add(base, Dn, -H) : [base[0], base[1] + Math.sin(th) * H + .0004, base[2]]; /* hinge: the plate's top edge */
     let r = bbox([add(Tp, U, -W / 2), add(Tp, U, W / 2), add(add(Tp, Dn, H), U, -W / 2), add(add(Tp, Dn, H), U, W / 2)]);
     if (SHOWN.has(id)) r = [r[0] + 2, r[1] + 2, r[2] - 2, r[3] - 2]; /* hysteresis: a label already up holds its place against a newcomer */
-    const vis = isSel ? (taken.push(r), true) : free(r), al = ease1('L' + id, vis ? a : 0); if (al < .004) continue; if (vis) shown.add(id);
+    const vis = isSel || TL.pos === 'face' ? (taken.push(r), true) : free(r), /* on its own podium face a name cannot collide with another */ al = ease1('L' + id, vis ? a : 0); if (al < .004) continue; if (vis) shown.add(id);
     const C0 = add(Tp, Dn, H / 2), t = .0032, pa = Math.min(1, al / a); /* solids stay opaque when merely dimmed (a translucent plate would veil its own ink); they fade only in and out */
     if (TL.plate !== 'none') block(add(C0, N, -t), sc(U, W), sc(N, t), sc(Dn, H), c4(PLATE[TL.plate], 1), isSel && ok ? .25 + .2 * b : 0, pa);
     if (TL.pos === 'above') { const y0 = FY + f.dip; block([x, y0, z0], [.0016, 0, 0], [0, base[1] - y0, 0], [0, 0, .0016], c4(PLATE.graphite, 1), 0, pa); }
@@ -892,7 +892,12 @@ const W = { R, K, FOV, onFrame: null, netSet: new Set(), inPlay: regOk,
   /* power: the current runs from the first city along the player's links; onEach(i) as each city lights */
   flow(ids, co, depth, onEach) { const p = PID[co]; if (p == null) return Promise.resolve(); const src = ids.slice().sort((a, b) => (depth?.[a] ?? 99) - (depth?.[b] ?? 99)).slice(0, 1); return power(p, ids, src, onEach); },
   glowAll(ids, co) { const p = PID[co]; if (p == null) return Promise.resolve(); return power(p, ids, ids.slice(0, 1), null, true); },
-  mono(on, ms = 700) { const b0 = LOOK.board, b1 = (LIGHT0.board ?? 1) * (on ? .78 : 1); return tween(D.reduced ? 0 : ms, k => { LOOK.board = lerp(b0, b1, k); R.invalidate(); }, { ease: 'inout', hold: R.hold }); },
+  /* power phase (user, 10 Dec): the room falls to late dusk, a low warm key under a deep blue sky, so the lit network carries the scene */
+  mono(on, ms = 700) { const L0 = LIGHT0, f0 = { key: LOOK.key.slice(), sky: LOOK.sky.slice(), ground: LOOK.ground.slice(), amb: LOOK.amb, board: LOOK.board, vig: LOOK.vig ?? .2 };
+    const f1 = on ? { key: L0.key.map((v, i) => v * [.36, .27, .2][i]), sky: [.2, .27, .46], ground: [.1, .1, .13], amb: (L0.amb ?? .3) * .75, board: (L0.board ?? 1) * .62, vig: (L0.vig ?? .2) + .14 }
+      : { key: L0.key, sky: L0.sky, ground: L0.ground, amb: L0.amb, board: L0.board ?? 1, vig: L0.vig ?? .2 };
+    const mix3 = (a, b, k) => a.map((v, i) => lerp(v, b[i], k));
+    return tween(D.reduced ? 0 : ms * 1.6, k => { LOOK.key = mix3(f0.key, f1.key, k); LOOK.sky = mix3(f0.sky, f1.sky, k); LOOK.ground = mix3(f0.ground, f1.ground, k); LOOK.amb = lerp(f0.amb, f1.amb, k); LOOK.board = lerp(f0.board, f1.board, k); LOOK.vig = lerp(f0.vig, f1.vig, k); R.invalidate(); }, { ease: 'inout', hold: R.hold }); },
   setSpot(co) { const p = co == null ? null : PID[co]; pieces.forEach(q => { q.spot = p != null && q.p === p; q.it.ex[2] = q.spot ? .45 : 0; }); R.invalidate(); },
   setNet(v) { if (!{ A: 1, B: 1, C: 1 }[v] || v === NET) return; NET = v; for (const k in EDGE) EDGE[k].building = false; refresh(); },
   sink() { REGS.on = REGK.map(() => 0); moveRegions(true); },

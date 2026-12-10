@@ -125,7 +125,7 @@ void main(){
   if(abs(mode-8.)<.5){ float r=length(vLocal.xz); float k=1.-smoothstep(.0,1.,r); k*=k;
     o=vec4(lin(uEmitCol)*vEx.x*k*.7*uGS,1.); return; } /* warm light pool: light reflected off the stone, added in the light pass */
   /* light colour of a current: amber, or a player's colour lifted toward white when the mode carries one (x.1–x.4) */
-  float pk=round((mode-round(mode))*10.); vec3 pcol=pk<.5?lin(uEmitCol):lin(mix(uPCol[int(pk)-1],vec3(1.),.08))*.9;
+  float pk=round((mode-round(mode))*10.); vec3 pcol=pk<.5?lin(uEmitCol):lin(mix(uPCol[int(pk)-1],vec3(1.),.08))*.9; if(pk>.5){ float pl=dot(pcol,vec3(.2126,.7152,.0722)); pcol*=min(1.,.24/max(pl,1e-3)); } /* user, 10 Dec: yellow glowed far brighter than the other companies; light colours are capped to one luminance */
   /* ---- light pass (uGlowPass): everything below up to the board writes linear radiance, added (ONE, ONE) into an HDR
      light buffer that alone feeds the bloom. Anatomy of every light: a small white-hot core (intensity high enough that the
      tonemap saturates it to white), a narrow amber wing, the wide amber halo from the bloom, and real spill on the stone

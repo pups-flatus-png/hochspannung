@@ -491,21 +491,23 @@ export function mountScreen(host, o = {}) {
         return `<div class="ws13-p${k ? ' has' : ''}" data-n="${n}" data-f="${fl.join(' ')}" style="--bg:${t.bg};--k:${t.ink}"><div class="ws13-pa">${motif(q.type)}<b class="num">${n}</b></div>
           <div class="ws13-pb"><b class="ws13-pt">${t.label} plant</b><span class="ws13-io">${q.need ? `<b class="num">${q.need}</b> fuel` : 'no fuel'} → <b class="num">${q.cities}</b> ${q.cities === 1 ? 'city' : 'cities'}</span>
             ${sl ? `<span class="ws13-sl">${sl}</span>` : ''}<span class="ws13-st ${ok ? 'ok' : 'no'}">${ok ? 'Ready' : 'Needs fuel'}</span></div>
-          ${fl.length ? `<span class="ps13" role="group"><button data-d="-1" aria-label="One fuel less for plant ${n}"${k ? '' : ' disabled'}>−</button><b class="num" aria-live="polite">${k}</b><button data-d="1" aria-label="One fuel more for plant ${n}">+</button></span>` : ''}</div>`; };
+          ${fl.length > 1 ? `<span class="ps13 ps17" role="group">${fl.map(r => `<span class="ps17-r" data-r="${r}"><button data-d="-1" aria-label="One ${RES_BH[r].name} less for plant ${n}"${ad[r] ? '' : ' disabled'}>−</button><i aria-hidden="true">${fuel(r, 20)}</i><b class="num" aria-live="polite">${ad[r]}</b><button data-d="1" aria-label="One ${RES_BH[r].name} more for plant ${n}">+</button></span>`).join('')}</span>`
+            : fl.length ? `<span class="ps13" role="group"><button data-d="-1" aria-label="One fuel less for plant ${n}"${k ? '' : ' disabled'}>−</button><b class="num" aria-live="polite">${k}</b><button data-d="1" aria-label="One fuel more for plant ${n}">+</button></span>` : ''}</div>`; };
       /* LS21: two conditions instead of a progress bar */
       const allOk = P.plants.every(n => { const q = E.PLANTS[n], fl = burnsOf(n); if (!q.need || !fl.length) return true; const pl = me().plants.find(x => x.n === n); const have = RES.reduce((a, r) => a + (pl?.store?.[r] || 0) + (al[n]?.[r] || 0), 0); return have >= q.need; });
       const cond = `<ul class="cd16" aria-label="Before you confirm"><li class="${allOk ? 'on' : ''}"><i aria-hidden="true"></i>Every plant can run</li><li class="${tot <= P.money ? 'on' : ''}"><i aria-hidden="true"></i>Within your cash</li></ul>`;
       return `<div class="ws13"><svg class="ws13-ln" aria-hidden="true"></svg><div class="ws13-col">${RES.map(tile).join('')}</div><div class="ws13-col ws13-pc">${P.plants.length ? P.plants.map(n => card(me().plants.find(x => x.n === n) || { n })).join('') : '<p class="d-p">No plants yet: nothing to fuel.</p>'}${cond}</div></div>`; };
     /* the supply lines: from a compartment's right edge along a shared trunk to every plant that burns it */
-    const lines = () => { const ws = dec.querySelector('.ws13'), svg = ws?.querySelector('.ws13-ln'); if (!svg) return; const box = ws.getBoundingClientRect(), sc = box.width / ws.offsetWidth;
-      const at = (e) => { const r = e.getBoundingClientRect(); return { x: (r.left - box.left) / sc, y: (r.top - box.top) / sc, w: r.width / sc, h: r.height / sc }; };
+    const lines = () => { const ws = dec.querySelector('.ws13'), svg = ws?.querySelector('.ws13-ln'); if (!svg) return;
+      /* layout boxes, not animated ones: the lines used to be measured while the compartments were still flying in from the market */
+      const at = (e0) => { let x = 0, y = 0, e = e0; while (e && e !== ws) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; } return { x, y, w: e0.offsetWidth, h: e0.offsetHeight }; };
       const col = ws.querySelector('.ws13-col'), gx0 = at(col).x + at(col).w, gx1 = at(ws.querySelector('.ws13-pc')).x; let out = '';
       RES.forEach((r, ri) => { const tl = ws.querySelector(`.ws13-r[data-r="${r}"]`); const ps = [...ws.querySelectorAll('.ws13-p')].filter(p => p.dataset.f.split(' ').includes(r)); if (!tl || tl.classList.contains('off') || !ps.length) return;
         const a = at(tl), sy = a.y + a.h / 2, tx = gx0 + (gx1 - gx0) * (.3 + ri * .14);
         ps.forEach(p => { const b = at(p), hy = p.dataset.f.includes(' '), ey = b.y + b.h / 2 + (hy ? (r === 'coal' ? -10 : 10) : 0); const live = !!p.querySelector(`.ws13-sl i.cart[data-r="${r}"]`);
           out += `<path class="${live ? 'live' : ''}" data-r="${r}" data-n="${p.dataset.n}" data-tx="${tx}" d="M${gx0} ${sy}H${tx}V${ey}H${gx1}"/><circle class="${live ? 'live' : ''}" cx="${gx1}" cy="${ey}" r="4"/>`; }); });
       svg.setAttribute('viewBox', `0 0 ${ws.offsetWidth} ${ws.offsetHeight}`); svg.innerHTML = out; };
-    const wire = () => { dec.querySelectorAll('.ws13-p .ps13 button').forEach(btn => btn.onclick = () => { if (!stepPlant(+btn.closest('.ws13-p').dataset.n, +btn.dataset.d)) A(btn, [{ transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'none' }], 200); });
+    const wire = () => { dec.querySelectorAll('.ws13-p .ps13 button').forEach(btn => btn.onclick = () => { if (!stepPlant(+btn.closest('.ws13-p').dataset.n, +btn.dataset.d, btn.closest('.ps17-r')?.dataset.r)) A(btn, [{ transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'none' }], 200); });
       requestAnimationFrame(lines); };
     render = () => { const s = St(), a = E.actor(s), live = phaseOf(s) === 'resources', mine = a === ME && live && !gate; const P = s.players[ME]; /* rivals' takes not yet seen: stay on the market */
       if (mine && !basket) basket = zero(); /* round 16 (DEC-032, user): nothing is bought for you; the cart starts empty and the lever below starts off */
@@ -547,7 +549,7 @@ export function mountScreen(host, o = {}) {
     const forPlant = (n) => { const q = E.PLANTS[n]; const st = me().plants.find(x => x.n === n)?.store || {}; const have = Object.values(st).reduce((x, y) => x + y, 0);
       const types = q.type === 'hybrid' ? ['coal', 'oil'] : RES.includes(q.type) ? [q.type] : []; let want = Math.max(0, q.need - have); if (!want) want = Math.max(0, q.need * 2 - have); return { types, want }; };
     const plantLeft = (n) => { const st = me().plants.find(x => x.n === n)?.store || {}; const have = Object.values(st).reduce((a, b) => a + b, 0); return E.PLANTS[n].need * 2 - have - RES.reduce((a, r) => a + (picks[n]?.[r] || 0), 0); };
-    function stepPlant(n, d) { if (E.actor(St()) !== ME) return false; if (!basket) basket = zero(); const s = St(), P = s.players[ME]; const { types } = forPlant(n); if (!types.length) return false; const pk = picks[n] || zero();
+    function stepPlant(n, d, only) { if (E.actor(St()) !== ME) return false; if (!basket) basket = zero(); const s = St(), P = s.players[ME]; let { types } = forPlant(n); if (only) types = types.filter(x => x === only); if (!types.length) return false; const pk = picks[n] || zero();
       if (d < 0) { const r = types.filter(x => pk[x]).sort((x, y) => (Q.nextPrice(s, y, basket[y] - 1) ?? 0) - (Q.nextPrice(s, x, basket[x] - 1) ?? 0))[0];
         if (!r) { const ar = types.find(x => alloc(basket)[n]?.[x]); if (!ar) return false; basket = { ...basket, [ar]: basket[ar] - 1 }; render(); return true; } pk[r]--; basket = { ...basket, [r]: basket[r] - 1 }; }
       else { if (plantLeft(n) <= 0) return false; const r = types.filter(x => Q.nextPrice(s, x, basket[x]) != null).sort((x, y) => Q.nextPrice(s, x, basket[x]) - Q.nextPrice(s, y, basket[y]))[0]; if (!r) return false;
@@ -695,14 +697,14 @@ export function mountScreen(host, o = {}) {
     post.build = async (a, ev) => { const cs = ev.filter(x => x.type === 'CityConnected'); if (!cs.length) { if (a.pid !== ME) tick('Builds nothing'); return; } const co = St().players[a.pid].co;
       if (a.pid === ME && cs.every(c => shown.has(c.city))) { built = []; shown.clear(); delete liveC[ME]; drawOrder(); nameInfo = {}; drawNames(); await cam.fly(W.frameAll(asp()), 900); return; }
       let n = St().players[a.pid].cities.length - cs.length; bump(a.pid, n); if (a.pid !== ME) tick(cs.length ? `Builds ${cs.length} ${cs.length === 1 ? 'city' : 'cities'} · €${cs.reduce((t, c) => t + c.cost, 0)}` : 'Builds nothing');
-      for (const c of cs) { if (a.pid === ME && shown.has(c.city)) { bump(a.pid, ++n); continue; } const path = c.path || []; const ids = path.length ? [...new Set(path.flat())] : [c.city]; const f = W.frameIds(ids, asp()); await cam.fly(side(f, .5), fast() ? 500 : 800); await lay(co, c.city, path); bump(a.pid, ++n); }
+      for (const c of cs) { if (a.pid === ME && shown.has(c.city)) { bump(a.pid, ++n); continue; } const path = c.path || []; const ids = path.length ? [...new Set(path.flat())] : [c.city]; void ids; const f = W.frameIds([c.city], asp()); await cam.fly(side(f, .5), fast() ? 500 : 800); /* user, 10 Dec: the camera always closes in on the new city itself, rivals' builds too */ await lay(co, c.city, path); bump(a.pid, ++n); }
       delete liveC[a.pid]; built = a.pid === ME ? [] : built; await wait(fast() ? 150 : 500); nameInfo = {}; drawNames(); drawOrder(); await cam.fly(W.frameAll(asp()), 900); };
     T.enter = async () => { const p = St().players[ME]; if (p.cities.length) { recompute(); await cam.fly(W.frameIds([...p.cities, ...opts.map(x => x.city)], asp()), 1000); } };
     T.pick = pick; T.buildOne = buildOne; T.done = done;
   }
 
   /* ================= POWER ================= */
-  if (phase === 'power') {
+  if (phase === 'power') { W.mono?.(true, 900); /* the whole phase plays at dusk (user, 10 Dec); the next phase builds a fresh board in daylight */
     let use = null; let o2 = null, pay = 0, burnOf = {};
     const calc = () => { const P = St().players[ME]; const list = P.plants.filter(n => use.has(n)); o2 = (list.length && Q.powerOptions(St(), P, list)) || { powered: 0 }; pay = PAY[Math.min(o2.powered, 20)];
       burnOf = {}; if (o2.use) { const left = { ...o2.use }; list.filter(n => E.PLANTS[n].type !== 'hybrid').forEach(n => { const q = E.PLANTS[n]; if (RES.includes(q.type)) { burnOf[n] = Array(q.need).fill(q.type); left[q.type] -= q.need; } });
@@ -788,7 +790,7 @@ export function mountScreen(host, o = {}) {
       await tween(D.reduced ? 0 : 760, k => { cash.innerHTML = eur(Math.round(m0 + income * k * k * k)); }, { ease: 'linear' });
       cash.innerHTML = eur(m0 + income); if (plate) await A(plate, [{ transform: 'none' }, { transform: 'translateY(3px)', offset: .35 }, { transform: 'none' }], 260, { easing: 'ease-out' });
       setTimeout(() => { plate?.classList.remove('inc16'); if (pl) pl.textContent = 'Cash'; }, D.reduced ? 0 : 700); drawYou.cash = m0 + income;
-      A(tl, [{ opacity: 1 }, { opacity: 0, transform: 'translateY(40px) scale(.9)' }], 400).then(() => tl.remove()); W.mono?.(false, 1000); await cam.fly(W.frameAll(asp()), 1000); }
+      A(tl, [{ opacity: 1 }, { opacity: 0, transform: 'translateY(40px) scale(.9)' }], 400).then(() => tl.remove()); await cam.fly(W.frameAll(asp()), 1000); }
     post.power = async (a, ev, before) => { const e = ev.find(x => x.type === 'IncomePaid' && x.pid === a.pid); if (!e) return; const p = before.players[a.pid]; const ids = p.cities.slice(0, e.powered);
       if (a.pid === ME) await powerSeq(ids, e.income, p.money, ev.find(x => x.type === 'PlantFired'));
       if (a.pid !== ME) tick(`Powers ${e.powered} ${e.powered === 1 ? 'city' : 'cities'} · +€${e.income}`);
