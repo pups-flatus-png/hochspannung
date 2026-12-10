@@ -97,6 +97,8 @@ export function mountGame(host, o = {}) {
   function next() { if (phaseOf(C.ES) === 'over') win(); else phase(); }
   function win() { if (!T.recorded) { T.recorded = true; record(); } swap('win', () => mountMoment(host, 'win', { C, level: cfg?.level, onAgain: () => { C = null; T.recorded = false; start(); } })); }
   Object.assign(T, { opening: false, replay: () => { T.opening = true; start(); T.opening = false; }, start, newGame, round, phase, win, next, destroy: () => { cur?.destroy?.(); host.replaceChildren(); } });
+  /* round 18 (q33): a lost WebGL context rebuilds the phase screen from the saved state instead of leaving a blank board */
+  addEventListener('gm2-gl-lost', () => { if (C && T.kind && !['start', 'round', 'win'].includes(T.kind)) setTimeout(() => { T.pre?.destroy?.(); T.pre = null; phase(true); }, 300); });
   const next15 = LS.get('gm2-15-next'); LS.del('gm2-15-next');
   if (o.autostart) newGame(o.autostart); else if (next15) newGame(next15); else start();
   return T;

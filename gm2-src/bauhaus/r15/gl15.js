@@ -300,6 +300,9 @@ function prog(gl, vs, fs) {
 export function createRenderer(canvas, opt = {}) {
   const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!opt.preserve });
   if (!gl) throw new Error('WebGL2 not available');
+  /* round 18 (q33): iPad Safari drops a WebGL context under memory pressure and the board went blank but for its HTML;
+     the game remounts the screen on this event (game.js) */
+  let gone = false; canvas.addEventListener('webglcontextlost', (e) => { if (gone) return; e.preventDefault(); dispatchEvent(new CustomEvent('gm2-gl-lost')); });
   const HDR = !!gl.getExtension('EXT_color_buffer_float'); gl.getExtension('OES_texture_float_linear');
   const CF = HDR ? gl.RGBA16F : gl.RGBA8;
   const P = prog(gl, VS, FS), PS = prog(gl, VS_SH, FS_SH);
@@ -380,7 +383,7 @@ export function createRenderer(canvas, opt = {}) {
   R.vp = M4.id();
   if ('ResizeObserver' in window) { const ro = new ResizeObserver(() => R.resize()); ro.observe(canvas); R._ro = ro; }
   /* round 15: a phase screen is thrown away after use; losing the context frees every buffer, texture and framebuffer at once */
-  R.destroy = () => { cancelAnimationFrame(raf); raf = 0; R.animating = 0; R.invalidate = () => {}; R._ro?.disconnect(); gl.getExtension('WEBGL_lose_context')?.loseContext(); };
+  R.destroy = () => { gone = true; cancelAnimationFrame(raf); raf = 0; R.animating = 0; R.invalidate = () => {}; R._ro?.disconnect(); gl.getExtension('WEBGL_lose_context')?.loseContext(); };
 
   /* adaptive resolution: if continuous animation runs well under 50 fps, step the pixel-ratio cap down (2 → 1) so
      older iPads and iPhones keep the motion fluid. shortcut: never steps back up; add hysteresis if quality must recover */
