@@ -811,7 +811,8 @@ export function mountScreen(host, o = {}) {
     /* Australia: your mines' uranium offer and the two answers; nothing is chosen for you */
     const umRow = (s, P) => { const o = Q.mineOffer(s, P); if (!o) return '';
       return `<div class="um17" role="group" aria-label="Uranium sale"><span class="um17-i" aria-hidden="true">${fuel('uranium', 24)}</span><span class="um17-t"><b>Uranium sale</b><small>${o.price ? `${o.mines === 1 ? 'Your mine sells' : `Your ${o.mines} mines sell`} at ${o.low < o.price ? `${eur(o.low)}–${eur(o.price)}` : eur(o.price)} × ${o.cities} = <b class="num">${o.low < o.price ? `${eur(o.lowIncome)}–` : ''}${eur(o.income)}</b>${o.low < o.price ? ' · rivals selling first lower the price' : ''}` : 'The uranium market is full: no buyer this round'}</small></span>` +
-        `<button class="um17-b sell${sellU === true ? ' on' : ''}" data-s="1" aria-pressed="${sellU === true}">Sell</button><button class="um17-b hold${sellU === false ? ' on' : ''}" data-s="0" aria-pressed="${sellU === false}">Hold</button></div>`; };
+        /* round 18 (q21, DEC-075): each key says what it brings */
+        `<button class="um17-b sell${sellU === true ? ' on' : ''}" data-s="1" aria-pressed="${sellU === true}"${o.price ? '' : ' disabled'}>Sell<small>${o.price ? `+${eur(o.income)}` : 'no buyer'}</small></button><button class="um17-b hold${sellU === false ? ' on' : ''}" data-s="0" aria-pressed="${sellU === false}">Hold<small>sell later</small></button></div>`; };
     T.enter = () => W.showPlants(true, 900);
     /* your power: the camera sweeps low, each city fills strip by strip and steps the income table; then the cash */
     /* round 9: each plant you switched on burns its fuel first: the units in its slots flare and go, a spark leaves the
