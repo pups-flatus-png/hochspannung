@@ -537,7 +537,7 @@ export function mountScreen(host, o = {}) {
       const caps = Q.caps(P); const used = RES.filter(r => caps[r] || ((r === 'coal' || r === 'oil') && caps.hybrid)); const tot = cost(b);
       dec.innerHTML = `${head(mine ? 'Fuel for the next power' : live && a !== ME ? `${nameOf(s.players[a].co)} buys` : 'What the rivals took')}${mine && side ? `<div class="rf10-row"><button class="rf10 lv16${isOne ? ' on' : ''}" aria-pressed="${!!isOne && RES.some(r => one[r])}"${RES.every(r => !one[r]) ? ' disabled' : ''}><span class="lv16-s" aria-hidden="true"><i></i></span><span class="rf10-i">${RES.filter(r => one[r]).map(r => `<span>${fuel(r, 20)}<b class="num">${one[r]}</b></span>`).join('') || '<em>Your plants are full</em>'}</span><span class="rf10-t"><b>Fuel for one round</b><span>Cheapest mix to run every plant once</span></span><b class="num rf10-c">${eur(oneC)}</b></button>${NPR ? `<span class="sd17" role="group" aria-label="Buy from">${['south', 'north'].map(x => `<button data-sd="${x}" aria-pressed="${side === x}">${x === 'south' ? 'South' : 'North'}<small>${x === 'south' ? 'all fuels' : 'no uranium'}</small></button>`).join('')}</span>` : ''}${tot ? '<button class="rf10-x">Clear</button>' : ''}<span class="rf14-cash${tot > P.money ? ' over' : ''}" aria-live="polite"><span class="lbl">Your cash</span><b class="num" data-cash>${eur(P.money)}</b><small>${tot ? `${eur(P.money - tot)} after` : 'nothing in the cart'}</small></span></div>` : ''}${mine && !side ? `<div class="sd17 sd17-big" role="group" aria-label="Buy from"><p>Choose the market for this purchase</p>${['south', 'north'].map(x => `<button data-sd="${x}" aria-pressed="false">${x === 'south' ? 'South market' : 'North market'}<small>${x === 'south' ? 'coal, oil, garbage, uranium' : 'coal, oil, garbage · no uranium'}</small></button>`).join('')}</div><div class="lad lad6 lad10">${RES.map(r => ladder(r, 0, false, false)).join('')}<h3 class="mk17-s">North market <small>no uranium</small></h3>${RES.filter(r => capOf(r, 'north')).map(r => ladder(r, 0, false, false, 'north')).join('')}</div>` : mine ? shop(b, used) : `<div class="lad lad6 lad10">${NPR ? '<h3 class="mk17-s">South market</h3>' : ''}${RES.map(r => ladder(r, b[r], false, false)).join('')}${NPR ? `<h3 class="mk17-s">North market <small>no uranium</small></h3>${RES.filter(r => capOf(r, 'north')).map(r => ladder(r, 0, false, false, 'north')).join('')}` : ''}</div>`}`;
       dec.innerHTML = `<div class="r14-main">${dec.innerHTML}</div>`; dec.appendChild(strip);
-      desk.classList.toggle('ws13on', mine && !!side); if (mine && side) wire(b);
+      desk.classList.toggle('ws13on', mine && !!side); dec.classList.toggle('me18', mine && !!side); dec.style.setProperty('--me', CO_BH[me().co].col); if (mine && side) wire(b);
       dec.querySelectorAll('.qty button').forEach(btn => btn.onclick = () => { const r = btn.dataset.r; const nb = { ...basket, [r]: Math.max(0, basket[r] + +btn.dataset.d) }; if (fits(nb)) { basket = nb; render(); } else A(btn, [{ transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'none' }], 200); });
       /* LS01: a lever with resistance in a slot; on, the slot fills yellow and the cheapest mix for one round goes into the cart; off empties it */
       dec.querySelector('.rf10')?.addEventListener('click', () => { basket = isOne ? zero() : { ...one }; render(); });
@@ -553,11 +553,10 @@ export function mountScreen(host, o = {}) {
         st.querySelectorAll('button').forEach(btn => btn.onclick = (e) => { e.stopPropagation(); if (!stepPlant(n, +btn.dataset.d)) A(btn, [{ transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'none' }], 200); });
         st.addEventListener('keydown', (e) => e.stopPropagation()); po.appendChild(st); });
       if (mine) dec.querySelector('.rf10-t > span')?.replaceChildren(isOne && RES.some(r => one[r]) ? 'On: the cheapest mix to run every plant once is in your cart' : 'Off: switch on to fill your cart with the cheapest mix for one round');
-      if (morph) { const sc = root.getBoundingClientRect().width / root.offsetWidth; /* O2: each compartment travels from its place in the rivals' market to its place in your shop; your plants rise in their frame */
-        dec.querySelectorAll('.ws13-r[data-r]').forEach((e, i) => { const o0 = morph[e.dataset.r]; if (!o0) return; const [x, y, w2, h2] = rootLoc(e);
-          A(e, [{ transformOrigin: '0 0', transform: `translate(${o0[0] - x}px, ${o0[1] - y}px) scale(${o0[2] / w2}, ${o0[3] / h2})` }, { transformOrigin: '0 0', transform: 'none' }], 520, { delay: i * 40, easing: F.EZ.out, fill: 'backwards' }); });
-        A(dec.querySelector('.ws13-pc'), [{ clipPath: 'inset(100% 0 0 0)', transform: 'translateY(30px)' }, { clipPath: 'inset(0 0 0 0)', transform: 'none' }], 420, { delay: 260, easing: F.EZ.out, fill: 'backwards' });
-        A(dec.querySelector('.rf10-row'), [{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0 0)' }], 320, { delay: 380, easing: F.EZ.out, fill: 'backwards' }); void sc; setTimeout(printScale, 560); }
+      if (morph) { /* round 18 (q02, DEC-060): the market stays where it is; your desk rises out of its housing and a line in your colour runs along its top (P-M06, P-M25) */
+        dec.classList.add('rise18'); setTimeout(() => dec.classList.remove('rise18'), 700);
+        A(dec.querySelector('.ws13-pc'), [{ clipPath: 'inset(100% 0 0 0)', transform: 'translateY(48px)' }, { clipPath: 'inset(0 0 0 0)', transform: 'none' }], 320, { delay: 120, easing: F.EZ.out, fill: 'backwards' });
+        A(dec.querySelector('.rf10-row'), [{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0 0)' }], 220, { delay: 300, easing: F.EZ.out, fill: 'backwards' }); setTimeout(printScale, 460); }
       else if (mine && !T._ps16) setTimeout(printScale, 200);
       drawStrip(); clearStrip(); const cash = dec.querySelector('.rf14-cash'); if (cash) strip.appendChild(cash); /* round 15: your cash sits under the rivals, always in view */
       hopPM();
@@ -610,8 +609,15 @@ export function mountScreen(host, o = {}) {
     T.snapAll = snapAll;
     T.enter = async () => { if (!root.querySelector('.map15b')) { const mb = h('button', 'map15b', '<i aria-hidden="true"></i><span>Show map</span>'); mb.setAttribute('aria-expanded', 'false');
         mb.onclick = () => { const on = root.classList.toggle('map15'); mb.setAttribute('aria-expanded', String(on)); mb.querySelector('span').textContent = on ? 'Hide map' : 'Show map'; if (on) requestAnimationFrame(() => R.resize()); }; root.appendChild(mb); }
-      if (D.reduced) { root.style.setProperty('--desk', DESK_RES + 'px'); R.resize(); return; }
-      await A(root, [{ gridTemplateColumns: `${DESK.resources}px minmax(0, 1fr)` }, { gridTemplateColumns: `${DESK_RES}px minmax(0, 1fr)` }], 900, { fill: 'none' }); root.style.setProperty('--desk', DESK_RES + 'px'); R.resize(); requestAnimationFrame(lines); };
+      if (D.reduced) { dec.classList.remove('pre18'); root.style.setProperty('--desk', DESK_RES + 'px'); R.resize(); return; }
+      await A(root, [{ gridTemplateColumns: `${DESK.resources}px minmax(0, 1fr)` }, { gridTemplateColumns: `${DESK_RES}px minmax(0, 1fr)` }], 900, { fill: 'none' }); root.style.setProperty('--desk', DESK_RES + 'px'); R.resize(); requestAnimationFrame(lines); fall18(); };
+    /* round 18 (q01, DEC-059): the market is not sprung open; once the desk has its width each unit drops as its own shape into
+       its price slot with weight and a short settle, row by row (P-M09, P-M22). Until then the slots stand empty */
+    dec.classList.add('pre18');
+    function fall18() { const rows = [...dec.querySelectorAll('.lr[data-r], .ws13-r[data-r]')]; dec.classList.remove('pre18');
+      dec.querySelectorAll('.lr-h, .rs6-c').forEach((e, i) => A(e, [{ opacity: 0 }, { opacity: 1 }], 200, { delay: i * 60, fill: 'backwards' }));
+      rows.forEach((row, ri) => [...row.querySelectorAll('.lc i.av, .lc i.buy, .ws13-tray i.av, .ws13-tray i.buy')].forEach((u, j) =>
+        A(u, [{ transform: 'translateY(-34px)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1, offset: .62 }, { transform: 'translateY(1px) scale(1.06, .84)', offset: .8 }, { transform: 'none' }], 300, { delay: ri * 150 + j * 24, easing: 'cubic-bezier(.5,0,.9,.4)', fill: 'backwards' }))); }
     /* hop: the red price marker jumps to the next price whenever units leave the market or go into your cart */
     const mk15 = {};
     function hopPM() { dec.querySelectorAll('.pm15').forEach(m => { const row = m.closest('[data-r]'); if (!row) return; const key = (m.closest('.ws13') ? 'w' : 'l') + row.dataset.r + (row.dataset.s || '');
@@ -628,7 +634,7 @@ export function mountScreen(host, o = {}) {
       if (all.length) gate = holdRes;
       /* round 7: first the units they take light up in the market, then each lifts out and travels to their column */
       /* round 9: each unit lands in a free slot on the rival plant that burns it (the column's bought line if none fits) */
-      await wait(fast() ? 120 : 1200); const tgt = dst.querySelector('.rs6-b') || dst; const taken = new Set();
+      await wait(fast() ? 120 : 1200); dst.scrollIntoView({ block: 'nearest', behavior: D.reduced ? 'auto' : 'smooth' }); /* q03: the rival's card is in view when its units arrive */ const tgt = dst.querySelector('.rs6-b') || dst; const taken = new Set();
       const slotFor = (r) => [...dst.querySelectorAll('.pr[data-n]')].flatMap(row => { const q = E.PLANTS[+row.dataset.n]; return q && (q.type === r || (q.type === 'hybrid' && (r === 'coal' || r === 'oil'))) ? [...row.querySelectorAll('.pr-f i:not(.on)')] : []; }).find(x => !taken.has(x));
       all.forEach(([c, r], i) => { const [x0, y0, w0] = rootLoc(c); const sl = slotFor(r); if (sl) taken.add(sl); const [tx, ty, tw, th] = rootLoc(sl || tgt); const tok = h('i', 'fly fly7', fuel(r, 18)); tok.style.setProperty('--c', CO_BH[s.players[a.pid].co].col); Object.assign(tok.style, { left: x0 + 'px', top: y0 + 'px', width: w0 + 'px', height: w0 + 'px' }); fx.appendChild(tok);
         const k = sl ? tw / w0 : .8, dx = tx + tw / 2 - x0 - w0 / 2, dy = ty + (sl ? th / 2 : 6) - y0 - w0 / 2;
