@@ -14,7 +14,8 @@ import * as F from './feel15.js'; /* round 16: the shared interaction and motion
 import { EASE } from '../tiles.js'; /* MOTION-TILES.md: approved verbs swap, hop, turn */
 import { ST } from '../../engine/engine.js';
 import { MAP, PAL, RES, RES_BH, PLANT_BH, CO_BH, PHASES, shapeSVG, fuel, coMark, motif } from './tokens.js';
-import { MAPS } from './maps.js'; /* DEC-051: the active map's special rules for the Rules banner */
+import { MAPS } from './maps.js';
+import { promoPanel, promoChips, promoNote, pn } from './promo15.js'; /* DEC-057: promo cards */ /* DEC-051: the active map's special rules for the Rules banner */
 
 export const GROUP = { [ST.SELECT]: 'auction', [ST.BID]: 'auction', [ST.DISCARD]: 'auction', [ST.BUY]: 'resources', [ST.BUILD]: 'build', [ST.BUREAU]: 'power', [ST.OVER]: 'over' };
 export const phaseOf = (S) => GROUP[S.fsm] || 'over';
@@ -63,17 +64,17 @@ export const abilityIc = (co, s = 30) => ({ kohle: fuel('coal', s), eco: `<span 
 export const mktArt = () => `<svg viewBox="0 0 64 44" width="64" height="44"><rect width="64" height="44" fill="#161616"/>${[['#F2EFE7', 26], ['#1E4D9F', 18], ['#F1BE00', 30], ['#D7301F', 12]].map(([c, y], i) => `<rect x="${5 + i * 14.5}" y="${y}" width="11" height="${40 - y}" fill="${c}"/>`).join('')}<path d="M4 22 L18 16 L32 24 L46 8 L60 12" fill="none" stroke="#F1BE00" stroke-width="2.5"/><circle cx="46" cy="8" r="3.5" fill="#F2EFE7"/></svg>`;
 /* plant poster: colour ground with the plant drawn in, huge number; white foot: fuel in → cities out; storage slots */
 export function poster(E, n, o = {}) {
-  const q = E.PLANTS[n]; const t = PLANT_BH[q.type]; const fl = q.type === 'hybrid' ? ['coal', 'oil'] : RES.includes(q.type) ? [q.type] : [];
+  const q = E.PLANTS[n]; const t = PLANT_BH[q.type]; const fl = q.type === 'hybrid' ? ['coal', 'oil'] : q.type === 'flux' ? RES : RES.includes(q.type) ? [q.type] : [];
   const st = []; for (const r of RES) for (let i = 0; i < (o.store?.[r] || 0); i++) st.push(r);
   const slots = q.need && o.slots !== false ? `<div class="po-sl">${Array.from({ length: (q.store ?? q.need * 2) }, (_, i) => `<i class="${st[i] ? 'on' : ''}">${st[i] ? fuel(st[i], 18) : ''}</i>`).join('')}</div>` : '';
   const fz = o.size === 'sm' ? 20 : 26;
   return `<div class="po ${o.size || 'md'}${o.sel ? ' sel' : ''}" data-n="${n}" style="--bg:${t.bg};--k:${t.ink}">
-    <div class="po-top">${motif(q.type)}<b class="po-n num">${n}</b><span class="po-t">${t.label}</span></div>
-    <div class="po-foot"><span class="po-in" aria-label="burns ${q.need} ${t.label}">${q.need ? `<b class="num">${q.need}</b>${fl.map(r => fuel(r, fz)).join('<i>or</i>')}` : '<em>free</em>'}</span><span class="po-ar" aria-hidden="true"></span><span class="po-out" aria-label="powers ${q.cities} cities"><b class="num">${q.cities}</b><i class="city-ic" aria-hidden="true"></i></span></div>${slots}</div>`;
+    <div class="po-top">${motif(q.type)}<b class="po-n num">${pn(n)}</b><span class="po-t">${t.label}</span></div>
+    <div class="po-foot"><span class="po-in" aria-label="burns ${q.need} ${t.label}">${q.need ? `<b class="num">${q.need}</b>${fl.map(r => fuel(r, fl.length > 2 ? Math.round(fz * .7) : fz)).join(fl.length > 2 ? '' : '<i>or</i>')}` : '<em>free</em>'}</span><span class="po-ar" aria-hidden="true"></span><span class="po-out" aria-label="powers ${q.cities} cities"><b class="num">${q.cities}</b><i class="city-ic" aria-hidden="true"></i></span></div>${slots}</div>`;
 }
 /* one plant as a row: number | fuel it holds (aligned slots) | cities it powers */
 export function plantRow(E, pl) { const q = E.PLANTS[pl.n], t = PLANT_BH[q.type]; const st = RES.flatMap(r => Array(pl.store?.[r] || 0).fill(r)); const cap = (q.store ?? q.need * 2);
-  return `<li class="pr" data-n="${pl.n}"><span class="pr-n num" style="--bg:${t.bg};--k:${t.ink}">${pl.n}</span><span class="pr-f">${cap ? Array.from({ length: cap }, (_, i) => st[i] ? `<i class="on">${fuel(st[i], 18)}</i>` : '<i></i>').join('') : '<em>free</em>'}</span><span class="pr-o num">${q.cities}<i class="city-ic" aria-hidden="true"></i></span></li>`; }
+  return `<li class="pr" data-n="${pl.n}"><span class="pr-n num" style="--bg:${t.bg};--k:${t.ink}">${pn(pl.n)}</span><span class="pr-f">${cap ? Array.from({ length: cap }, (_, i) => st[i] ? `<i class="on">${fuel(st[i], 18)}</i>` : '<i></i>').join('') : '<em>free</em>'}</span><span class="pr-o num">${q.cities}<i class="city-ic" aria-hidden="true"></i></span></li>`; }
 
 /* a destructive button that asks for a second tap within 3 s */
 export function confirm2(b, ask, go) { const t0 = b.textContent; let armed = 0;
@@ -101,7 +102,7 @@ export function mountScreen(host, o = {}) {
   const coCard = (pid) => { const V = view(), p = V.players[pid], P = St().players[pid], c = CO_BH[p.co];
     return `<div class="cc6" style="--c:${c.col};--k:${c.ink}"><div class="cc6-h">${coMark(p.co, 84)}<div><span class="lbl">${pid === ME ? 'You' : 'Rival'}</span><b>${c.name}</b></div></div>
       <div class="cc6-s"><div class="cc6-cash"><span class="lbl">Cash</span><b class="num">${eur(p.money)}</b></div><div class="cc6-k" title="Cities"><i class="city-ic" aria-hidden="true"></i><b class="num">${p.cities.length}</b><span class="lbl">Cities</span></div><div class="cc6-k" title="Can power"><i class="bolt" aria-hidden="true"></i><b class="num">${Q.capacity(P)}</b><span class="lbl">Power</span></div></div>
-      ${p.plants.length ? `<ul class="cc6-p">${p.plants.map(pl => plantRow(E, pl)).join('')}</ul>` : '<p class="cc6-none">No plants yet</p>'}
+      ${promoChips(St(), St().players[pid], E)}${p.plants.length ? `<ul class="cc6-p">${p.plants.map(pl => plantRow(E, pl)).join('')}</ul>` : '<p class="cc6-none">No plants yet</p>'}
       ${founders ? `<div class="cc7-bm"><span class="lbl">Founders' Era · ${TAG[p.co]}</span><div class="bm up">${abilityIc(p.co, 30)}<div><span class="bm-k">${up(1)} Bonus</span><b>${c.ability}</b></div></div><div class="bm dn"><span class="bm-ic" aria-hidden="true">${up(0)}</span><div><span class="bm-k">${up(0)} Malus</span><b>${c.malus}</b></div></div></div>` : ''}</div>`; };
   /* round 16 (LS08): the card's surface rises from below inside its own frame; it sinks back the same way */
   const rise = (el, open) => A(el, open ? [{ clipPath: 'inset(100% 0 0 0)', transform: 'translateY(28px)' }, { clipPath: 'inset(0 0 0 0)', transform: 'none' }] : [{ clipPath: 'inset(0 0 0 0)', transform: 'none' }, { clipPath: 'inset(100% 0 0 0)', transform: 'translateY(28px)' }], open ? 320 : 200, { easing: open ? F.EZ.out : F.EZ.in });
@@ -112,7 +113,7 @@ export function mountScreen(host, o = {}) {
         <div class="mat-id"><b>${nameOf(p.co)}</b><small>You</small></div>
         <div class="mat-cash"><span class="lbl">Cash</span><b class="num" data-cash>${eur(p.money)}</b></div>
         <dl class="mat-sub"><div><dt class="lbl">Income</dt><dd class="num" data-inc>${eur(income())}</dd></div><div><dt class="lbl">Cities</dt><dd class="num" data-cities>${liveC[ME] ?? p.cities.length}</dd></div><div><dt class="lbl">Power for</dt><dd class="num">${Q.capacity(P)}</dd></div></dl></div>
-      ${founders ? `<div class="mat-bm"><span class="up">${up(1)}${c7(p.co).ability}</span><span class="dn">${up(0)}${c7(p.co).malus}</span></div>` : ''}<div class="mine-r" style="grid-template-columns:repeat(${Math.max(3, p.plants.length)}, minmax(0, 1fr))">${p.plants.map(pl => poster(E, pl.n, { store: pl.store, size: sm })).join('')}${Array.from({ length: Math.max(0, 3 - p.plants.length) }, () => '<div class="po empty"><span>Empty slot</span></div>').join('')}</div>`;
+      ${founders ? `<div class="mat-bm"><span class="up">${up(1)}${c7(p.co).ability}</span><span class="dn">${up(0)}${c7(p.co).malus}</span></div>` : ''}${promoChips(St(), P, E)}<div class="mine-r" style="grid-template-columns:repeat(${Math.max(3, p.plants.length)}, minmax(0, 1fr))">${p.plants.map(pl => poster(E, pl.n, { store: pl.store, size: sm })).join('')}${Array.from({ length: Math.max(0, 3 - p.plants.length) }, () => '<div class="po empty"><span>Empty slot</span></div>').join('')}</div>`;
     F.count(you.querySelector('[data-cash]'), drawYou.cash, p.money); drawYou.cash = p.money; /* round 16: cash rolls to its new value */
     if (T.sweep16 != null) { const n = T.sweep16; T.sweep16 = null; requestAnimationFrame(() => F.sweep(you.querySelector(`.mine-r .po[data-n="${n}"]`))); }
     you.querySelector('.mat-mk').onclick = toggleMine;
@@ -257,7 +258,7 @@ export function mountScreen(host, o = {}) {
   const row = (pid, mid, end, extra = '') => `<li class="sm13-r${pid === ME ? ' me' : ''}" style="--c:${CO_BH[St().players[pid].co].col}">${coMark(St().players[pid].co, 28)}<b class="sm13-n">${who(pid)}</b><span class="sm13-x">${mid}</span><b class="num sm13-c">${end}</b>${extra}</li>`;
   const fuels = (got) => RES.filter(r => got?.[r]).map(r => `<span class="sm13-f">${fuel(r, 28)}<b class="num">${got[r]}</b></span>`).join('') || '<em>nothing</em>';
   const roundEv = () => C.log.filter(x => x.round === R0).flatMap(x => x.ev);
-  const chip = (n, tag) => { const q = E.PLANTS[n], t = PLANT_BH[q.type]; const fl = q.type === 'hybrid' ? ['coal', 'oil'] : RES.includes(q.type) ? [q.type] : [];
+  const chip = (n, tag) => { const q = E.PLANTS[n], t = PLANT_BH[q.type]; const fl = q.type === 'hybrid' ? ['coal', 'oil'] : q.type === 'flux' ? RES : RES.includes(q.type) ? [q.type] : [];
     return `<span class="sm13-pl${tag ? ' new' : ''}" style="--bg:${t.bg};--k:${t.ink}">${tag ? `<em>${tag}</em>` : ''}<b class="num">${n}</b><span>${q.need ? `<b class="num">${q.need}</b>${fl.map(r => fuel(r, 14)).join('')}` : '<i>free</i>'}<i class="sm13-ar">→</i><b class="num">${q.cities}</b><i class="city-ic" aria-hidden="true"></i></span></span>`; };
   const SUM = {
     auction: () => { const won = {}; phEv.filter(e => e.type === 'PlantWon').forEach(e => { won[e.pid] = e; });
@@ -282,18 +283,21 @@ export function mountScreen(host, o = {}) {
     const b = commit.querySelector('.brief13'); const go = async () => { if (!T.brief) return; T.brief = null; await lid(dec.querySelector('.sm13'), false); desk.classList.remove('sum13'); res(); }; b.onclick = go; T.brief = go; setTimeout(() => b.focus({ preventScroll: true }), 40); });
   const flash = (msg) => { desk.querySelector('.flash6')?.remove(); const f = h('div', 'flash6', msg); f.setAttribute('role', 'alert'); desk.appendChild(f); eye(f, true); setTimeout(() => eye(f, false).then(() => f.remove()), 2200); };
 
+  const PX = promoPanel({ root, C, ME, human: (a) => human(a), poster }); /* DEC-057: extra auction and substation pick over the table */
   /* ---------- the turn loop: rivals act until it is your turn or the phase is over ---------- */
   let alive = true, busy = false; let render = () => {}; const pre = {}, post = {}; const phEv = []; let briefed = false; let gate = null; /* a pause a phase asks for before your turn */
   async function act(a) { const s0 = D.speed; if (a.pid !== ME && fast()) D.speed = 4;
-    try { await pre[phase]?.(a); if (!alive || !E.validate(C.ES, a).ok) return; const before = C.ES; const r = E.apply(C.ES, a); C.ES = r.state; C.log.push({ a, ev: r.events, round: before.round }); phEv.push(...r.events.map(e => ({ ...e, _pid: a.pid }))); if (!alive) return;
-      await post[phase]?.(a, r.events, before); if (!alive) return; drawOrder(); drawYou(); }
+    const px = /^(XRAISE|XDROP|SUBPICK)$/.test(a.type); /* promo actions skip the phase's own animations */
+    try { if (!px) await pre[phase]?.(a); if (!alive || !E.validate(C.ES, a).ok) return; const before = C.ES; const r = E.apply(C.ES, a); C.ES = r.state; C.log.push({ a, ev: r.events, round: before.round }); phEv.push(...r.events.map(e => ({ ...e, _pid: a.pid }))); if (!alive) return;
+      { const nt = r.events.map(e => promoNote(e, C.ES)).filter(Boolean); if (nt.length) flash(nt.join(' · ')); }
+      if (!px) await post[phase]?.(a, r.events, before); if (!alive) return; drawOrder(); drawYou(); }
     finally { D.speed = s0; } }
   async function loop() { if (busy || !alive) return; busy = true;
     try { while (alive) { if (phaseOf(C.ES) !== phase) { await finish(); return; }
         const pid = E.actor(C.ES); drawOrder();
         if (pid === ME && !briefed) { briefed = true; const bf = BRIEF[phase]?.(); if (bf) { await brief(bf); if (!alive) return; } }
         if (pid === ME && gate) { const g = gate; gate = null; await g(); if (!alive) return; }
-        render(); if (pid === ME) { if (T._lastA !== ME && started15) F.blink2(commit.querySelector('.go:not(:disabled)')); T._lastA = ME; return; } T._lastA = pid; /* LS17: your turn: only the next action blinks, twice */
+        if (!PX.draw()) render(); if (pid === ME) { if (T._lastA !== ME && started15) F.blink2(commit.querySelector('.go:not(:disabled)')); T._lastA = ME; return; } T._lastA = pid; /* LS17: your turn: only the next action blinks, twice */
         if (prefs.rivals === 'step') { if (!(await stepTap(pid))) return; } else await wait(fast() ? 120 : 1000); if (!alive) return; await act(AI.decide(C.ES, pid)); } }
     catch (e) { console.error(e); } finally { busy = false; } }
   /* round 10: "Step" rival turns: each rival move waits for the player's tap */
@@ -481,7 +485,7 @@ export function mountScreen(host, o = {}) {
             return `<i class="${sold ? (co ? 'sold took' : 'sold') : inB ? 'buy' : 'av'}">${fuel(r, 26, sold ? 'empty' : 'on')}</i>`; }).join('')}</div><span class="num">€${g.p}</span></div>`).join('')}</div>${on ? `<span class="qty"><button data-r="${r}" data-d="-1" aria-label="One ${RES_BH[r].name} less">−</button><b class="num">${k}</b><button data-r="${r}" data-d="1" aria-label="One ${RES_BH[r].name} more">+</button></span>` : '<span class="qty q-no" aria-hidden="true"></span>'}</div>`; };
     /* round 13, from the user's pick (B "Materials Cabinet" look + E "Supply Workshop" layout): fuel compartments on the
        left, your plants on the right, supply lines between them. A unit you buy travels along its line into a plant's slot. */
-    const burnsOf = (n) => { const q = E.PLANTS[n]; return q.type === 'hybrid' ? ['coal', 'oil'] : RES.includes(q.type) ? [q.type] : []; };
+    const burnsOf = (n) => { const q = E.PLANTS[n]; return q.type === 'hybrid' ? ['coal', 'oil'] : q.type === 'flux' ? RES.slice() : RES.includes(q.type) ? [q.type] : []; };
     const held = (n) => Object.values(me().plants.find(x => x.n === n)?.store || {}).reduce((a, b) => a + b, 0);
     /* which plant each cart unit goes to: your per-plant picks first, the rest fills plants in order */
     const alloc = (b) => { const ps = me().plants.map(pl => pl.n).filter(n => burnsOf(n).length); const out = {}, left = { ...b };
@@ -560,8 +564,8 @@ export function mountScreen(host, o = {}) {
     /* round 11: tap a plant to buy fuel for that plant: enough to run it once (or to fill it if it can already run).
        The plants you pick get their fuel first, on screen and in how your stores are shown afterwards. */
     const forPlant = (n) => { const q = E.PLANTS[n]; const st = me().plants.find(x => x.n === n)?.store || {}; const have = Object.values(st).reduce((x, y) => x + y, 0);
-      const types = q.type === 'hybrid' ? ['coal', 'oil'] : RES.includes(q.type) ? [q.type] : []; let want = Math.max(0, q.need - have); if (!want) want = Math.max(0, (q.store ?? q.need * 2) - have); return { types, want }; };
-    const plantLeft = (n) => { const st = me().plants.find(x => x.n === n)?.store || {}; const have = Object.values(st).reduce((a, b) => a + b, 0); return (E.PLANTS[n].store ?? E.PLANTS[n].need * 2) - have - RES.reduce((a, r) => a + (picks[n]?.[r] || 0), 0); };
+      const types = burnsOf(n); let want = Math.max(0, q.need - have); if (!want) want = Math.max(0, (q.store ?? q.need * 2) - have); return { types, want }; };
+    const plantLeft = (n) => { const st = me().plants.find(x => x.n === n)?.store || {}; const have = Object.values(st).reduce((a, b) => a + b, 0); return (E.PLANTS[n].store ?? E.PLANTS[n].need * 2) + (St().players[ME].store || 0) - have - RES.reduce((a, r) => a + (picks[n]?.[r] || 0), 0); }; /* the warehouse (promo) adds room to any plant; fits() keeps the true total */
     function stepPlant(n, d, only) { if (E.actor(St()) !== ME) return false; if (!basket) basket = zero(); const s = St(), P = s.players[ME]; let { types } = forPlant(n); if (only) types = types.filter(x => x === only); if (!types.length) return false; const pk = picks[n] || zero();
       if (d < 0) { const r = types.filter(x => pk[x]).sort((x, y) => (Q.nextPrice(s, y, basket[y] - 1) ?? 0) - (Q.nextPrice(s, x, basket[x] - 1) ?? 0))[0];
         if (!r) { const ar = types.find(x => alloc(basket)[n]?.[x]); if (!ar) return false; basket = { ...basket, [ar]: basket[ar] - 1 }; render(); return true; } pk[r]--; basket = { ...basket, [r]: basket[r] - 1 }; }

@@ -23,6 +23,7 @@ export const PLANT_BH = {
   uranium: { bg: PAL.red,    ink: PAL.white, label: 'Uranium',     motif: 'rod' },
   eco:     { bg: PAL.green,  ink: PAL.white, label: 'Renewable',   motif: 'sun' },
   fusion:  { bg: PAL.violet, ink: PAL.white, label: 'Fusion',      motif: 'rings' },
+  flux:    { bg: PAL.ink2,   ink: PAL.white, label: 'Any fuel',    motif: 'flux' }, /* DEC-057: promo plant 33⅓ */
 };
 export const CO_BH = {
   kohle: { name: 'Kohle & Stahl', ini: 'KS', col: PAL.brown,  ink: PAL.white, mark: 'square',   malus: 'Eco plants +2 €', ability: 'Coal and hybrid plants store 3× fuel', strategy: 'Grab cheap coal plants early; your big stores let you buy fuel when it is cheapest and ride out shortages.' },
@@ -85,6 +86,8 @@ export function motif(type) {
     /* renewables: a wind turbine under the sun */
     eco: `<circle cx="84" cy="30" r="12" fill="${Y}"/><rect x="66" y="52" width="4" height="48" fill="${k}"/><path d="M68 52 68 22 72 26ZM68 52 42 64 46 59ZM68 52 92 68 88 70Z" fill="${k}"/><circle cx="68" cy="52" r="4" fill="${k}"/><rect x="40" y="94" width="60" height="6" fill="${k}" opacity=".5"/>`,
     /* fusion: a torus seen from the side */
+    /* flux (promo): the four fuel colours in one block */
+    flux: `<rect x="48" y="60" width="16" height="16" fill="${P}" opacity=".85"/><rect x="66" y="60" width="16" height="16" fill="${B}"/><rect x="48" y="78" width="16" height="16" fill="${Y}"/><rect x="66" y="78" width="16" height="16" fill="${R}"/>`,
     fusion: `<ellipse cx="72" cy="80" rx="26" ry="14" fill="none" stroke="${k}" stroke-width="7" opacity=".9"/><circle cx="72" cy="80" r="6" fill="${Y}"/>`,
   }[type] || '';
   return `<svg class="motif" viewBox="0 0 100 100" aria-hidden="true" preserveAspectRatio="xMaxYMax meet">${m}</svg>`;

@@ -23,6 +23,7 @@ export function createController(cfg = {}) {
     const take = (pl, r, cap) => { const k = Math.min(cap, pool[r]); if (k > 0) { pl.store[r] = (pl.store[r] || 0) + k; pool[r] -= k; } return k; };
     out.forEach(pl => { const q = E.PLANTS[pl.n]; if (RES.includes(q.type)) take(pl, q.type, (q.store ?? q.need * 2)); });
     out.forEach(pl => { const q = E.PLANTS[pl.n]; if (q.type === 'hybrid') { let cap = (q.store ?? q.need * 2); cap -= take(pl, 'coal', cap); take(pl, 'oil', cap); } });
+    out.forEach(pl => { const q = E.PLANTS[pl.n]; if (q.type === 'flux') { let cap = q.need * 2; for (const r of RES) cap -= take(pl, r, cap); } }); // promo flux generator: any fuel
     return out;
   }
   C.view = () => {

@@ -10,7 +10,7 @@
    (validate/apply/queries), three levels. Deterministic: its "noise" is hashed from the game seed,
    round and player, never Math.random. Ideas carried over from v293's AI: plant value from capacity
    gain and fuel economy, a cash reserve for building, stock-up on cheap fuel, end-game timing. */
-import { RES, PAY, ST } from '../../engine/engine.js';
+import { RES, PAY, ST, PROMO_BY_ID } from '../../engine/engine.js';
 /* round 14: personalities on top of the level. Each changes a few weights; the level still sets how disciplined a rival is. */
 export const PERSONAS = {
   builder: { name: 'Baulöwe', en: 'Builder', note: 'Builds early and wide', mod: { buildGreed: .1, reserve: -2, builder: true } },
@@ -41,7 +41,7 @@ export function createAI(E) {
   const L = (p, S) => { const base = LEVELS[p.ai] || LEVELS.normal; const key = S ? personaOf(S, p.id) : null; if (!key) return base; const ck = p.ai + key; if (cache.has(ck)) return cache.get(ck);
     const m = PERSONAS[key].mod, o = { ...base }; for (const [k, v] of Object.entries(m)) o[k] = typeof v === 'number' && typeof base[k] === 'number' ? base[k] + v : v; cache.set(ck, o); return o; };
   const noise = (S, p, key) => 1 + (hash(S.seed, S.round, p.id, key) - .5) * 2 * L(p, S).noise;
-  const fuelOf = (q) => q.type === 'hybrid' ? ['coal', 'oil'] : RES.includes(q.type) ? [q.type] : [];
+  const fuelOf = (q) => q.type === 'hybrid' ? ['coal', 'oil'] : q.type === 'flux' ? RES : RES.includes(q.type) ? [q.type] : [];
   function fuelPrice(S, q) { if (!q.need) return 0; const fs = fuelOf(q); return Math.min(...fs.map(r => { const c = Q.buyCost(S, r, q.need); return Number.isFinite(c) ? c : 40; })); }
   /* value of owning plant n for player p, in euros */
   function plantValue(S, p, n) {
@@ -175,10 +175,9 @@ export function createAI(E) {
     let poweredPlan = 0;
     const tryAdd = (r, k) => { for (let i = 0; i < k; i++) { const c2 = { ...cart, [r]: cart[r] + 1 }; if (!E.validate(S, { type: 'BUY', pid: p.id, cart: c2 }).ok) return false; cart[r]++; pool[r]++; } return true; };
     for (const q of want) { if (poweredPlan >= Math.max(room, 1) + 1 && S.round > 2) break;
-      const fs = fuelOf(q); let have = q.type === 'hybrid' ? 0 : pool[q.type]; let missing = q.need - Math.min(have, q.need);
-      if (q.type === 'hybrid') { const free = pool.coal + pool.oil; missing = Math.max(0, q.need - free); }
+      const fs = fuelOf(q), multi = fs.length > 1; let missing = multi ? Math.max(0, q.need - fs.reduce((a, r) => a + pool[r], 0)) : q.need - Math.min(pool[q.type], q.need); // hybrid and flux take any of their kinds
       for (let i = 0; i < missing; i++) { const r = fs.slice().sort((a, b) => (Q.buyCost(S, a, cart[a] + 1) - Q.buyCost(S, a, cart[a])) - (Q.buyCost(S, b, cart[b] + 1) - Q.buyCost(S, b, cart[b])))[0]; if (!tryAdd(r, 1)) break; }
-      if (q.type !== 'hybrid') pool[q.type] -= Math.min(pool[q.type], q.need); else { const t = Math.min(pool.coal, q.need); pool.coal -= t; pool.oil -= Math.min(pool.oil, q.need - t); }
+      if (!multi) pool[q.type] -= Math.min(pool[q.type], q.need); else { let k = q.need; for (const r of fs) { const t = Math.min(pool[r], k); pool[r] -= t; k -= t; } }
       poweredPlan += q.cities; }
     if (lv.stock) for (const r of RES) { const pr = Q.nextPrice({ ...S, resMarket: { ...S.resMarket, [r]: S.resMarket[r] - cart[r] } }, r); if (pr != null && pr <= 3) tryAdd(r, 2); }
     if (lv.deny) for (const r of RES) { const left = S.resMarket[r] - cart[r]; if (left <= 0) continue;
@@ -246,8 +245,16 @@ export function createAI(E) {
   /* Australia: sell unless the market pays only its floor (2 €) and the game goes on: holding lets the price climb */
   function power(S, p) { const o = Q.mineOffer(S, p); return { type: 'POWER', pid: p.id, plants: Q.bestPower(S, p), ...(o ? { sell: o.price > 2 || S.endTriggered } : {}) }; }
 
+  /* promo cards (DEC-057), the night game's valuation: an extra auction is worth a fixed sum that grows with the rounds left */
+  function promoBid(S, p) { const x = S.xauc, k = PROMO_BY_ID[x.card], left = S.endTriggered ? 1 : Math.max(1, 12 - S.round);
+    const v0 = { sub: 10 + Math.min(left, 6) * 2 + (Q.capacity(p) <= p.cities.length ? 4 : 0), park: 12 + Math.min(left, 5) + (Q.maxCities(S) >= Q.rules(S).end - 4 ? 6 : 0),
+      contract: S.step === 1 ? 13 : 10, store: 11 + (p.plants.some(n => E.PLANTS[n].need) ? 2 : -6) }[k] || 10;
+    const max = Math.min(Math.round(v0 * (L(p, S).smart ? noise(S, p, 'x' + x.card) : 1)), p.money - reserve(S, p));
+    return x.high !== p.id && x.bid + 1 <= max && max >= 10 ? { type: 'XRAISE', pid: p.id, bid: Math.max(10, x.bid + 1) } : { type: 'XDROP', pid: p.id }; }
   function decide(S, pid) {
     const p = S.players[pid];
+    if (S.subPick === pid) return { type: 'SUBPICK', pid, plant: p.plants.filter(n => !E.PLANTS[n].mine).sort((a, b) => E.PLANTS[b].cities - E.PLANTS[a].cities || b - a)[0] };
+    if (S.xauc) return promoBid(S, p);
     switch (S.fsm) {
       case ST.SELECT: return auctionChoose(S, p);
       case ST.BID: return auctionBid(S, p);

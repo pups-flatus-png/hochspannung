@@ -11,6 +11,7 @@ import { CO_BH, MODE, MAP, RES_BH, PLANT_BH } from './tokens.js';
 import { MAPS } from './maps.js';
 import { D } from '../../studio/director.js';
 import { MAP_ID } from './mapdata.js';
+import { PROMOS } from '../../engine/engine.js';
 import { setLang } from './i18n.js';
 /* round 15 (user): on the deluxe maps garbage is natural gas, so every label says so */
 if (MAPS.find(m => m.id === MAP_ID)?.rules?.some(r => /natural gas/i.test(r.t))) { RES_BH.garbage.name = 'Natural gas'; PLANT_BH.garbage.label = 'Gas'; }
@@ -23,7 +24,7 @@ const LS = { get(k) { try { return JSON.parse(localStorage.getItem(k) || 'null')
    plant, new fuel fills picked plants first. So stores never reshuffle between phases (review: "coal was on both, now on one") */
 function prioView(C) { if (C.view.p11) return C; const v0 = C.view; const RS = ['coal', 'oil', 'garbage', 'uranium'];
   C.view = () => { const V = v0(); const pr = C.prio || []; const P = V.players[0]; const S = C.ES.players[0];
-    const burns = (n) => { const t = C.E.PLANTS[n].type; return RS.includes(t) ? [t] : t === 'hybrid' ? ['coal', 'oil'] : []; };
+    const burns = (n) => { const t = C.E.PLANTS[n].type; return RS.includes(t) ? [t] : t === 'hybrid' ? ['coal', 'oil'] : t === 'flux' ? RS : []; };
     const room = (n, st) => (C.E.PLANTS[n].store ?? C.E.PLANTS[n].need * 2) - RS.reduce((a, r) => a + (st[r] || 0), 0);
     const out = Object.fromEntries(S.plants.map(n => [n, { n, store: Object.fromEntries(burns(n).map(r => [r, C.split?.[n]?.[r] || 0])) }]));
     for (const n of S.plants) { let x = -room(n, out[n].store); for (const r of burns(n)) while (x > 0 && out[n].store[r] > 0) { out[n].store[r]--; x--; } } /* the cap shrank */
@@ -81,7 +82,7 @@ export function mountGame(host, o = {}) {
   function newGame(s) { if (s.map && s.map !== MAP_ID) { LS.set('gm2-15-next', s); location.reload(); return; } /* round 15: another map needs its data loaded first */
     cfg = s; MODE.classic = s.mode !== 'founders'; const cos = [s.me, ...s.rivals].slice(0, s.players); const seed = s.seed ?? o.seed ?? (Date.now() >>> 0);
     C = prioView(createController({ players: cos.length, humans: [0], seed, level: s.level })); T.recorded = false;
-    C.ES = C.E.newGame({ seed, regions: s.regions?.length ? s.regions.slice() : undefined, players: cos.map((co, i) => ({ name: CO_BH[co].name, co, ai: i ? s.level : null })) });
+    C.ES = C.E.newGame({ seed, promos: s.promos ? Object.keys(PROMOS) : undefined, regions: s.regions?.length ? s.regions.slice() : undefined, players: cos.map((co, i) => ({ name: CO_BH[co].name, co, ai: i ? s.level : null })) });
     T.mode = s.mode; save(); round(); }
   function round(at) { const fromTable = T.kind && T.kind !== 'start'; T.played = true; let ready; const built = new Promise(r => { ready = r; });
     swap('round', () => mountMoment(host, 'round', { C, at, auto: !!prefs.auto, ready: built, onDone: () => phase(true) }), fromTable ? 'in' : null);

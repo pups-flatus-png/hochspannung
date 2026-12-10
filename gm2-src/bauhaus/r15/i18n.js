@@ -94,7 +94,22 @@ const WORDS = {
 const COL = { Yellow: 'Gelb', Blue: 'Blau', Green: 'Grün', Red: 'Rot', Brown: 'Braun', Orange: 'Orange', Purple: 'Lila', You: 'Du' };
 const FUEL = { Coal: 'Kohle', Oil: 'Öl', Gas: 'Gas', Garbage: 'Müll', Uranium: 'Uran', Renewable: 'Erneuerbar', 'Coal or oil': 'Kohle oder Öl', coal: 'Kohle', oil: 'Öl', garbage: 'Müll', uranium: 'Uran' };
 const w = (s) => WORDS[s] || COL[s] || s;
+Object.assign(WORDS, {"Promo cards": "Promokarten", "Nine extras shuffled into the deck: the flux generator, extra auctions, events": "Neun Extras im Stapel: Flux-Generator, Zusatzversteigerungen, Ereignisse", "On": "An", "Off": "Aus", "Extra auction": "Zusatzversteigerung", "Opens at": "Startet bei", "High bid": "Höchstgebot", "Pass": "Passen", "Bidders": "Bieter", "Lower bid": "Gebot senken", "Raise bid": "Gebot erhöhen", "Attach the substation": "Umspannwerk anschließen", "Pick the plant that powers one more city.": "Wähle das Kraftwerk, das eine Stadt mehr versorgt.", "Any fuel": "Beliebig", "Flux generator": "Flux-Generator", "Substation": "Umspannwerk", "Amusement park": "Freizeitpark", "Supply contract": "Liefervertrag", "Warehouse": "Lagerhalle", "Taxes": "Steuern", "Fuel shortage": "Rohstoffmangel", "Fuel surplus": "Rohstoffüberschuss", "Industrial espionage": "Industriespionage", "Espionage": "Spionage", "Substation, next plant": "Umspannwerk, nächstes Kraftwerk", "Plant 33⅓. Burns 3 of any fuel, powers 6 cities. When revealed, the smallest plant leaves the market.": "Kraftwerk 33⅓. Verbrennt 3 beliebige Rohstoffe, versorgt 6 Städte. Beim Aufdecken fällt das kleinste Kraftwerk aus dem Markt.", "Attach it to one of your plants: that plant powers one more city.": "An eines deiner Kraftwerke gehängt, versorgt es eine Stadt mehr.", "Counts as one more city of yours. Not a plant, takes no slot, no connection.": "Zählt als eine Stadt mehr. Kein Kraftwerk, kein Platz, keine Anschlusskosten.", "You move one place back in turn order for good: earlier to fuel and building.": "Du rückst dauerhaft einen Platz nach hinten: früher an Rohstoffe und Bauplätze.", "Three extra storage spaces for any fuel.": "Drei zusätzliche Lagerplätze für beliebige Rohstoffe.", "From Step 2: everyone pays 20 % of their cash at the next bureaucracy. In Step 1 it goes under the deck.": "Ab Stufe 2 zahlt jeder bei der nächsten Bürokratie 20 % seines Bargelds. In Stufe 1 kommt sie unter den Stapel.", "The 3 cheapest units of the cheapest fuel leave the market (uranium: 1).": "Die 3 günstigsten Einheiten der billigsten Sorte verlassen den Markt (Uran: 1).", "3 units of the dearest fuel come from the supply into the market (uranium: 1).": "3 Einheiten der teuersten Sorte kommen aus dem Vorrat in den Markt (Uran: 1).", "From round 2 the last in turn order sees the top card of the deck. Buying a plant passes it forward.": "Ab Runde 2 sieht der Letzte der Reihenfolge die oberste Stapelkarte. Wer ein Kraftwerk kauft, gibt sie nach vorn weiter.", "Taxes in Step 1: under the deck": "Steuern in Stufe 1: unter den Stapel", "Taxes: 20 % of cash at the next bureaucracy": "Steuern: 20 % des Bargelds bei der nächsten Bürokratie"}); /* DEC-057: promo cards */
 const PAT = [
+  /* DEC-057: promo cards */
+  [/^(.+) revealed: extra auction from €10$/, (m, a) => `${w(a)} aufgedeckt: Zusatzversteigerung ab 10 €`],
+  [/^(.+) wins the (.+) for €(\d+)$/, (m, a, b, c) => `${w(a)} ersteigert ${w(b)} für ${c} €`],
+  [/^Nobody takes the (.+)$/, (m, a) => `Niemand nimmt ${w(a)}`],
+  [/^Flux generator revealed: plant (.+) leaves the market$/, (m, a) => `Flux-Generator aufgedeckt: Kraftwerk ${a} fällt aus dem Markt`],
+  [/^(.+): (\d+) (\w+) (leave|join) the market$/, (m, a, n, r, d) => `${w(a)}: ${n} ${FUEL[r] || r} ${d === 'leave' ? 'verlassen' : 'kommen in'} den Markt`],
+  [/^(.+) holds the espionage$/, (m, a) => `${w(a)} hat die Industriespionage`],
+  [/^(.+) attaches the substation to plant (.+)$/, (m, a, b) => `${w(a)} hängt das Umspannwerk an Kraftwerk ${b}`],
+  [/^Substation on (.+)$/, (m, a) => `Umspannwerk an ${a}`],
+  [/^Next card: (.+)$/, (m, a) => `Nächste Karte: ${w(a)}`],
+  [/^Bid €(\d+)$/, (m, a) => `${a} € bieten`],
+  [/^(.+) is deciding$/, (m, a) => `${w(a)} überlegt`],
+  [/^(.+) is choosing a plant$/, (m, a) => `${w(a)} wählt ein Kraftwerk`],
+  [/^Promo · (\d+)$/, (m, a) => `Promo · ${a}`],
   [/^Round (\d+)$/, (m, n) => `Runde ${n}`],
   [/^Step (\d+) of (\d+)$/, (m, a, b) => `Schritt ${a} von ${b}`],
   [/^Next · (.+)$/, (m, a) => `Weiter · ${w(a)}`],

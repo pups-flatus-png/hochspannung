@@ -31,6 +31,22 @@ const FSM_NEXT = {
   [ST.OVER]: [],
 };
 import { MAP_RULES } from './maprules.js';
+/* Promo cards (DEC-057), ported from Grid Master night (hochspannung/index.html PROMOS). Shuffled face down into the plant deck
+   when the setup switches them on (cfg.promos: list of keys); the espionage card has no deck card, it is always active.
+   auc: revealed → an extra auction from 10 €, clockwise from the first in turn order. ev: an event. */
+export const FLUX = 33.34; // plant "33⅓": minimum bid 33 €
+export const PROMOS = {
+  flux: { id: FLUX, kind: 'plant', name: 'Flux generator', de: 'Flux-Generator', text: 'Plant 33⅓. Burns 3 of any fuel, powers 6 cities. When revealed, the smallest plant leaves the market.' },
+  sub: { id: 101, kind: 'auc', name: 'Substation', de: 'Umspannwerk', text: 'Attach it to one of your plants: that plant powers one more city.' },
+  park: { id: 102, kind: 'auc', name: 'Amusement park', de: 'Freizeitpark', text: 'Counts as one more city of yours. Not a plant, takes no slot, no connection.' },
+  contract: { id: 103, kind: 'auc', name: 'Supply contract', de: 'Liefervertrag', text: 'You move one place back in turn order for good: earlier to fuel and building.' },
+  store: { id: 104, kind: 'auc', name: 'Warehouse', de: 'Lagerhalle', text: 'Three extra storage spaces for any fuel.' },
+  tax: { id: 105, kind: 'ev', name: 'Taxes', de: 'Steuern', text: 'From Step 2: everyone pays 20 % of their cash at the next bureaucracy. In Step 1 it goes under the deck.' },
+  short: { id: 106, kind: 'ev', name: 'Fuel shortage', de: 'Rohstoffmangel', text: 'The 3 cheapest units of the cheapest fuel leave the market (uranium: 1).' },
+  surplus: { id: 107, kind: 'ev', name: 'Fuel surplus', de: 'Rohstoffüberschuss', text: '3 units of the dearest fuel come from the supply into the market (uranium: 1).' },
+  spy: { id: null, kind: 'perm', name: 'Industrial espionage', de: 'Industriespionage', text: 'From round 2 the last in turn order sees the top card of the deck. Buying a plant passes it forward.' },
+};
+export const PROMO_BY_ID = Object.fromEntries(Object.entries(PROMOS).filter(([, v]) => v.id).map(([k, v]) => [v.id, k]));
 export { MAP_RULES };
 export class IllegalAction extends Error { constructor(reason, action) { super(reason); this.reason = reason; this.action = action; } }
 
@@ -44,6 +60,7 @@ export function createEngine(MAP) {
   const X = MAP_RULES[MAP.id] || {}; // this map's special rules (maprules.js); an empty object is the base game
   const BASE = Object.fromEntries(Object.entries(MAP.plants).map(([k, v]) => [Number(k), { n: Number(k), type: v[0], need: v[1], cities: v[2] }]));
   /* Australia: the uranium plants are mines (no fuel, power no city, sell uranium). India: garbage plants burn one more, store the same. */
+  BASE[FLUX] = { n: FLUX, type: 'flux', need: 3, cities: 6 }; // in the deck only with promo cards (setupDeck leaves it out)
   for (const q of Object.values(BASE)) { if (X.australia && q.type === 'uranium') Object.assign(q, { need: 0, mine: true }); if (X.india && q.type === 'garbage') Object.assign(q, { store: q.need * 2, need: q.need + 1 }); }
   const PLANTS = Object.fromEntries(Object.entries(BASE).map(([k, q]) => [k, { ...q }]));
   /* Northern Europe: each region in play swaps two plants for regional versions. PLANTS follows the last state the engine saw.
@@ -68,18 +85,20 @@ export function createEngine(MAP) {
   const plant = (n) => PLANTS[n];
   const rules = (S) => { const R = RULES_N[S.n] || RULES_N[4]; return X.s2?.[S.n] ? { ...R, s2: X.s2[S.n] } : R; };
   const activeIds = (S) => MAP.cities.filter(c => S.regions.includes(c.reg)).map(c => c.id);
-  const capacity = (p) => p.plants.reduce((s, n) => s + pc(PLANTS[n]), 0);
+  const pcp = (p, n) => pc(PLANTS[n]) + (p.sub === n ? 1 : 0); // a substation adds one city to its plant
+  const capacity = (p) => p.plants.reduce((s, n) => s + pcp(p, n), 0);
   const held = (p) => p.plants.filter(n => !PLANTS[n].mine).length; // mines do not count toward the plant limit
-  const cityCount = (p) => p.cities.length;
+  const cityCount = (p) => p.cities.length + (p.park ? 1 : 0); // the amusement park is one more city
   const maxCities = (S) => Math.max(0, ...S.players.map(cityCount));
   const isEco = (n) => PLANTS[n]?.type === 'eco';
   const mktSize = (S) => S.step === 3 ? X.step3Size || 6 : X.russia ? 6 : X.mktSize || 8;
   const buyN = (S) => X.china ? S.market.length : X.russia ? Math.min(S.step === 3 ? 4 : 3, S.market.length) : S.step === 3 ? S.market.length
     : X.ecoSlot && S.market.length > 4 && isEco(S.market[4]) ? 5 : 4;
   const buyable = (S) => S.market.slice(0, buyN(S));
-  const minBid = (S, n) => S.phase === 'auction' && S.discount === n ? 1 : n;
+  const minBid = (S, n) => S.phase === 'auction' && S.discount === n ? 1 : Math.floor(n); // the flux generator 33⅓ opens at 33
   /* nuclear-free regions: a uranium plant needs one of your cities outside them */
   const nukeOK = (p) => !X.noNuke || p.cities.some(c => !X.noNuke.includes(CITY[c].reg));
+  const fluxU = (p) => !X.noNuke || !p.cities.length || nukeOK(p); // flux burns uranium only where a uranium plant could run
   const canOwn = (S, p, n) => PLANTS[n].type !== 'uranium' || PLANTS[n].mine || nukeOK(p);
   const mk = (S, side) => side === 'north' ? S.resNorth : S.resMarket;
   const capOf = (r, side) => side === 'north' ? CAPN[r] : CAP[r];
@@ -93,9 +112,9 @@ export function createEngine(MAP) {
   const sideFor = (S, cart, p, side) => !S.resNorth ? 'south' : side || (cartCost(S, cart, p, 'north') < cartCost(S, cart, p, 'south') ? 'north' : 'south');
   const supply = (S, r) => TOT[r] - S.resMarket[r] - (S.resNorth?.[r] || 0) - S.players.reduce((s, p) => s + p.pool[r], 0);
   const resupply = (S, r) => (r === 'uranium' && S.noUranium) ? 0 : (X.resupply?.[S.n] || RESUPPLY[S.n])[r][S.step - 1];
-  function caps(p) { const c = { coal: 0, oil: 0, garbage: 0, uranium: 0, hybrid: 0 }; p.plants.forEach(n => { const q = PLANTS[n]; if (FREE(q.type) || q.mine) return; c[q.type] += q.store ?? q.need * 2; }); return c; }
+  function caps(p) { const c = { coal: 0, oil: 0, garbage: 0, uranium: 0, hybrid: 0, any: p.store || 0 }; p.plants.forEach(n => { const q = PLANTS[n]; if (FREE(q.type) || q.mine) return; c[q.type === 'flux' ? 'any' : q.type] += q.store ?? q.need * 2; }); return c; }
   function canHold(p, pool) { const c = caps(p); let ec = Math.max(0, pool.coal - c.coal), eo = Math.max(0, pool.oil - c.oil); const eg = Math.max(0, pool.garbage - c.garbage), eu = Math.max(0, pool.uranium - c.uranium);
-    let hy = c.hybrid; const x = Math.min(ec, hy); ec -= x; hy -= x; const y = Math.min(eo, hy); eo -= y; return ec + eo + eg + eu === 0; }
+    let hy = c.hybrid; const x = Math.min(ec, hy); ec -= x; hy -= x; const y = Math.min(eo, hy); eo -= y; return ec + eo + eg + eu <= c.any; } // flux and warehouse hold any fuel
   function clampPool(p) { let g = 0; const dropped = {}; while (!canHold(p, p.pool) && g++ < 300) { const c = caps(p), q = p.pool; const ov = r => q[r] - c[r]; const r = RES.filter(r => q[r] > 0).sort((a, b) => ov(b) - ov(a))[0]; if (!r) break; q[r]--; dropped[r] = (dropped[r] || 0) + 1; } return dropped; }
   /* shortest connection cost from p's network to every active city (Dijkstra) */
   function netPaths(S, p) {
@@ -123,11 +142,13 @@ export function createEngine(MAP) {
     return out.sort((a, b) => a.cost - b.cost || (a.jump ? 1 : 0) - (b.jump ? 1 : 0) || (a.city < b.city ? -1 : 1));
   }
   function powerOptions(S, p, nums, pool = p.pool) {
-    const need = { coal: 0, oil: 0, garbage: 0, uranium: 0 }; let h1 = 0, cities = 0;
-    for (const n of nums) { if (!p.plants.includes(n)) return null; const q = PLANTS[n]; cities += pc(q); if (FREE(q.type) || q.mine) continue; if (q.type === 'hybrid') h1 += q.need; else need[q.type] += q.need; }
+    const need = { coal: 0, oil: 0, garbage: 0, uranium: 0 }; let h1 = 0, hf = 0, cities = 0;
+    for (const n of nums) { if (!p.plants.includes(n)) return null; const q = PLANTS[n]; cities += pcp(p, n); if (FREE(q.type) || q.mine) continue; if (q.type === 'hybrid') h1 += q.need; else if (q.type === 'flux') hf += q.need; else need[q.type] += q.need; }
     if (RES.some(r => need[r] > pool[r])) return null;
     const lc = pool.coal - need.coal, lo = pool.oil - need.oil; const uc = Math.min(h1, lc), uo = h1 - uc; if (uo > lo) return null;
-    const use = { ...need }; use.coal += uc; use.oil += uo; return { use, cities, powered: Math.min(cities, cityCount(p)) };
+    const use = { ...need }; use.coal += uc; use.oil += uo;
+    for (const r of RES) { if (!hf) break; if (r === 'uranium' && !fluxU(p)) continue; const k = Math.min(hf, pool[r] - use[r]); use[r] += k; hf -= k; } if (hf) return null; // flux: any mix, cheapest kinds first
+    return { use, cities, powered: Math.min(cities, cityCount(p)) };
   }
   function bestPower(S, p) { let best = { nums: [], powered: 0, used: 0 }; const pl = p.plants;
     for (let m = 1; m < (1 << pl.length); m++) { const nums = pl.filter((_, i) => m & (1 << i)); const o = powerOptions(S, p, nums); if (!o) continue; const used = RES.reduce((s, r) => s + o.use[r], 0);
@@ -136,7 +157,8 @@ export function createEngine(MAP) {
   const rankPlayers = (S) => S.players.map(p => p.id).sort((a, b) => P(S, b).lastPowered - P(S, a).lastPowered || P(S, b).money - P(S, a).money || cityCount(P(S, b)) - cityCount(P(S, a)));
   /* whose input the game is waiting for */
   function actor(S) {
-    sync(S); switch (S.fsm) {
+    sync(S); if (S.fsm !== ST.OVER) { if (S.subPick != null) return S.subPick; if (S.xauc) return S.xauc.bidders[S.xauc.turn]; } // a promo card interrupts the phase
+    switch (S.fsm) {
       case ST.SELECT: return S.auc.chooser;
       case ST.BID: return S.auc.bidders[S.auc.turn];
       case ST.DISCARD: return S.auc.pid;
@@ -154,6 +176,9 @@ export function createEngine(MAP) {
     const pid = a.pid; if (!S.players[pid]) return no('unknown player');
     if (actor(S) !== pid) return no('not your turn');
     const p = P(S, pid);
+    if (S.subPick != null) return a.type === 'SUBPICK' ? (p.plants.includes(a.plant) && !PLANTS[a.plant].mine ? yes() : no('not one of your plants')) : no('attach the substation first');
+    if (S.xauc) { if (a.type === 'XDROP') return yes(); if (a.type !== 'XRAISE') return no('extra auction first');
+      return !Number.isInteger(a.bid) || a.bid < 10 || a.bid <= S.xauc.bid ? no('raise must beat the bid') : a.bid > p.money ? no('raise above cash') : yes(); }
     switch (a.type) {
       case 'PASS': if (S.fsm !== ST.SELECT) return no('cannot pass now'); if (mustBuyR1(S, pid)) return no('round 1: you must buy a plant'); return yes();
       case 'OPEN': { if (S.fsm !== ST.SELECT) return no('cannot open now'); if (!buyable(S).includes(a.plant)) return no('plant not buyable');
@@ -200,7 +225,13 @@ export function createEngine(MAP) {
       case 'RAISE': { const au = S.auc; au.bid = a.bid; au.high = p.id; E('BidPlaced', { pid: p.id, plant: au.plant, bid: a.bid }); advanceBid(S); break; }
       case 'DROP': { const au = S.auc; au.bidders.splice(au.bidders.indexOf(p.id), 1); E('BidDropped', { pid: p.id, plant: au.plant });
         if (au.bidders.length === 1) { award(S, au.bidders[0], E); break; } if (au.turn >= au.bidders.length) au.turn = 0; if (au.bidders[au.turn] === au.high) au.turn = (au.turn + 1) % au.bidders.length; break; }
-      case 'DISCARD': { p.plants = p.plants.filter(x => x !== a.plant); const dropped = clampPool(p); E('PlantDiscarded', { pid: p.id, plant: a.plant, dropped }); go(S, ST.SELECT); nextChooser(S, E); break; }
+      case 'XRAISE': { const x = S.xauc; x.bid = a.bid; x.high = p.id; E('PromoBid', { pid: p.id, promo: PROMO_BY_ID[x.card], bid: a.bid }); if (x.bidders.length === 1) { xAward(S, E); break; }
+        x.turn = (x.turn + 1) % x.bidders.length; if (x.bidders[x.turn] === x.high) x.turn = (x.turn + 1) % x.bidders.length; break; }
+      case 'XDROP': { const x = S.xauc; x.bidders.splice(x.bidders.indexOf(p.id), 1); E('PromoDropped', { pid: p.id, promo: PROMO_BY_ID[x.card] });
+        if (!x.bidders.length) { E('PromoGone', { promo: PROMO_BY_ID[x.card] }); S.xauc = null; startXAuc(S, E); break; }
+        if (x.bidders.length === 1 && x.high != null) { xAward(S, E); break; } if (x.turn >= x.bidders.length) x.turn = 0; if (x.high != null && x.bidders[x.turn] === x.high) x.turn = (x.turn + 1) % x.bidders.length; break; }
+      case 'SUBPICK': S.subPick = null; attachSub(p, a.plant, E); startXAuc(S, E); break;
+      case 'DISCARD': { p.plants = p.plants.filter(x => x !== a.plant); if (p.sub === a.plant) { p.sub = null; E('SubstationLost', { pid: p.id, plant: a.plant }); } const dropped = clampPool(p); E('PlantDiscarded', { pid: p.id, plant: a.plant, dropped }); go(S, ST.SELECT); nextChooser(S, E); break; }
       case 'BUY': { const cart = a.cart || {}; let total = 0; const got = {}; const side = sideFor(S, cart, p, a.side), m = mk(S, side);
         for (const r of RES) { const k = cart[r] || 0; if (!k) continue; const c = buyCost(S, r, k, p, side); total += c; m[r] -= k; p.pool[r] += k; got[r] = k; }
         p.money -= total; E('ResourcesBought', { pid: p.id, got, cost: total, ...(S.resNorth ? { side } : {}) }); nextSeq(S, E); break; }
@@ -220,9 +251,29 @@ export function createEngine(MAP) {
   /* ---------- phase machinery ---------- */
   function clockwise(S, from) { const st = S.seats, i = st.indexOf(from), o = []; for (let k = 0; k < st.length; k++) o.push(st[(i + k) % st.length]); return o; }
   function advanceBid(S) { const au = S.auc; au.turn = (au.turn + 1) % au.bidders.length; if (au.bidders[au.turn] === au.high) au.turn = (au.turn + 1) % au.bidders.length; }
-  function determineOrder(S, E) { S.order = S.players.map(p => p.id).sort((a, b) => cityCount(P(S, b)) - cityCount(P(S, a)) || Math.max(0, ...P(S, b).plants) - Math.max(0, ...P(S, a).plants)); E && E('OrderDetermined', { order: S.order.slice() }); }
+  function determineOrder(S, E) { S.order = S.players.map(p => p.id).sort((a, b) => cityCount(P(S, b)) - cityCount(P(S, a)) || Math.max(0, ...P(S, b).plants) - Math.max(0, ...P(S, a).plants)); contractShift(S); E && E('OrderDetermined', { order: S.order.slice() }); }
+  /* ---------- promo cards ---------- */
+  function contractShift(S) { const c = S.players.find(p => p.contract); if (!c) return; const i = S.order.indexOf(c.id); if (i >= 0 && i < S.order.length - 1) { S.order.splice(i, 1); S.order.splice(i + 1, 0, c.id); } }
+  function promoEvent(S, E, c) { const k = PROMO_BY_ID[c];
+    if (k === 'tax') { if (S.step === 1 && S.deck.length) { S.deck.push(c); E('PromoEvent', { promo: k, under: true }); } else { S.taxAt = S.phase === 'bureau' ? S.round + 1 : S.round; E('PromoEvent', { promo: k }); } return; }
+    if (k === 'short' || k === 'surplus') { const kinds = RES.filter(r => CAP[r]);
+      if (k === 'short') { const cand = kinds.filter(r => S.resMarket[r] > 0); if (!cand.length) return E('PromoEvent', { promo: k, n: 0 }); const r = cand.reduce((b, r) => (nextPrice(S, r) ?? 99) < (nextPrice(S, b) ?? 99) ? r : b, cand[0]);
+        const n = Math.min(r === 'uranium' ? 1 : 3, S.resMarket[r]); S.resMarket[r] -= n; E('PromoEvent', { promo: k, res: r, n }); }
+      else { const val = (r) => (S.resMarket[r] > 0 ? nextPrice(S, r) : null) ?? PRICES[r][CAP[r] - 1]; const r = kinds.reduce((b, r) => val(r) > val(b) ? r : b, kinds[0]);
+        const n = Math.max(0, Math.min(r === 'uranium' ? 1 : 3, supply(S, r), CAP[r] - S.resMarket[r])); S.resMarket[r] += n; E('PromoEvent', { promo: k, res: r, n }); }
+      return; }
+    (S.xq ??= []).push(c); E('PromoRevealed', { promo: k }); startXAuc(S, E); }
+  function startXAuc(S, E) { while (!S.xauc && S.xq?.length && S.fsm !== ST.OVER) { const c = S.xq.shift(); const bidders = clockwise(S, S.order[0]).filter(id => P(S, id).money >= 10);
+      if (!bidders.length) { E('PromoGone', { promo: PROMO_BY_ID[c], why: 'no cash' }); continue; } S.xauc = { card: c, bid: 9, high: null, bidders, turn: 0 }; E('PromoAuction', { promo: PROMO_BY_ID[c], bidders: bidders.slice() }); } }
+  function xAward(S, E) { const x = S.xauc, p = P(S, x.high), k = PROMO_BY_ID[x.card]; p.money -= x.bid; S.xauc = null; E('PromoWon', { pid: p.id, promo: k, price: x.bid });
+    if (k === 'sub') { const hp = p.plants.filter(n => !PLANTS[n].mine); if (!hp.length) p.subPend = true; else if (hp.length === 1) attachSub(p, hp[0], E); else { S.subPick = p.id; return; } } // with a choice the owner picks (SUBPICK)
+    else if (k === 'park') p.park = 1; else if (k === 'contract') { p.contract = true; contractShift(S); } else if (k === 'store') p.store = 3;
+    startXAuc(S, E); }
+  function attachSub(p, n, E) { p.sub = n; p.subPend = false; E('SubstationAttached', { pid: p.id, plant: n }); }
   function drawToMarket(S, E) {
     if (!S.deck.length) return; const c = S.deck.shift();
+    if (PROMO_BY_ID[c] && c !== FLUX) { promoEvent(S, E, c); return drawToMarket(S, E); } // a promo card is replaced at once
+    if (c === FLUX) { S.market.push(c); S.market.sort((a, b) => a - b); const x = S.market.shift(); if (x === S.discount) S.discount = null; E('PromoEvent', { promo: 'flux', removed: x }); return drawToMarket(S, E); }
     if (c === STEP3) { if (S.phase === 'auction') { S.step3Pending = true; S.deck = shuffle(S, S.deck.filter(x => x !== STEP3)); E('Step3Drawn', { pending: true }); } else startStep3(S, E); return; }
     S.market.push(c); S.market.sort((a, b) => a - b); E('PlantDrawn', { plant: c });
   }
@@ -230,7 +281,8 @@ export function createEngine(MAP) {
     const tgt = mktSize(S); while (S.market.length > tgt) removed.push(S.market.shift()); E('StepChanged', { step: 3, removed }); let g = 0; while (S.market.length < tgt && S.deck.length && g++ < 10) drawToMarket(S, E); }
   function removeLowCities(S, E) { if (X.china) return; let g = 0; while (S.market.length && S.market[0] <= maxCities(S) && g++ < 40) { const x = S.market.shift(); if (x === S.discount) S.discount = null; E('PlantRemoved', { plant: x, why: 'obsolete' }); drawToMarket(S, E); } }
   function startAuction(S, E) { S.phase = 'auction'; go(S, ST.SELECT); S.players.forEach(p => p.done = false); S.boughtAny = false; S.discount = X.noDiscount ? null : S.market[0] ?? null; S.discGone = false; S.passedOnce = false;
-    E('PhaseChanged', { phase: 'auction', discount: S.discount }); nextChooser(S, E); }
+    E('PhaseChanged', { phase: 'auction', discount: S.discount });
+    if (S.promos?.includes('spy') && S.round === 2 && S.spy == null) { S.spy = S.order[S.order.length - 1]; E('SpyGiven', { pid: S.spy }); } nextChooser(S, E); }
   function nextChooser(S, E) {
     const next = S.order.find(id => !P(S, id).done); if (next === undefined) return endAuction(S, E);
     if (!buyable(S).length && S.round > 1) { S.players.forEach(p => p.done = true); return endAuction(S, E); }
@@ -239,6 +291,8 @@ export function createEngine(MAP) {
   function award(S, pid, E) {
     const au = S.auc, p = P(S, pid); p.money -= au.bid; p.plants.push(au.plant); p.plants.sort((x, y) => x - y); S.market = S.market.filter(x => x !== au.plant); p.done = true; S.boughtAny = true;
     const disc = au.plant === S.discount; if (disc) S.discount = null; E('PlantWon', { pid, plant: au.plant, price: au.bid, discount: disc });
+    if (p.subPend && !PLANTS[au.plant].mine) attachSub(p, au.plant, E);
+    if (S.spy === pid) { const i = S.order.indexOf(pid); S.spy = S.order[(i - 1 + S.order.length) % S.order.length]; E('SpyGiven', { pid: S.spy }); }
     if (X.phaseOut39 && au.plant === 39 && !S.noUranium) { S.noUranium = true; E('UraniumStopped', { pid }); } // Italy: nuclear phase-out
     if (!(X.china && S.step < 3)) drawToMarket(S, E); removeLowCities(S, E); // China: bought plants are replaced only in bureaucracy
     if (held(p) > maxPlants(S)) { go(S, ST.DISCARD); S.auc = { mode: 'discard', pid, newPlant: au.plant }; return; }
@@ -267,6 +321,7 @@ export function createEngine(MAP) {
     if (!S.endTriggered && S.idle >= 3 && S.round >= 12) { S.endTriggered = true; E('EndTriggered', { idle: true }); }
     if (S.endTriggered) { finalCount(S, E); return endGame(S, E); }
     S.outage = !!(X.india && S.builtRound > 2 * S.n); if (S.outage) E('PowerOutage', { built: S.builtRound }); // India: everyone pays 3 € per city
+    if (S.taxAt != null && S.round >= S.taxAt) { S.taxAt = null; S.players.forEach(p => { const t = Math.floor(p.money / 5); p.money -= t; E('TaxPaid', { pid: p.id, tax: t }); }); }
     S.phase = 'bureau'; go(S, ST.BUREAU); S.seq = [...S.order]; S.powered = []; E('PhaseChanged', { phase: 'bureau' });
   }
   function finishBureau(S, E) {
@@ -297,7 +352,7 @@ export function createEngine(MAP) {
     const add = Math.max(min, target - S.market.length); for (let i = 0; i < add && S.step < 3 && S.deck.length; i++) drawToMarket(S, E);
     if (S.step < 3) while (S.market.length > target) E('PlantRemoved', { plant: S.market.shift(), why: 'china' }); }
   function finalCount(S, E) { S.players.forEach(p => { const o = powerOptions(S, p, bestPower(S, p)); p.lastPowered = o ? o.powered : 0; }); E('FinalCount', { powered: S.players.map(p => p.lastPowered) }); }
-  function endGame(S, E) { S.phase = 'end'; go(S, ST.OVER); S.ranking = rankPlayers(S); E('GameEnded', { ranking: S.ranking.slice(), powered: S.players.map(p => p.lastPowered), money: S.players.map(p => p.money) }); }
+  function endGame(S, E) { S.xauc = null; S.xq = []; S.subPick = null; S.phase = 'end'; go(S, ST.OVER); S.ranking = rankPlayers(S); E('GameEnded', { ranking: S.ranking.slice(), powered: S.players.map(p => p.lastPowered), money: S.players.map(p => p.money) }); }
 
   /* ---------- setup ---------- */
   function pickRegions(S, k) {
@@ -317,6 +372,8 @@ export function createEngine(MAP) {
       deck: [], market: [], discount: null, discGone: false, boughtAny: false, step3Pending: false, resMarket: { ...MAP.start }, owners: {}, regions: [],
       order: [], seats: [], auc: null, seq: [], seqIdx: 0, powered: [], endTriggered: false, idle: 0, lastTot: 0, builtRound: 0, ranking: null };
     const R = rules(S); setupDeck(S, R);
+    S.promos = (cfg.promos || []).filter(k => PROMOS[k]);
+    for (const k of S.promos) { const id = PROMOS[k].id; if (id == null) continue; const hi = Math.max(1, S.deck.length - (S.deck[S.deck.length - 1] === STEP3 ? 1 : 0)); S.deck.splice(1 + rnd(S, hi), 0, id); } // never on top, never under a last Step 3 card
     const okRegs = cfg.regions && cfg.regions.length === R.regions && (!X.mustRegion || cfg.regions.includes(X.mustRegion));
     S.regions = okRegs ? cfg.regions.slice() : pickRegions(S, R.regions); sync(S);
     if (X.north) S.resNorth = { coal: 0, oil: 0, garbage: 0, uranium: 0, ...X.north.start };
@@ -328,7 +385,7 @@ export function createEngine(MAP) {
   }
   /* the plant deck: base game, or a map's own deck (from the original game's setup rules) */
   function setupDeck(S, R) {
-    const n = S.n, asc = (a, b) => a - b, all = Object.keys(BASE).map(Number).sort(asc), eco = (k) => BASE[k].type === 'eco';
+    const n = S.n, asc = (a, b) => a - b, all = Object.keys(BASE).map(Number).filter(k => k !== FLUX).sort(asc), eco = (k) => BASE[k].type === 'eco';
     let pool = all.filter(k => !(X.removed || []).includes(k) && !(X.hold || []).includes(k));
     let market, deck;
     if (X.deck === 'china') { const rm = n <= 3 ? [3, 4, 9, 11, 16, 18, 20, 24, 30, 33, 46] : n === 4 ? [3, 4, 11, 18, 24, 33, 46] : [3, 4, 33]; pool = all.filter(k => !rm.includes(k));
@@ -357,5 +414,5 @@ export function createEngine(MAP) {
     if (S.step < 3 && S.market.length > Math.max(8, X.mktSize || 0)) throw new Error('market too large'); for (let i = 1; i < S.market.length; i++) if (S.market[i - 1] > S.market[i]) throw new Error('market unsorted');
   }
 
-  return { PLANTS, CAP, PRICES, CITY, ADJ, X, newGame, validate, apply, actor, queries: { buyable, buyN, minBid, buyCost, nextPrice, caps, canHold, supply, buildOptions, powerOptions, bestPower, capacity, cityCount, maxCities, activeIds, rankPlayers, linkPath, mustBuyR1, rules, canOwn, held, resupply, openSlots, sideFor, mineOffer } };
+  return { PLANTS, CAP, PRICES, CITY, ADJ, X, newGame, validate, apply, actor, queries: { fluxU, buyable, buyN, minBid, buyCost, nextPrice, caps, canHold, supply, buildOptions, powerOptions, bestPower, capacity, cityCount, maxCities, activeIds, rankPlayers, linkPath, mustBuyR1, rules, canOwn, held, resupply, openSlots, sideFor, mineOffer } };
 }

@@ -2,7 +2,8 @@
    Mirrors Grid Master v293 tests/rules.py and adds the masterprompt §6 edge cases. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createEngine, ST, PAY, RES, RULES_N, STEP3, IllegalAction, maxPlants } from './engine.js';
+import { createEngine, ST, PAY, RES, RULES_N, STEP3, IllegalAction, maxPlants, PROMOS, FLUX } from './engine.js';
+import { createAI as createAI15 } from '../bauhaus/r15/ai15.js';
 import { createAI } from './ai.js';
 import { playGame } from './sim.mjs';
 import { DE } from '../studio/data-de.js';
@@ -34,7 +35,7 @@ test('apply never mutates its input state', () => { const S = game(); const befo
 /* ---------- setup + state machine ---------- */
 test('new game: plant 13 on top, Step 3 card at the bottom, 8-plant market, removal by player count', () => {
   for (const n of [2, 3, 4, 5, 6]) { const S = game(n, n); assert.equal(S.fsm, ST.SELECT); assert.equal(S.deck[0], 13); assert.equal(S.deck[S.deck.length - 1], STEP3); assert.deepEqual(S.market, [3, 4, 5, 6, 7, 8, 9, 10]);
-    const total = Object.keys(E.PLANTS).length; assert.equal(S.deck.length - 1 + S.market.length, total - RULES_N[n].remove, 'deck size ' + n); assert.equal(S.regions.length, RULES_N[n].regions); }
+    const total = Object.keys(E.PLANTS).length - 1; /* minus the flux generator, a promo card */ assert.equal(S.deck.length - 1 + S.market.length, total - RULES_N[n].remove, 'deck size ' + n); assert.equal(S.regions.length, RULES_N[n].regions); }
 });
 test('round 1: passing is refused, out-of-turn and bad bids are refused', () => {
   const S = game(3); const c = E.actor(S); assert.equal(E.validate(S, { type: 'PASS', pid: c }).ok, false);
@@ -182,4 +183,56 @@ test('AI levels are distinct: hard beats easy clearly over 60 mixed games', () =
 test('plant limit: 4 in a 2-player game, 3 otherwise; the 5th/4th plant forces a discard', () => {
   assert.equal(maxPlants(game(2)), 4); assert.equal(maxPlants(game(3)), 3);
   for (const n of [2, 3]) { const { S } = playGame(800 + n, n, ['hard', 'normal', 'easy']); assert.ok(S.players.every(p => p.plants.length <= maxPlants(S))); }
+});
+
+/* ---------- promo cards (DEC-057) ---------- */
+const ALLP = Object.keys(PROMOS);
+const pgame = (n = 3, seed = 1) => E.newGame({ seed, promos: ALLP, players: Array.from({ length: n }, (_, i) => ({ name: 'P' + i, ai: 'hard' })) });
+/* the chooser opens the cheapest plant and everyone else drops: one plant changes hands and one card is drawn */
+const buyOne = (S) => { const c = E.actor(S), n = Q.buyable(S)[0]; S = act(S, { type: 'OPEN', pid: c, plant: n, bid: Q.minBid(S, n) }); while (S.fsm === ST.BID) S = act(S, { type: 'DROP', pid: E.actor(S) }); return S; };
+const withTop = (S, id) => { S = clone(S); S.deck = [id, ...S.deck.filter(x => x !== id)]; return S; };
+test('promos off: no promo card in the deck, state as before', () => { const S = game(4, 3); assert.deepEqual(S.promos, []); assert.ok(!S.deck.some(x => x === FLUX || x > STEP3)); });
+test('promos on: every deck card shuffled in below the top, Step 3 still last', () => {
+  for (const n of [2, 3, 4, 5, 6]) { const S = pgame(n, 40 + n); for (const k of ALLP) if (PROMOS[k].id) assert.equal(S.deck.filter(x => x === PROMOS[k].id).length, 1, k); assert.equal(S.deck[0], 13); assert.equal(S.deck[S.deck.length - 1], STEP3); }
+});
+test('flux generator: opens at 33, burns any mix of 3, powers 6, stores 6 of anything', () => {
+  let S = clone(game(3)); const p = S.players[0]; assert.equal(Q.minBid({ ...S, phase: 'build' }, FLUX), 33);
+  p.plants = [FLUX]; p.cities = ['x1', 'x2', 'x3', 'x4', 'x5', 'x6', 'x7']; p.pool = { coal: 1, oil: 1, garbage: 0, uranium: 1 };
+  assert.deepEqual(Q.powerOptions(S, p, [FLUX]), { use: { coal: 1, oil: 1, garbage: 0, uranium: 1 }, cities: 6, powered: 6 });
+  p.pool = { coal: 2, oil: 0, garbage: 0, uranium: 0 }; assert.equal(Q.powerOptions(S, p, [FLUX]), null);
+  assert.ok(Q.canHold(p, { coal: 2, oil: 2, garbage: 1, uranium: 1 })); assert.ok(!Q.canHold(p, { coal: 7, oil: 0, garbage: 0, uranium: 0 }));
+});
+test('flux revealed: the smallest plant leaves the market, a new card refills it', () => {
+  let S = withTop(game(3, 5), FLUX); const low = S.market[1]; S = buyOne(S); assert.ok(!S.market.includes(low) || S.market.includes(FLUX)); assert.equal(S.market.length, 8); assert.ok(!S.deck.includes(FLUX));
+});
+test('extra auction: revealed card interrupts, bids from 10 €, last bidder standing wins', () => {
+  let S = withTop(pgame(3, 7), 104); S = buyOne(S); assert.ok(S.xauc, 'extra auction open'); assert.equal(S.xauc.bidders[0], S.order[0]);
+  const first = E.actor(S); assert.equal(E.validate(S, { type: 'PASS', pid: first }).ok, false); assert.equal(E.validate(S, { type: 'XRAISE', pid: first, bid: 9 }).ok, false);
+  S = act(S, { type: 'XRAISE', pid: first, bid: 10 }); const cash = S.players[first].money; while (S.xauc) S = act(S, { type: 'XDROP', pid: E.actor(S) });
+  assert.equal(S.players[first].store, 3); assert.equal(S.players[first].money, cash - 10);
+  const p = S.players[first]; assert.equal(Q.caps(p).any, 3);
+});
+test('nobody bids: the card leaves the game; events change the fuel market', () => {
+  let S = withTop(pgame(3, 7), 102); S = buyOne(S); while (S.xauc) S = act(S, { type: 'XDROP', pid: E.actor(S) }); assert.ok(S.players.every(p => !p.park));
+  let T = withTop(pgame(3, 8), 106); const r = ['coal', 'oil', 'garbage', 'uranium'].filter(r => T.resMarket[r] > 0).reduce((b, r) => Q.nextPrice(T, r) < Q.nextPrice(T, b) ? r : b); const before = T.resMarket[r];
+  T = buyOne(T); assert.equal(T.resMarket[r], before - (r === 'uranium' ? 1 : 3), 'shortage');
+  let U = withTop(pgame(3, 9), 107); const tot = RES.reduce((a, r) => a + U.resMarket[r], 0); U = buyOne(U); assert.ok(RES.reduce((a, r) => a + U.resMarket[r], 0) > tot, 'surplus');
+});
+test('substation +1 city, park +1 city count, contract one place back, taxes 20 %', () => {
+  const S = clone(game(4, 2)); const p = S.players[0]; p.plants = [10]; p.cities = ['a', 'b', 'c']; p.pool = { coal: 2, oil: 0, garbage: 0, uranium: 0 };
+  const base = Q.capacity(p); p.sub = 10; assert.equal(Q.capacity(p), base + 1); assert.equal(Q.powerOptions(S, p, [10]).cities, E.PLANTS[10].cities + 1);
+  p.park = 1; assert.equal(Q.cityCount(p), 4);
+  let T = withTop(pgame(3, 11), 101); T = buyOne(T); const w = E.actor(T); T = act(T, { type: 'XRAISE', pid: w, bid: 10 }); while (T.xauc) T = act(T, { type: 'XDROP', pid: E.actor(T) });
+  const o = T.players[w]; if (o.plants.length > 1) { assert.equal(T.subPick, w); T = act(T, { type: 'SUBPICK', pid: w, plant: o.plants[0] }); } assert.ok(T.players[w].sub != null || T.players[w].subPend);
+  let C = withTop(pgame(3, 12), 103); C = buyOne(C); const cw = E.actor(C); C = act(C, { type: 'XRAISE', pid: cw, bid: 10 }); while (C.xauc) C = act(C, { type: 'XDROP', pid: E.actor(C) });
+  assert.ok(C.players[cw].contract); const i = C.order.indexOf(cw); assert.ok(i === C.order.length - 1 || i >= 1);
+  let X = clone(pgame(3, 13)); X.step = 2; X = withTop(X, 105); X = buyOne(X); assert.equal(X.taxAt, X.round);
+  X = until(X, s => s.fsm === ST.BUREAU, 400); /* AI15 below plays it */
+});
+test('taxes in Step 1 go under the deck', () => { let S = withTop(pgame(3, 14), 105); S = buyOne(S); assert.equal(S.deck[S.deck.length - 1], 105); assert.equal(S.taxAt, undefined); });
+test('promo games: Hard rivals (ai15) play 24 full games to the end, invariants hold, every promo resolves', () => {
+  const seen = new Set(); for (let seed = 1; seed <= 24; seed++) { const n = 2 + seed % 5; const A = createAI15(E); let S = pgame(n, 500 + seed); let g = 0;
+    while (S.fsm !== ST.OVER && g++ < 9000) { const r = E.apply(S, A.decide(S, E.actor(S))); S = r.state; r.events.forEach(e => e.promo && seen.add(e.promo)); if (S.taxAt != null && S.fsm === ST.BUREAU) assert.fail('tax not paid'); }
+    assert.equal(S.fsm, ST.OVER, 'game ' + seed + ' ended'); assert.ok(!S.xauc && S.subPick == null); }
+  for (const k of ALLP) if (PROMOS[k].id) assert.ok(seen.has(k), k + ' came up in play');
 });

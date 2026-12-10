@@ -1,0 +1,76 @@
+/* Round 16 (DEC-057): promo cards, brought back from Grid Master night and translated into the Bauhaus table.
+   The night look (gold dashed frame, a gold "P" dot) is not carried over: a promo card is a paper certificate in the plant
+   poster's frame. Ink border, the year it appeared, one geometric sign in a functional colour, the rule in a sentence.
+   The engine holds the rules (engine.js PROMOS); this module only draws the extra auction, the substation pick, the
+   chips that say what a company owns, and the one-line notices when a card is revealed. */
+import { PROMOS, PROMO_BY_ID, FLUX } from '../../engine/engine.js';
+import { PAL, CO_BH, coMark, fuel } from './tokens.js';
+
+const YEAR = { flux: 2008, sub: 2009, store: 2010, surplus: 2010, short: 2010, park: 2011, contract: 2011, spy: 2012, tax: 2013 };
+/* one sign per card, drawn in a 100-unit square: + for one more city, a house for the park, a step back for the contract */
+const SIGN = {
+  sub: `<circle cx="50" cy="50" r="38" fill="${PAL.red}"/><path d="M50 30V70M30 50H70" stroke="${PAL.paper}" stroke-width="10"/>`,
+  park: `<rect x="18" y="52" width="64" height="34" fill="${PAL.ink}"/><path d="M18 52A32 32 0 0 1 82 52Z" fill="${PAL.yellow}"/><rect x="44" y="66" width="12" height="20" fill="${PAL.yellow}"/>`,
+  contract: `<rect x="14" y="40" width="20" height="20" fill="${PAL.stone}"/><rect x="40" y="40" width="20" height="20" fill="${PAL.stone}"/><rect x="66" y="40" width="20" height="20" fill="${PAL.blue}"/><path d="M50 26H76V34" fill="none" stroke="${PAL.blue}" stroke-width="6"/><path d="M68 32L76 42L84 32Z" fill="${PAL.blue}"/>`,
+  store: `${[0, 1, 2].map(i => `<rect x="${14 + i * 25}" y="34" width="22" height="22" fill="none" stroke="${PAL.ink}" stroke-width="5"/>`).join('')}<rect x="10" y="62" width="80" height="8" fill="${PAL.ink}"/>`,
+  tax: `<rect x="16" y="16" width="68" height="68" fill="none" stroke="${PAL.ink}" stroke-width="6"/><path d="M24 76L76 24" stroke="${PAL.red}" stroke-width="10"/>`,
+  short: `<path d="M50 84L14 22H86Z" fill="${PAL.red}"/>`,
+  surplus: `<path d="M50 16L86 78H14Z" fill="${PAL.green}"/>`,
+  spy: `<path d="M10 50Q50 14 90 50Q50 86 10 50Z" fill="${PAL.ink}"/><circle cx="50" cy="50" r="15" fill="${PAL.paper}"/><circle cx="50" cy="50" r="7" fill="${PAL.ink}"/>`,
+  flux: `${['coal', 'oil', 'garbage', 'uranium'].map((r, i) => `<rect x="${i % 2 ? 54 : 14}" y="${i > 1 ? 54 : 14}" width="32" height="32" fill="${{ coal: PAL.ink2, oil: PAL.blue, garbage: PAL.yellow, uranium: PAL.red }[r]}"/>`).join('')}<circle cx="50" cy="50" r="13" fill="${PAL.paper}"/>`,
+};
+export const pn = (n) => n === FLUX ? '33⅓' : n; /* the flux generator's number */
+const sign = (k, s) => `<svg class="px-sg" viewBox="0 0 100 100" width="${s}" height="${s}" aria-hidden="true">${SIGN[k]}</svg>`;
+/* the certificate: same frame and type as the plant poster (.po), paper ground */
+export function promoCard(k, o = {}) { const P = PROMOS[k];
+  return `<div class="px16 ${o.size || 'md'}" data-k="${k}"><div class="px-top">${sign(k, o.size === 'sm' ? 34 : 56)}<span class="px-y lbl">Promo · <span class="num">${YEAR[k]}</span></span></div>
+    <b class="px-n">${P.name}</b><p class="px-t">${P.text}</p></div>`; }
+/* what a company owns: one small chip each */
+export function promoChips(S, p, E) { const c = [];
+  if (p.sub != null) c.push(['sub', `Substation on ${pn(p.sub)}`]); else if (p.subPend) c.push(['sub', 'Substation, next plant']);
+  if (p.park) c.push(['park', 'Amusement park']); if (p.contract) c.push(['contract', 'Supply contract']); if (p.store) c.push(['store', 'Warehouse']);
+  if (S.spy === p.id) c.push(['spy', S.deck.length ? `Next card: ${S.deck[0] === 99 ? 'Step 3' : PROMO_BY_ID[S.deck[0]] && S.deck[0] !== FLUX ? PROMOS[PROMO_BY_ID[S.deck[0]]].name : pn(S.deck[0])}` : 'Espionage']);
+  return c.length ? `<ul class="pxc16">${c.map(([k, t]) => `<li>${sign(k, 18)}<span>${t}</span></li>`).join('')}</ul>` : ''; }
+/* the line shown when a card is revealed or decided */
+export function promoNote(e, S) { const who = (pid) => CO_BH[S.players[pid].co].name, nm = (k) => PROMOS[k].name;
+  switch (e.type) {
+    case 'PromoRevealed': return `${nm(e.promo)} revealed: extra auction from €10`;
+    case 'PromoWon': return `${who(e.pid)} wins the ${nm(e.promo)} for €${e.price}`;
+    case 'PromoGone': return `Nobody takes the ${nm(e.promo)}`;
+    case 'PromoEvent': return e.promo === 'flux' ? `Flux generator revealed: plant ${pn(e.removed)} leaves the market` : e.promo === 'tax' ? (e.under ? 'Taxes in Step 1: under the deck' : 'Taxes: 20 % of cash at the next bureaucracy')
+      : `${nm(e.promo)}: ${e.n} ${e.res} ${e.promo === 'short' ? 'leave' : 'join'} the market`;
+    case 'TaxPaid': return null;
+    case 'SpyGiven': return `${who(e.pid)} holds the espionage`;
+    case 'SubstationAttached': return `${who(e.pid)} attaches the substation to plant ${pn(e.plant)}`;
+  } return null; }
+
+/* the extra auction and the substation pick: a panel over the table while the card is open.
+   draw() returns true while a promo decision is pending (so the phase screen does not draw its own controls). */
+export function promoPanel({ root, C, ME, human, poster }) { let el = null, bid = 10, card = null;
+  const h = (cls, html) => { const e = document.createElement('div'); e.className = cls; e.innerHTML = html; return e; };
+  function close() { if (!el) return; const x = el; el = null; card = null; x.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'both' }).finished.then(() => x.remove()); }
+  function draw() { const S = C.ES; const x = S.xauc, pick = S.subPick;
+    if (!x && pick == null) { close(); return false; }
+    const mine = (x ? x.bidders[x.turn] : pick) === ME, k = x ? PROMO_BY_ID[x.card] : 'sub';
+    if (!el) { el = h('xa16', ''); el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); root.appendChild(el); el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, fill: 'both' }); }
+    if (card !== k + (x ? x.card : 'p')) { card = k + (x ? x.card : 'p'); bid = 10; }
+    let body;
+    if (x) { const min = Math.max(10, x.bid + 1); bid = Math.max(bid, min); const cash = S.players[ME].money;
+      body = `<div class="xa-l">${promoCard(k)}</div><div class="xa-r"><span class="lbl">Extra auction</span>
+        <div class="xa-bid"><span class="lbl">${x.high == null ? 'Opens at' : 'High bid'}</span><b class="num">€${x.high == null ? 10 : x.bid}</b>${x.high != null ? `<span class="xa-hi">${coMark(S.players[x.high].co, 26)}${CO_BH[S.players[x.high].co].name}</span>` : ''}</div>
+        <ol class="xa-who" aria-label="Bidders">${S.players.map(p => { const inn = x.bidders.includes(p.id); return `<li class="${inn ? '' : 'out'}${x.bidders[x.turn] === p.id ? ' now' : ''}" title="${CO_BH[p.co].name}">${coMark(p.co, 30)}</li>`; }).join('')}</ol>
+        ${mine ? `<div class="xa-step"><button class="xa-m" aria-label="Lower bid"${bid <= min ? ' disabled' : ''}>−</button><b class="num">€${bid}</b><button class="xa-p" aria-label="Raise bid"${bid + 1 > cash ? ' disabled' : ''}>+</button></div>
+          <div class="xa-go"><button class="btn xa-drop">Pass</button><button class="btn go xa-raise"${bid > cash ? ' disabled' : ''}>Bid €${bid}</button></div>`
+          : `<p class="xa-wait">${CO_BH[S.players[x.bidders[x.turn]].co].name} is deciding</p>`}</div>`; }
+    else { const p = S.players[pick];
+      body = `<div class="xa-l">${promoCard('sub')}</div><div class="xa-r"><span class="lbl">Attach the substation</span>
+        ${mine ? `<p class="xa-wait">Pick the plant that powers one more city.</p><div class="xa-pl">${p.plants.filter(n => !C.E.PLANTS[n].mine).map(n => `<button class="xa-pk" data-n="${n}" aria-label="Plant ${pn(n)}">${poster(C.E, n, { size: 'sm', slots: false })}</button>`).join('')}</div>`
+          : `<p class="xa-wait">${CO_BH[p.co].name} is choosing a plant</p>`}</div>`; }
+    el.innerHTML = `<div class="xa-card">${body}</div>`;
+    if (mine) { const q = (s) => el.querySelector(s);
+      if (x) { q('.xa-m').onclick = () => { bid--; draw(); }; q('.xa-p').onclick = () => { bid++; draw(); };
+        q('.xa-raise').onclick = () => human({ type: 'XRAISE', bid }); q('.xa-drop').onclick = () => human({ type: 'XDROP' }); setTimeout(() => q('.xa-raise')?.focus({ preventScroll: true }), 30); }
+      else el.querySelectorAll('.xa-pk').forEach(b => b.onclick = () => human({ type: 'SUBPICK', plant: Number(b.dataset.n) })); }
+    return true; }
+  return { draw, close };
+}
