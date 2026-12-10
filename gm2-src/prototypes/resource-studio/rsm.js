@@ -1,0 +1,124 @@
+/* Resource studio, motion questions (DEC-102): the real game runs in a frame, jumps to the resources phase of round 2,
+   lets the rivals buy as they really do, then presses "Your turn". Its build-up and hand-over are handed to the option
+   picked through a hook in bauhaus/r15/screen.js (window.GM2_RSM); E0 and H0 leave the game's own motion untouched. */
+import { CO_BH, PAL, coMark } from '../../bauhaus/r15/tokens.js';
+
+const $ = (s) => document.querySelector(s);
+let V = Math.min(2, Math.max(.25, +localStorage.getItem('gm2-rs-speed') || 1)), run = 0, ifr = null, win = null;
+export const speed = () => V;
+export function setSpeed(v) { V = Math.min(2, Math.max(.25, +v)); localStorage.setItem('gm2-rs-speed', V); director()?.then(m => { m.D.speed = V; }); }
+const director = () => win && new win.Function("return import('/studio/director.js')")();
+const T = (ms) => ms / V;
+const sleep = (ms) => new Promise(r => setTimeout(r, T(ms)));
+const until = async (f, ms = 60000) => { const t0 = Date.now(); while (!f()) { if (Date.now() - t0 > ms) return false; await new Promise(r => setTimeout(r, 80)); } return true; };
+
+function frame() { if (ifr) return ifr; ifr = document.createElement('iframe'); ifr.className = 'rs-stage rs-game'; ifr.title = 'The real game, resources phase';
+  $('#wrap').appendChild(ifr); const fit = () => { ifr.style.transform = $('#stage').style.transform; }; addEventListener('resize', fit); fit(); return ifr; }
+export function stop() { run++; if (ifr) { ifr.hidden = true; ifr.src = 'about:blank'; } win = null; $('#stage').hidden = false; }
+
+export async function play(id, cfg) { const my = ++run, f = frame(); $('#stage').hidden = true; f.hidden = false; f.style.transform = $('#stage').style.transform;
+  f.src = `../../game15.html?auto=1&nogate&guide=0&seed=4242&rs=${my}`;
+  await new Promise(r => { f.onload = r; }); if (my !== run) return; win = f.contentWindow;
+  const css = win.document.createElement('style'); css.textContent = CSS; win.document.head.appendChild(css);
+  win.GM2_RSM = { enter: cfg.build === 'E0' ? undefined : (x) => enter(x, cfg.build, my), hand: cfg.hand === 'H0' ? undefined : (x) => hand(x, cfg.hand, my), snap };
+  if (!await until(() => win?.jump && win.game?.C?.ES, 15000) || my !== run) return;
+  (await director()).D.speed = V; await sleep(300); if (my !== run) return;
+  win.jump(S => S.fsm === 'PHASE_3_BUY_RESOURCES' && S.round >= 2);
+  if (id !== 'hand') return;
+  await until(() => my !== run || win.document.querySelector('.commit .btn.go.brief13')); if (my !== run) return;
+  await sleep(900); if (my !== run) return; win.document.querySelector('.commit .btn.go.brief13')?.click(); }
+
+/* ---- helpers on the frame's own screen ---- */
+const CSS = `.rsm-fx { position: absolute; inset: 0; z-index: 60; pointer-events: none; overflow: hidden; }
+.rsm-fx > * { position: absolute; left: 0; top: 0; }
+@property --sx { syntax: '<length>'; inherits: false; initial-value: 0px; } @property --sy { syntax: '<length>'; inherits: false; initial-value: 0px; } @property --sr { syntax: '<length>'; inherits: false; initial-value: 0px; }
+.rsm-spot { width: 100%; height: 100%; background: radial-gradient(circle at var(--sx) var(--sy), transparent calc(var(--sr) - 2px), rgba(22,22,22,.62) var(--sr)); }
+.rsm-tp { display: flex; align-items: center; gap: 10px; padding: 6px 12px 6px 6px; background: ${PAL.white}; box-shadow: inset 0 0 0 3px ${PAL.ink}; font: 700 18px/1.1 var(--f-d, sans-serif); white-space: nowrap; }
+.rsm-tp small { display: block; font: 600 11px var(--f-t, sans-serif); letter-spacing: .08em; text-transform: uppercase; opacity: .7; }`;
+function kit(root) { const k = root.getBoundingClientRect().width / root.offsetWidth || 1, R0 = root.getBoundingClientRect();
+  const rel = (el) => { const b = el.getBoundingClientRect(); return { x: (b.left - R0.left) / k, y: (b.top - R0.top) / k, w: b.width / k, h: b.height / k }; };
+  let fx = root.querySelector('.rsm-fx'); if (!fx) { fx = root.ownerDocument.createElement('div'); fx.className = 'rsm-fx'; root.appendChild(fx); }
+  const mk = (tag, css = {}, html = '') => { const e = root.ownerDocument.createElement(tag); Object.assign(e.style, css); e.innerHTML = html; fx.appendChild(e); return e; };
+  return { rel, fx, mk }; }
+const MECH = 'cubic-bezier(.7,0,.2,1)', OUT = 'cubic-bezier(.16,1,.3,1)', STEP = 'steps(1, end)';
+const An = (el, kf, ms, o = {}) => el ? el.animate(kf, { easing: MECH, fill: 'backwards', ...o, duration: Math.max(1, T(ms)), delay: T(o.delay || 0) }).finished.catch(() => {}) : Promise.resolve();
+
+/* ---- build-up: the market arrives (rows .lr, units .lc i.av, your desk .you, rivals .rs6-c) ---- */
+async function enter({ root, dec, you, strip }, b, my) { await until(() => dec.querySelector('.lr[data-r] .lc'), 1500); await new Promise(r => requestAnimationFrame(r)); if (my !== run) return; const { rel, mk } = kit(root);
+  const rows = [...dec.querySelectorAll('.lr[data-r]')], units = (r) => [...r.querySelectorAll('.lc i.av, .lc i.buy')], lad = dec.querySelector('.lad');
+  An(dec.querySelector('.d-h'), [{ opacity: 0 }, { opacity: 1 }], 200);
+  [...strip.querySelectorAll('.rs6-c')].forEach((c, i) => An(c, [{ opacity: 0, transform: 'translateX(16px)' }, { opacity: 1, transform: 'none' }], 300, { delay: 200 + i * 90, easing: OUT }));
+  if (b === 'E1') { rows.forEach((r, ri) => { An(r, [{ transform: 'scaleY(0)', transformOrigin: '50% 100%' }, { transform: 'scaleY(1)', transformOrigin: '50% 100%' }], 320, { delay: ri * 100 });
+      r.querySelectorAll('.lr-h > *').forEach(x => An(x, [{ opacity: 0 }, { opacity: 1 }], 1, { delay: ri * 100 + 320, easing: STEP }));
+      units(r).forEach((u, j) => An(u, [{ transform: 'translateY(-10px)', opacity: 0 }, { transform: 'translateY(2px)', opacity: 1, offset: .7 }, { transform: 'none' }], 200, { delay: 420 + ri * 60 + j * 22 })); });
+    return An(you, [{ transform: 'translateY(-18px)', opacity: 0, filter: 'drop-shadow(0 18px 0 rgba(0,0,0,.10))' }, { transform: 'none', opacity: 1, filter: 'drop-shadow(0 0 0 rgba(0,0,0,0))' }], 400, { delay: 420 + rows.length * 60 + 300 }); }
+  if (b === 'E2') { rows.forEach((r, ri) => { const L = r.querySelector('.lr-l') || r, R = rel(L), d0 = ri * 140, len = 700;
+      const bar = mk('i', { width: '3px', height: R.h + 'px', top: R.y + 'px', background: PAL.red });
+      An(bar, [{ transform: `translateX(${R.x}px)` }, { transform: `translateX(${R.x + R.w}px)` }], len, { delay: d0, easing: 'linear', fill: 'both' }).then(() => bar.remove());
+      r.querySelectorAll('.lr-h > *').forEach(x => An(x, [{ opacity: 0 }, { opacity: 1 }], 1, { delay: d0, easing: STEP }));
+      r.querySelectorAll('.lc').forEach(c => { const X = rel(c); An(c, [{ opacity: 0 }, { opacity: 1 }], 1, { delay: d0 + len * Math.max(0, (X.x - R.x) / R.w), easing: STEP }); }); });
+    return An(you, [{ opacity: 0 }, { opacity: 1 }], 1, { delay: rows.length * 140 + 700, easing: STEP }); }
+  if (b === 'E3') { rows.forEach((r, ri) => { const R = rel(r); units(r).reverse().forEach((u, j) => { const X = rel(u);
+      An(u, [{ transform: `translateX(${R.x + R.w + 40 - X.x}px)` }, { transform: 'translateX(-3px)', offset: .85 }, { transform: 'none' }], 560, { delay: ri * 90 + j * 30, easing: OUT }); }); });
+    return An(you, [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], 320, { delay: 1100, easing: OUT }); }
+  const after = (ms) => rows.forEach((r, ri) => units(r).forEach((u, j) => An(u, [{ transform: 'translateY(-8px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 160, { delay: ms + ri * 50 + j * 10 })));
+  if (b === 'E4') { const M = rel(lad), S = Math.min(M.h, 300), sx = M.x + (M.w - S) / 2, sy = M.y + Math.min(M.h, 420) / 2 - S / 2;
+    rows.forEach(r => An(r, [{ opacity: 0 }, { opacity: 1 }], 1, { delay: 880, easing: STEP })); An(you, [{ opacity: 0 }, { opacity: 1 }], 1, { delay: 880, easing: STEP });
+    const sq = mk('i', { left: sx + 'px', top: sy + 'px', width: S + 'px', height: S + 'px', background: PAL.red });
+    await An(sq, [{ transform: 'scale(0) rotate(-90deg)' }, { transform: 'scale(1.04) rotate(0)', offset: .8 }, { transform: 'none' }], 380, { fill: 'both' });
+    await sleep(160); sq.remove(); if (my !== run) return;
+    const vis = rows.filter(r => rel(r).y < 760), n = vis.length || 1;
+    const bands = vis.map((r, i) => { const R = rel(r), d = mk('i');
+      return An(d, [{ left: sx + 'px', top: sy + i * S / n + 'px', width: S + 'px', height: S / n + 'px', background: PAL.red }, { left: R.x + 'px', top: R.y + 'px', width: R.w + 'px', height: R.h + 'px', background: PAL.red, offset: .7 }, { left: R.x + 'px', top: R.y + 'px', width: R.w + 'px', height: R.h + 'px', background: 'rgba(255,255,255,0)' }], 460, { delay: i * 40, fill: 'both' }).then(() => d.remove()); });
+    after(60); return Promise.all(bands); }
+  if (b === 'E5') { rows.forEach((r, ri) => r.querySelectorAll('.lc').forEach((c, j) => An(c, [{ transform: 'perspective(500px) rotateX(-92deg)', transformOrigin: '50% 100%' }, { transform: 'perspective(500px) rotateX(8deg)', transformOrigin: '50% 100%', offset: .75 }, { transform: 'none', transformOrigin: '50% 100%' }], 340, { delay: ri * 110 + j * 55, easing: 'cubic-bezier(.5,0,.4,1)' })));
+    return An(you, [{ transform: 'perspective(800px) rotateX(-80deg)', transformOrigin: '50% 100%' }, { transform: 'none', transformOrigin: '50% 100%' }], 420, { delay: 900 }); }
+  if (b === 'E6') { An(you, [{ transform: 'translateY(-700px)' }, { transform: 'none' }], 340, { delay: 480, easing: 'cubic-bezier(.55,0,1,.45)' });
+    await An(dec.querySelector('.r14-main'), [{ transform: 'translateY(-760px)' }, { transform: 'none' }], 360, { easing: 'cubic-bezier(.55,0,1,.45)' }); if (my !== run) return;
+    An(root, [{ transform: 'translateY(5px)' }, { transform: 'translateY(-2px)' }, { transform: 'none' }], 170, { easing: 'ease-out', fill: 'none' });
+    await sleep(460); if (my !== run) return; return An(root, [{ transform: 'translateY(3px)' }, { transform: 'none' }], 140, { easing: 'ease-out', fill: 'none' }); }
+  if (b === 'E7') { const all = rows.map((r, ri) => { const us = units(r); if (!us.length) return null; const R = rel(r.querySelector('.lr-l') || r), U0 = rel(us[0]);
+      const big = mk('div', { width: U0.w + 'px', height: U0.h + 'px', display: 'grid', placeItems: 'center' }, us[0].innerHTML), cx = R.x + R.w / 2 - U0.w / 2, cy = R.y + R.h / 2 - U0.h / 2;
+      us.forEach((u, j) => { const X = rel(u); An(u, [{ transform: `translate(${U0.x - X.x}px, 0) scale(.4)`, opacity: 0 }, { transform: 'none', opacity: 1 }], 300, { delay: ri * 160 + 760 + j * 14, easing: OUT }); });
+      return An(big, [{ transform: `translate(${cx}px, ${cy}px) scale(0)` }, { transform: `translate(${cx}px, ${cy}px) scale(3.6)`, offset: .3 }, { transform: `translate(${cx}px, ${cy}px) scale(3.6)`, offset: .55 }, { transform: `translate(${U0.x}px, ${U0.y}px) scale(1)` }], 760, { delay: ri * 160, fill: 'both' }).then(() => big.remove()); });
+    An(you, [{ opacity: 0 }, { opacity: 1 }], 300, { delay: rows.length * 160 + 900 }); return Promise.all(all); } }
+
+/* ---- hand-over: "What the rivals took" (ladders) becomes your shop (.ws13) when you press Your turn ---- */
+function snap({ root, dec, desk }) { const { rel } = kit(root), main = dec.querySelector('.r14-main'), cards = [...root.querySelectorAll('.rs6-c')], card = cards[cards.length - 1];
+  const name = card?.querySelector('.rs6-h > b')?.textContent?.trim(), co = Object.keys(CO_BH).find(k => CO_BH[k].name === name) || 'atom';
+  return { main: main && { el: main.cloneNode(true), r: rel(main), cls: desk.className, dcls: dec.className }, card: card && rel(card), co }; }
+async function hand({ root, dec, strip, commit, snap: S }, h, my) { const { rel, mk } = kit(root); await Promise.resolve(); if (my !== run) return;
+  const ws = dec.querySelector('.ws13'), main = dec.querySelector('.r14-main'), pc = dec.querySelector('.ws13-pc'), lever = dec.querySelector('.rf10-row'), go = commit.querySelector('.btn.go'), me = CO_BH.kohle;
+  const keys = [...dec.querySelectorAll('.ps13 button, .rf10')].concat(go ? [go] : []);
+  const ghost = () => { if (!S.main) return null; const w = mk('section', { width: S.main.r.w + 'px', height: S.main.r.h + 'px', transform: `translate(${S.main.r.x}px, ${S.main.r.y}px)`, display: 'block', overflow: 'hidden', background: PAL.paper });
+    w.className = S.main.cls; w.style.position = 'absolute'; const d = root.ownerDocument.createElement('div'); d.className = S.main.dcls; d.style.display = 'block'; d.appendChild(S.main.el); w.appendChild(d); return w; };
+  const C = S.card || { x: 900, y: 200, w: 300, h: 100 };
+  if (h === 'H1') { const g = ghost(); An(g, [{ opacity: 1 }, { opacity: 0 }], 400, { easing: 'ease-in-out', fill: 'both' }).then(() => g?.remove());
+    An(main, [{ opacity: 0 }, { opacity: 1 }], 400, { easing: 'ease-in-out' }); return An(go, [{ background: PAL.paper3, color: PAL.grey }, {}], 400, { delay: 200, easing: 'ease-in-out' }); }
+  if (h === 'H2') { const B = go ? rel(go) : { x: 600, y: 760, h: 60 }, x0 = C.x + 12, y0 = C.y + 12, x1 = B.x + 18, y1 = B.y + B.h / 2 - 11, land = 620;
+    const t = mk('i', { width: '22px', height: '22px', background: PAL.ink });
+    An(t, [{ transform: `translate(${x0}px, ${y0}px)` }, { transform: `translate(${(x0 + x1) / 2}px, ${Math.min(y0, y1) - 120}px)`, offset: .5 }, { transform: `translate(${x1}px, ${y1}px)`, offset: .88 }, { transform: `translate(${x1}px, ${y1 + 3}px)`, offset: .94 }, { transform: `translate(${x1}px, ${y1}px)` }], land, { fill: 'both' }).then(() => setTimeout(() => t.remove(), T(500)));
+    keys.forEach(k => An(k, [{ opacity: .2 }, { opacity: 1 }], 1, { delay: land, easing: STEP })); return An(go, [{ background: PAL.paper3, color: PAL.grey }, {}], 1, { delay: land, easing: STEP }); }
+  if (h === 'H3') { An(lever, [{ transform: 'translateY(-60px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 360, { easing: OUT });
+    An(commit, [{ transform: 'translateY(120px)' }, { transform: 'translateY(-4px)', offset: .78 }, { transform: 'none' }], 480, { delay: 60 });
+    return An(pc, [{ transform: 'translateY(420px)', filter: 'drop-shadow(0 26px 0 rgba(0,0,0,.10))' }, { transform: 'translateY(-6px)', filter: 'drop-shadow(0 3px 0 rgba(0,0,0,.14))', offset: .78 }, { transform: 'none', filter: 'drop-shadow(0 0 0 rgba(0,0,0,0))' }], 520); }
+  if (h === 'H4') { const g = ghost(); if (g) { g.style.transformOrigin = '50% 50%';
+      await An(g, [{ transform: `translate(${S.main.r.x}px, ${S.main.r.y}px) perspective(1400px) rotateX(0)` }, { transform: `translate(${S.main.r.x}px, ${S.main.r.y}px) perspective(1400px) rotateX(90deg)` }], 240, { easing: 'cubic-bezier(.6,0,1,1)', fill: 'both' }); g.remove(); }
+    if (my !== run) return; return An(main, [{ transform: 'perspective(1400px) rotateX(-90deg)' }, { transform: 'perspective(1400px) rotateX(6deg)', offset: .8 }, { transform: 'none' }], 340, { easing: 'cubic-bezier(0,0,.4,1)' }); }
+  if (h === 'H5') { const cash = strip.querySelector('.rf14-cash') || go, K = cash ? rel(cash) : { x: 1000, y: 600, w: 100, h: 60 }, x0 = C.x + 24, y0 = C.y + 24, x1 = K.x + K.w / 2, y1 = K.y + K.h / 2;
+    const d = mk('i', { width: '3200px', height: '3200px', margin: '-1600px 0 0 -1600px', borderRadius: '50%', background: me.col });
+    An(main, [{ opacity: 0 }, { opacity: 1 }], 1, { delay: 420, easing: STEP });
+    await An(d, [{ transform: `translate(${x0}px, ${y0}px) scale(0)` }, { transform: `translate(${x0}px, ${y0}px) scale(1)` }], 420, { fill: 'both' }); if (my !== run) return d.remove();
+    await sleep(140); if (my !== run) return d.remove();
+    await An(d, [{ transform: `translate(${x0}px, ${y0}px) scale(1)` }, { transform: `translate(${x1}px, ${y1}px) scale(0)` }], 420, { fill: 'both' }); return d.remove(); }
+  if (h === 'H6') { const H = rel(dec.querySelector('.d-h') || main), plate = (co, lbl) => `${coMark(co, 40)}<span><small>${lbl}</small>${CO_BH[co].name}</span>`;
+    const box = mk('div', { left: H.x + H.w - 290 + 'px', top: H.y + 'px', width: '280px', height: '56px', overflow: 'hidden' });
+    const a = root.ownerDocument.createElement('div'), b = root.ownerDocument.createElement('div'); a.className = b.className = 'rsm-tp'; a.style.position = b.style.position = 'absolute'; a.style.inset = b.style.inset = '0';
+    a.innerHTML = plate(S.co, 'Bought last'); b.innerHTML = plate('kohle', 'Your turn'); box.append(a, b);
+    An(a, [{ transform: 'none' }, { transform: 'translateX(110%)' }], 400, { fill: 'forwards' }); An(b, [{ transform: 'translateX(-110%)' }, { transform: 'none' }], 400, { delay: 80 });
+    keys.forEach((k, i) => An(k, [{ opacity: .15 }, { opacity: 1 }], 1, { delay: 620 + i * 90, easing: STEP }));
+    await sleep(620 + keys.length * 90 + 900); return box.remove(); }
+  if (h === 'H7') { const t = rel(pc || ws || main), sp = mk('i', {}); sp.className = 'rsm-spot';
+    const cx = C.x + C.w / 2 + 'px', cy = C.y + C.h / 2 + 'px', tx = t.x + t.w / 2 + 'px', ty = t.y + t.h / 2 + 'px';
+    await An(sp, [{ '--sx': cx, '--sy': cy, '--sr': '80px', opacity: 0 }, { '--sx': cx, '--sy': cy, '--sr': '80px', opacity: 1, offset: .2 }, { '--sx': tx, '--sy': ty, '--sr': '160px', opacity: 1, offset: .75 }, { '--sx': tx, '--sy': ty, '--sr': '1400px', opacity: 1 }], 1200, { fill: 'both', easing: 'ease-in-out' });
+    await An(sp, [{ opacity: 1 }, { opacity: 0 }], 200, { fill: 'both' }); return sp.remove(); } }

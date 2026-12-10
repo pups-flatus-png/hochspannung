@@ -186,3 +186,4 @@ body { margin: 0; background: var(--paper2); }
 .rs-sp input { accent-color: var(--red); width: 100%; min-height: 32px; }
 .rs-sp b { font-size: 16px; min-width: 52px; text-align: right; }
 .bh3 .rs-sp .k { min-height: 36px; padding: 0 10px; font-size: 15px; }
+.rs-game { border: 0; background: var(--paper); }
