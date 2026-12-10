@@ -892,9 +892,9 @@ const W = { R, K, FOV, onFrame: null, netSet: new Set(), inPlay: regOk,
   /* power: the current runs from the first city along the player's links; onEach(i) as each city lights */
   flow(ids, co, depth, onEach) { const p = PID[co]; if (p == null) return Promise.resolve(); const src = ids.slice().sort((a, b) => (depth?.[a] ?? 99) - (depth?.[b] ?? 99)).slice(0, 1); return power(p, ids, src, onEach); },
   glowAll(ids, co) { const p = PID[co]; if (p == null) return Promise.resolve(); return power(p, ids, ids.slice(0, 1), null, true); },
-  /* power phase (user, 10 Dec): the room falls to late dusk, a low warm key under a deep blue sky, so the lit network carries the scene */
+  /* power phase (user, 10 Dec; lighter after round 18 q05): the room falls to early evening, a warmer, lower key under a blue-grey sky; the lit network carries the scene */
   mono(on, ms = 700) { const L0 = LIGHT0, f0 = { key: LOOK.key.slice(), sky: LOOK.sky.slice(), ground: LOOK.ground.slice(), amb: LOOK.amb, board: LOOK.board, vig: LOOK.vig ?? .2 };
-    const f1 = on ? { key: L0.key.map((v, i) => v * [.36, .27, .2][i]), sky: [.2, .27, .46], ground: [.1, .1, .13], amb: (L0.amb ?? .3) * .75, board: (L0.board ?? 1) * .62, vig: (L0.vig ?? .2) + .14 }
+    const f1 = on ? { key: L0.key.map((v, i) => v * [.8, .7, .58][i]), sky: L0.sky.map((v, i) => lerp(v, [.42, .48, .66][i], .55)), ground: L0.ground.map(v => v * .78), amb: (L0.amb ?? .3) * .9, board: (L0.board ?? 1) * .86, vig: (L0.vig ?? .2) + .06 } /* q05 (DEC-063): early evening, a touch darker and warmer; everything stays readable */
       : { key: L0.key, sky: L0.sky, ground: L0.ground, amb: L0.amb, board: L0.board ?? 1, vig: L0.vig ?? .2 };
     const mix3 = (a, b, k) => a.map((v, i) => lerp(v, b[i], k));
     return tween(D.reduced ? 0 : ms * 1.6, k => { LOOK.key = mix3(f0.key, f1.key, k); LOOK.sky = mix3(f0.sky, f1.sky, k); LOOK.ground = mix3(f0.ground, f1.ground, k); LOOK.amb = lerp(f0.amb, f1.amb, k); LOOK.board = lerp(f0.board, f1.board, k); LOOK.vig = lerp(f0.vig, f1.vig, k); R.invalidate(); }, { ease: 'inout', hold: R.hold }); },

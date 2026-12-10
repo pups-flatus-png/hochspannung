@@ -169,6 +169,11 @@ export function mountScreen(host, o = {}) {
   raceB.onclick = () => { const was = stage.querySelector('.race16p:not(.out15)'); if (was) F.close(was, raceB); raceB.setAttribute('aria-expanded', !was); if (was) return;
     raceB.querySelector('.f11-art').innerHTML = raceArt(); const m = h('div', 'race16p', raceHTML()); m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', 'City race'); stage.appendChild(m); F.open(m, raceB); fold(m); };
   world.appendChild(raceB);
+  /* round 18 (q16, DEC-072): when a company is two cities or less from the end, the Race button turns its colour and says who */
+  const raceWarn = () => { const { end, rows } = raceInfo(), top = [...rows].sort((a, z) => z.n - a.n)[0], left = end - top.n, on = top.n > 0 && left <= 2 && left >= 0;
+    raceB.classList.toggle('warn18', on); raceB.style.setProperty('--wc', CO_BH[top.p.co].col); raceB.querySelector('.f11-art').innerHTML = raceArt();
+    raceB.querySelector('.f11-t small').textContent = on ? (top.pid === ME ? (left ? `You: ${left} to go` : 'You end it') : left ? `${nameOf(top.p.co)}: ${left} to go` : `${nameOf(top.p.co)} ends it`) : 'Cities to end'; };
+  raceWarn();
   /* DEC-051: the Rules button beside Race lists the active map's special rules (maps.js); a map without any shows no button.
      Its mark stacks the three Bauhaus shapes beside a red square that counts the rules; each rule in the banner gets the next shape. */
   const mapRules = MAPS.find(m => m.id === St().map)?.rules || [], mapName = MAPS.find(m => m.id === St().map)?.name || '';
@@ -181,8 +186,12 @@ export function mountScreen(host, o = {}) {
   rulesB.onclick = () => { const was = stage.querySelector('.rules17p:not(.out15)'); if (was) F.close(was, rulesB); rulesB.setAttribute('aria-expanded', !was); if (was) return;
     const m = h('div', 'rules17p', rulesHTML()); m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', mapName + ' special rules'); stage.appendChild(m); F.open(m, rulesB); fold(m); };
   if (mapRules.length) world.appendChild(rulesB);
+  /* round 18 (q15, DEC-071): on a map with special rules the banner opens once by itself at the start of the game and folds at the first tap */
+  if (mapRules.length && St().round === 1 && phase === 'auction' && !C.rulesSeen) { C.rulesSeen = true;
+    setTimeout(() => { if (!rulesB.isConnected || stage.querySelector('.rules17p')) return; rulesB.click();
+      const shut = () => { removeEventListener('pointerdown', shut, true); if (stage.querySelector('.rules17p:not(.out15)')) rulesB.click(); }; setTimeout(() => addEventListener('pointerdown', shut, true), 400); }, D.reduced ? 0 : 900); }
   let started15 = false;
-  function drawOrder() { const to = St().order.join(), ord = order(); if (swap15.busy) return;
+  function drawOrder() { raceWarn(); const to = St().order.join(), ord = order(); if (swap15.busy) return;
     const moved = swap15.C === C && swap15.shown && swap15.to !== to && swap15.shown.length === ord.length && !D.reduced;
     if (!started15) { paintOrder(moved ? swap15.shown : ord); return; } /* pre-mounted or behind the gate: show, but do not record, until the screen is in view */
     if (moved) { const old = swap15.shown; Object.assign(swap15, { to, shown: ord }); swapOrder(old, ord); return; }
