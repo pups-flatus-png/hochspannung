@@ -243,7 +243,8 @@ export function createAI(E) {
     }
     return { type: 'BUILD', pid: p.id, cities: list };
   }
-  function power(S, p) { return { type: 'POWER', pid: p.id, plants: Q.bestPower(S, p) }; }
+  /* Australia: sell unless the market pays only its floor (2 €) and the game goes on: holding lets the price climb */
+  function power(S, p) { const o = Q.mineOffer(S, p); return { type: 'POWER', pid: p.id, plants: Q.bestPower(S, p), ...(o ? { sell: o.price > 2 || S.endTriggered } : {}) }; }
 
   function decide(S, pid) {
     const p = S.players[pid];

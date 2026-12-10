@@ -26,7 +26,10 @@ test('Australia: uranium plants are mines, 17 is out, flat 20 € connection, ur
   p.cities = ['hobart']; S.owners.hobart = [0]; const far = Q.buildOptions(S, p).find(o => o.city === 'perth'); assert.equal(far.conn, 20);
   S = clone(S); S.umk = [0, 2, 2, 2, 2, 2]; S.players.forEach(q => q.plants = []); S.players[0].plants = [23]; const before = S.players[0].money;
   at(S, ST.BUREAU, 0); S.order = S.players.map(q => q.id); S.seq = S.order.slice(); S.powered = [1, 2, 3];
-  const r = E.apply(S, { type: 'POWER', pid: 0, plants: [] }); const sold = r.events.find(e => e.type === 'UraniumSold');
+  assert.equal(E.validate(S, { type: 'POWER', pid: 0, plants: [] }).ok, false, 'the owner must choose sell or hold');
+  assert.deepEqual(Q.mineOffer(S, S.players[0]), { mines: 1, cities: 3, price: UMK_P[0], income: UMK_P[0] * 3 });
+  const held = E.apply(S, { type: 'POWER', pid: 0, plants: [], sell: false }); assert.ok(held.events.some(e => e.type === 'UraniumHeld')); assert.equal(held.state.players[0].money, before + 10, 'holding earns nothing');
+  const r = E.apply(S, { type: 'POWER', pid: 0, plants: [], sell: true }); const sold = r.events.find(e => e.type === 'UraniumSold');
   assert.equal(sold.price, UMK_P[0]); assert.equal(sold.income, UMK_P[0] * 3);
   assert.equal(r.state.players[0].money, before + 10 + UMK_P[0] * 3);
   const T = game('au'); const c0 = Q.buyCost(T, 'coal', 1); T.co2 = true; assert.equal(Q.buyCost(T, 'coal', 1), c0 + 2);

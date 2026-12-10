@@ -176,7 +176,8 @@ export function createEngine(MAP) {
         return yes({ cost }); }
       case 'POWER': { if (S.fsm !== ST.BUREAU) return no('not the bureaucracy'); const nums = a.plants || []; if (new Set(nums).size !== nums.length) return no('plant listed twice');
         const o = nums.length ? powerOptions(S, p, nums) : { powered: 0 }; if (!o) return no('not enough fuel for that selection');
-        if (X.india) { const b = powerOptions(S, p, bestPower(S, p)); if (b && o.powered < b.powered) return no('India: power as many cities as you can'); } return yes(); }
+        if (X.india) { const b = powerOptions(S, p, bestPower(S, p)); if (b && o.powered < b.powered) return no('India: power as many cities as you can'); }
+        if (mineOffer(S, p) && typeof a.sell !== 'boolean') return no('decide whether your mines sell uranium'); return yes(); }
       default: return no('unknown action ' + a.type);
     }
   }
@@ -208,7 +209,7 @@ export function createEngine(MAP) {
           E('CityConnected', { pid: p.id, city: c, cost: o.cost, slot: o.slot, conn: o.conn, path, ...(o.jump ? { jump: true } : {}) }); }
         nextSeq(S, E); break; }
       case 'POWER': { const nums = a.plants || []; const o = nums.length ? powerOptions(S, p, nums) : { use: { coal: 0, oil: 0, garbage: 0, uranium: 0 }, powered: 0 };
-        RES.forEach(r => p.pool[r] -= o.use[r]); let inc = PAY[Math.min(o.powered, 20)]; if (S.outage) inc = Math.max(0, inc - 3 * p.cities.length); p.money += inc; p.lastPowered = o.powered; S.powered.push(p.id);
+        RES.forEach(r => p.pool[r] -= o.use[r]); let inc = PAY[Math.min(o.powered, 20)]; if (S.outage) inc = Math.max(0, inc - 3 * p.cities.length); p.money += inc; p.lastPowered = o.powered; S.powered.push(p.id); if (S.umk) p.sellU = a.sell === true; // Australia: sell or hold, chosen with Power
         if (nums.length) E('PlantFired', { pid: p.id, plants: nums.slice(), used: o.use, powered: o.powered }); E('IncomePaid', { pid: p.id, powered: o.powered, income: inc });
         if (S.powered.length === S.n) finishBureau(S, E); break; }
     }
@@ -283,7 +284,11 @@ export function createEngine(MAP) {
     S.round++; if (!X.orderAfterAuction) determineOrder(S, E); E('RoundStarted', { round: S.round }); startAuction(S, E);
   }
   /* Australia: a mine sells the uranium its cities could burn, at the highest empty space of the uranium market (2–7 €), every round */
+  /* what selling would pay now: the highest empty space times the cities the mines could power (price 0: the market is full) */
+  function mineOffer(S, p) { if (!S.umk) return null; const mines = p.plants.filter(n => PLANTS[n].mine); if (!mines.length) return null; const cities = mines.reduce((s, n) => s + PLANTS[n].cities, 0);
+    const i = S.umk.findLastIndex(x => x < 2), price = i < 0 ? 0 : UMK_P[i]; return { mines: mines.length, cities, price, income: price * cities }; }
   function mineSale(S, p, E) { const mines = p.plants.filter(n => PLANTS[n].mine); if (!mines.length) return; const c = mines.reduce((s, n) => s + PLANTS[n].cities, 0);
+    const sell = p.sellU; p.sellU = false; if (!sell) { E('UraniumHeld', { pid: p.id }); return; } // the owner chose to hold this round
     const i = S.umk.findLastIndex(x => x < 2); if (i < 0) return; const price = UMK_P[i]; p.money += price * c;
     for (let k = 0; k < mines.length; k++) { const j = S.umk.findLastIndex(x => x < 2); if (j < 0) break; S.umk[j]++; }
     E('UraniumSold', { pid: p.id, mines: mines.length, cities: c, price, income: price * c }); }
@@ -352,5 +357,5 @@ export function createEngine(MAP) {
     if (S.step < 3 && S.market.length > Math.max(8, X.mktSize || 0)) throw new Error('market too large'); for (let i = 1; i < S.market.length; i++) if (S.market[i - 1] > S.market[i]) throw new Error('market unsorted');
   }
 
-  return { PLANTS, CAP, PRICES, CITY, ADJ, X, newGame, validate, apply, actor, queries: { buyable, buyN, minBid, buyCost, nextPrice, caps, canHold, supply, buildOptions, powerOptions, bestPower, capacity, cityCount, maxCities, activeIds, rankPlayers, linkPath, mustBuyR1, rules, canOwn, held, resupply, openSlots, sideFor } };
+  return { PLANTS, CAP, PRICES, CITY, ADJ, X, newGame, validate, apply, actor, queries: { buyable, buyN, minBid, buyCost, nextPrice, caps, canHold, supply, buildOptions, powerOptions, bestPower, capacity, cityCount, maxCities, activeIds, rankPlayers, linkPath, mustBuyR1, rules, canOwn, held, resupply, openSlots, sideFor, mineOffer } };
 }
