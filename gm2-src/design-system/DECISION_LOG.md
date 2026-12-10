@@ -6,6 +6,7 @@ Sources: `BAUHAUS-BRIEF.md` (B), `studio/refs/*/notes.md` (N), `MOTION-TILES.md`
 
 | ID | Date | Decision | State | Refs | Source |
 |---|---|---|---|---|---|
+| DEC-095 | 2026-12-10 | Korea: while a rival buys fuel, the South and North markets stand side by side as on your own turn (read-only), instead of one above the other. Extends DEC-076. | impl | DEC-076 | User, chat |
 | DEC-094 | 2026-12-10 | The board stands off the sea: a sunk region keeps the light ivory body (no pigment, barely dimmed, regDim .88/.6 → .7/.96), set apart by its depth instead of darkness; exposure .8 → .9, vignette .3 → .2. Supersedes the "grey and darker" part of DEC-034. | impl | DEC-034, DEC-003 | User, chat (proposals 1 + 2) |
 | DEC-093 | 2026-12-10 | A long city name on the build key steps its type down (to 60 % at most) until it fits; never cut off. | impl | P-I | User, chat (screenshot "Build Clermont-Ferrand") |
 | DEC-092 | 2026-12-10 | Channels lie flat in the board across region seams: walls, ownership inlay and current core are built from short pieces that each follow their region's height; no more doubled lines or black blocks where a link crosses into a sunk region. | impl | DEC-034 | User, chat (screenshot) |

@@ -280,7 +280,7 @@
 .sd18 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; margin: 4px 0 8px; }
 .sd18 > p { grid-column: 1 / -1; margin: 0 0 8px; padding: 8px 12px; font-family: var(--f-d); font-size: 16px; font-weight: 700; background: var(--yellow); }
 .sd18-m { min-width: 0; display: grid; align-content: start; gap: 6px; }
-.screen .sd18 .sd18-h { display: grid; text-align: left; min-height: 48px; padding: 4px 12px; font-family: var(--f-d); font-size: 17px; font-weight: 700; background: var(--ink); color: var(--paper); }
+.sd18-h { margin: 0; } .screen .sd18 .sd18-h { display: grid; text-align: left; min-height: 48px; padding: 4px 12px; font-family: var(--f-d); font-size: 17px; font-weight: 700; background: var(--ink); color: var(--paper); }
 .screen .sd18 .sd18-h small { font-family: var(--f-b, inherit); font-size: 11px; font-weight: 500; color: var(--paper3, #D5D1C6); }
 .sd18 .lr[data-r] { cursor: pointer; position: relative; }
 .sd18 .lr[data-r]:active { transform: translateY(1px); }
@@ -360,3 +360,4 @@
 .rl19-pc { display: grid; gap: 4px; margin-top: 14px; padding-top: 12px; border-top: 2px solid var(--ink); } .rl19-pc > span { font-size: 13px; color: var(--grey, #6b6b6b); }
 .pc19-in header { padding-block: 12px; } .pc19-in footer { padding-block: 12px; }
 .pi19 .px16 .px-top { padding-right: 40px; }
+.sd19r .lr[data-r] { cursor: default; } .sd19r .lr[data-r]:active { transform: none; }
