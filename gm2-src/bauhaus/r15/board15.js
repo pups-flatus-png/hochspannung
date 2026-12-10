@@ -157,7 +157,12 @@ if (COMP === 'B' || COMP === 'S') { /* springs pull every link towards Lmin·(L/
   P0 = Q; }
 const SEC = DE.cities; /* centred on the whole map (the prototype centred one section) */
 const OX = SEC.reduce((a, c) => a + P0[c.id][0], 0) / SEC.length, OZ = SEC.reduce((a, c) => a + P0[c.id][1], 0) / SEC.length;
-const sh = ([x, z]) => [(x - OX) / KS, (z - OZ) / KS];
+/* round 18 (q06, DEC-064): dense maps draw their geography larger under the same architecture, so every podium reads ~smaller
+   against its neighbours. Measure: median link after the springs (5th-percentile link as the unit), relative to Germany's 75.5;
+   Korea 0.78, Quebec 0.81, Italy 0.82, Japan 0.85, Russia 0.87; maps as open as Germany or more stay at 1 */
+const PSC = (() => { const C = Object.fromEntries(DE.cities.map(c => [c.id, c])), L = DE.edges.map(([a, b]) => Math.hypot(C[a].x - C[b].x, C[a].y - C[b].y)).sort((a, b) => a - b);
+  const lm = L[Math.floor(L.length * .05)] || 1, T = L.map(l => lm * (l / lm) ** .6).sort((a, b) => a - b); return Math.min(1, Math.max(.78, (T[T.length >> 1] || 75.5) / 75.5)); })();
+const sh = ([x, z]) => [(x - OX) / (KS * PSC), (z - OZ) / (KS * PSC)];
 const P = Object.fromEntries(DE.cities.map(c => [c.id, sh(P0[c.id])]));
 const CITY = Object.fromEntries(DE.cities.map(c => [c.id, c]));
 const ADJ = {}; DE.edges.forEach(([a, b, w]) => { (ADJ[a] ??= []).push([b, w]); (ADJ[b] ??= []).push([a, w]); });
