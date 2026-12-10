@@ -361,3 +361,11 @@
 .pc19-in header { padding-block: 12px; } .pc19-in footer { padding-block: 12px; }
 .pi19 .px16 .px-top { padding-right: 40px; }
 .sd19r .lr[data-r] { cursor: default; } .sd19r .lr[data-r]:active { transform: none; }
+/* round 19 (DEC-096): Korea's two markets fit the fuel banner side by side: columns may shrink, the key rows tighten */
+.mkt9.kr17 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 20px; padding: 18px 18px 16px; }
+.mkt9.kr17 .mk9-h { flex-wrap: wrap; gap: 4px 12px; } .mk17-m { min-width: 0; }
+.kr17 .mk9-k { grid-template-columns: 22px minmax(0, 1fr) auto auto auto; gap: 6px; } .kr17 .mk9-k > svg { width: 22px; height: 22px; }
+.kr17 .mk9-k > b { font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kr17 .mk9-nx { font-size: 12px; white-space: nowrap; } .kr17 .mk9-nx b { font-size: 18px; } .kr17 .mk9-l { font-size: 12px; min-width: 0; white-space: nowrap; } .kr17 .mk9-up { font-size: 12px; padding: 2px 6px; }
+.kr17 .mk9-lad { gap: 3px; } .kr17 .mk9-c > div { padding: 2px; } .kr17 .mk9-c small { font-size: 12px; } .kr17 .mk9-c svg { max-width: 100%; }
+.kr17 .mk9-l { display: none; } .kr17 .mk9-k { grid-template-columns: 22px minmax(0, 1fr) auto auto; } /* the filled cells already count what is left */
