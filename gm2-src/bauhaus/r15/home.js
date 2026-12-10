@@ -203,7 +203,7 @@ export function mountMenu(root, o = {}) {
     items.forEach((it, i) => it.animate([{ transform: 'translateY(18px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 460, delay: (o.delay || 0) + 80 + i * 60, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'both' }));
     $('.h9-mapw').animate([{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0)' }], { duration: 560, delay: (o.delay || 0) + 100, easing: 'cubic-bezier(.7,0,.2,1)', fill: 'both' });
     const END = T0 + (art.maxD + 2) * STEP + 300; let t0 = null; let nextW = END;
-    const loop = (ts) => { if (!st.live) return; t0 ??= ts; const t = ts - t0 - (o.delay || 0); now = t; if (t < END + 200) u(Math.max(0, t));
+    const loop = (ts) => { if (!st.live) return; t0 ??= ts; const t = ts - t0 - (o.delay || 0); now = t; if (t < END + 200) u(Math.max(0, t)); else if (!st.drawn) { st.drawn = true; u(1e6); } /* q33: a late first frame (iPad waking, app in the background) jumped past the build-up and left the network undrawn, only the pulses running */
       if (t > nextW && sparks.filter(s => !s.big && !s.ring).length < 30) { wander(t); nextW = t + 180; }
       for (let i = sparks.length - 1; i >= 0; i--) { const s = sparks[i]; const k = (t - s.t0) / s.dur;
         if (s.ring) { if (k >= 1) { s.ring.remove(); sparks.splice(i, 1); continue; } const z = 10 + k * 60; s.ring.setAttribute('x', f1(s.x - z / 2)); s.ring.setAttribute('y', f1(s.y - z / 2)); s.ring.setAttribute('width', f1(z)); s.ring.setAttribute('height', f1(z)); s.ring.setAttribute('opacity', f1(1 - k)); continue; }
