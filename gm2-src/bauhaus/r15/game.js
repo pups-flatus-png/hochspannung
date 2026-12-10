@@ -44,7 +44,7 @@ export function mountGame(host, o = {}) {
   if (['cream', 'tone', 'color'].includes(prefs.map)) MAP.style = prefs.map; /* round 13 (q06): map style lives in Settings */
   const save = () => { if (C && cfg && phaseOf(C.ES) !== 'over') LS.set('gm2-14-save', { v: 1, cfg, ES: C.ES }); };
   const load = () => { const s = LS.get('gm2-14-save'); if (!s?.ES || !s.cfg || s.v !== 1) return false;
-    try { cfg = s.cfg; C = createController({ players: s.ES.players.length, humans: [0], seed: s.ES.seed, level: cfg.level }); prioView(C); C.ES = s.ES; C.lastSeen = { ...C.ES.resMarket }; T.mode = cfg.mode; MODE.classic = cfg.mode !== 'founders'; return phaseOf(C.ES) !== 'over'; }
+    try { cfg = s.cfg; C = createController({ players: s.ES.players.length, humans: s.ES.players.filter(p => !p.ai).map(p => p.id), seed: s.ES.seed, level: cfg.level }); prioView(C); C.ES = s.ES; C.lastSeen = { ...C.ES.resMarket }; T.mode = cfg.mode; MODE.classic = cfg.mode !== 'founders'; return phaseOf(C.ES) !== 'over'; }
     catch { C = null; LS.del('gm2-14-save'); return false; } };
   const resumeInfo = () => { let ES = C && phaseOf(C.ES) !== 'over' ? C.ES : LS.get('gm2-14-save')?.ES; if (!ES) return null;
     const me = ES.players[0], rk = C ? C.E.queries.rankPlayers(ES) : ES.players.map(p => p.id).sort((a, b) => ES.players[b].cities.length - ES.players[a].cities.length || ES.players[b].money - ES.players[a].money);
@@ -81,8 +81,9 @@ export function mountGame(host, o = {}) {
   function resume() { if (phaseOf(C.ES) === 'over') win(); else round(phaseOf(C.ES)); }
   function newGame(s) { if (s.map && s.map !== MAP_ID) { LS.set('gm2-15-next', s); location.reload(); return; } /* round 15: another map needs its data loaded first */
     cfg = s; MODE.classic = s.mode !== 'founders'; const cos = [s.me, ...s.rivals].slice(0, s.players); const seed = s.seed ?? o.seed ?? (Date.now() >>> 0);
-    C = prioView(createController({ players: cos.length, humans: [0], seed, level: s.level })); T.recorded = false;
-    C.ES = C.E.newGame({ seed, promos: Array.isArray(s.promos) ? s.promos : s.promos ? Object.keys(PROMOS) : undefined /* DEC-074: a chosen subset; true from older saves means all */, regions: s.regions?.length ? s.regions.slice() : undefined, players: cos.map((co, i) => ({ name: CO_BH[co].name, co, ai: i ? s.level : null })) });
+    const H = Math.max(1, Math.min(cos.length, s.humans || 1)); /* DEC-086 hot-seat: the first H seats are people */
+    C = prioView(createController({ players: cos.length, humans: Array.from({ length: H }, (_, i) => i), seed, level: s.level })); T.recorded = false;
+    C.ES = C.E.newGame({ seed, promos: Array.isArray(s.promos) ? s.promos : s.promos ? Object.keys(PROMOS) : undefined /* DEC-074: a chosen subset; true from older saves means all */, regions: s.regions?.length ? s.regions.slice() : undefined, players: cos.map((co, i) => ({ name: CO_BH[co].name, co, ai: i >= H ? s.level : null })) });
     T.mode = s.mode; save(); round(); }
   function round(at) { const fromTable = T.kind && T.kind !== 'start'; T.played = true; let ready; const built = new Promise(r => { ready = r; });
     swap('round', () => mountMoment(host, 'round', { C, at, auto: !!prefs.auto, ready: built, onDone: () => phase(true) }), fromTable ? 'in' : null);

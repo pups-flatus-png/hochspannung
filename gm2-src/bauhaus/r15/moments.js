@@ -114,7 +114,7 @@ export function mountMoment(host, kind = 'round', o = {}) {
       if (e.type === 'IncomePaid') r.inc += e.income; if (e.type === 'ResourcesBought') r.fuel += RES.reduce((a, x) => a + (e.got?.[x] || 0), 0); if (e.type === 'PlantWon') { r.spend += e.price; r.plants++; } }
     const wr = rec[w.i]; const best = Math.max(0, ...w.p.plants.map(pl => pl.n)); const dash = '—';
     root.style.setProperty('--c', CO_BH[co].col); root.style.setProperty('--k', CO_BH[co].ink);
-    const name = w.i === 0 ? 'You<br>win' : CO_BH[co].name.replace(' & ', ' &amp;<br>') + '<br>wins';
+    const name = w.i === 0 && S.players.filter(p => !p.ai).length < 2 ? 'You<br>win' : /* hot-seat (DEC-086): the winner by name */ CO_BH[co].name.replace(' & ', ' &amp;<br>') + '<br>wins';
     root.innerHTML = `<div class="w5-map w7-map"><canvas></canvas></div>
       <div class="w5-col w6-col w7-col"><span class="lbl">Game over · Round ${V.round}${LVN[o.level] ? ` · ${LVN[o.level]}` : ''}</span><div class="w5-mark">${coMark(co, 112)}</div>
         <h1 class="w5-h">${name}</h1>

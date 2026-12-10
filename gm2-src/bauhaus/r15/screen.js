@@ -45,7 +45,7 @@ const arcKF = (x0, y0, x1, y1, H, s0 = 1, s1 = 1) => Array.from({ length: 11 }, 
 /* swap: what the order strip last showed, kept across phase screens so a recalculated order can be animated on the next screen */
 const swap15 = { C: null, to: '', shown: null, busy: false };
 const DESK = { auction: 620, resources: 620, build: 480, power: 520 }; const DESK_RES = 1180; /* round 15 (review q16): in Resources the desk takes the whole width; the map waits behind "Show map" */
-const ME = 0;
+let ME = 0; /* the person at the iPad; in a hot-seat game (DEC-086) it changes hands when another person's turn comes */
 const up = (t) => `<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="${t ? 'M6 1 11 10H1Z' : 'M6 11 1 2h10Z'}" fill="currentColor"/></svg>`;
 const pad2 = (n) => String(n).padStart(2, '0');
 /* which build is running: version15.js names it as <unix time><letter>; shown as the date and time it was made */
@@ -315,9 +315,17 @@ export function mountScreen(host, o = {}) {
         const pid = E.actor(C.ES); drawOrder();
         if (pid === ME && !briefed) { briefed = true; const bf = BRIEF[phase]?.(); if (bf) { await brief(bf); if (!alive) return; } }
         if (pid === ME && gate) { const g = gate; gate = null; await g(); if (!alive) return; }
+        if (pid !== ME && C.humans?.has(pid)) { await handover(pid); if (!alive) return; ME = pid; drawYou(); drawOrder(); }
         if (!PX.draw()) render(); if (pid === ME) { if (T._lastA !== ME && started15) F.blink2(commit.querySelector('.go:not(:disabled)')); T._lastA = ME; return; } T._lastA = pid; /* LS17: your turn: only the next action blinks, twice */
         if (prefs.rivals === 'step') { if (!(await stepTap(pid))) return; } else await wait(fast() ? 120 : 1000); if (!alive) return; await act(AI.decide(C.ES, pid)); } }
     catch (e) { console.error(e); } finally { busy = false; } }
+  /* round 18 (q41, DEC-086): hot-seat. A full-screen plate in the next person's colour asks to pass the iPad; their tap takes over the desk */
+  const handover = (pid) => new Promise(res => { const co = St().players[pid].co, nm = nameOf(co);
+    const g = h('div', 'hs18', `<div class="hs18-in"><span class="hs18-mk">${coMark(co, 120)}</span><span class="lbl">Pass the iPad</span><h2>${nm}</h2><p>Your turn: ${PHASES[ph].name.toLowerCase()}</p><button class="btn go hs18-go">I am ${nm} · go ${arrow}</button></div>`);
+    g.style.setProperty('--c', CO_BH[co].col); g.style.setProperty('--k', CO_BH[co].ink || '#FFFFFF'); g.setAttribute('role', 'dialog'); g.setAttribute('aria-label', `${nm}'s turn`); root.appendChild(g);
+    A(g, [{ transform: 'translateX(-100%)' }, { transform: 'none' }], D.reduced ? 0 : 420, { easing: 'cubic-bezier(.7,0,.2,1)' });
+    const b = g.querySelector('.hs18-go'); setTimeout(() => b.focus({ preventScroll: true }), 40);
+    b.onclick = () => { A(g, [{ transform: 'none' }, { transform: 'translateX(100%)' }], D.reduced ? 0 : 360, { easing: 'cubic-bezier(.7,0,.2,1)', fill: 'forwards' }).then(() => g.remove()); res(); }; });
   /* round 10: "Step" rival turns: each rival move waits for the player's tap */
   function stepTap(pid) { return new Promise(res => { const p = C.ES.players[pid]; const b = h('button', 'step9', `<span class="lbl">Next move</span><b>${nameOf(p.co)}</b>${coMark(p.co, 30)}`);
     b.style.setProperty('--c', CO_BH[p.co].col); stage.appendChild(b); A(b, [{ transform: 'translateY(12px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 220);
@@ -687,7 +695,7 @@ export function mountScreen(host, o = {}) {
       if (!p.cities.length) all = all.slice().sort((x, y) => adjIn(Tt, y.city) - adjIn(Tt, x.city) || (x.city < y.city ? -1 : 1));
       return { all, Tt, p }; };
     /* round 18 (q31, DEC-080): the cities you were heading for (your four cheapest once you have a network), taken before your turn */
-    const plan18 = St().players[ME].cities.length ? new Set(optsFor([]).all.slice(0, 4).map(x => x.city)) : new Set(); const sniped18 = [];
+    const plan18 = St().players[ME].cities.length && !(C.humans?.size > 1) ? new Set(optsFor([]).all.slice(0, 4).map(x => x.city)) : new Set(); const sniped18 = [];
     const cityName = (id) => DE.cities.find(c => c.id === id)?.name || id;
     function recompute() { const { all, Tt, p } = optsFor([...built, ...sel].map(x => x.city));
       opts = all.slice(0, 10); routes = {}; opts.forEach(x => routes[x.city] = Q.linkPath(Tt, p, x.city)); [...built, ...sel].forEach(x => routes[x.city] = x.route); }
