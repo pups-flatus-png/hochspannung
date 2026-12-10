@@ -159,3 +159,30 @@ body { margin: 0; background: var(--paper2); }
 .bh3 .k { font-family: var(--f-d); padding: 0 18px; line-height: 1.1; white-space: nowrap; }
 .bh3 .pc .k { padding: 0 10px; } .bh3 .ct-q .k { padding: 0; }
 .bh3 .rs-qb { line-height: 1.2; padding: 10px 14px; }
+
+/* motion questions */
+.rv-r.act { background: var(--white); box-shadow: inset 4px 0 0 var(--c), inset 0 0 0 3px var(--ink); }
+.rs-stage.rival .pl17 { background: var(--paper2); }
+.rs-stage.rival[data-hand="H3"] .LA-p, .rs-stage.rival[data-hand="H3"] .LB-p, .rs-stage.rival[data-hand="H3"] .LC-p, .rs-stage.rival[data-hand="H3"] .LD-p { transform: translateY(150px); }
+.pt { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; background: var(--red); z-index: 3; pointer-events: none; }
+.hl { position: absolute; left: 0; right: 0; top: -6px; height: 4px; background: var(--brown); transform-origin: 0 50%; }
+.tok { position: absolute; left: 0; top: 0; z-index: 9; width: 22px; height: 22px; background: var(--ink); pointer-events: none; }
+.rs-act .k[aria-pressed="true"] { background: var(--ink); color: var(--white); }
+/* bold options */
+.band { position: absolute; z-index: 8; background: var(--red); pointer-events: none; }
+.iris { position: absolute; left: 0; top: 0; z-index: 9; width: 3200px; height: 3200px; margin: -1600px 0 0 -1600px; border-radius: 50%; background: var(--brown); pointer-events: none; }
+@property --sx { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --sy { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --sr { syntax: '<length>'; inherits: false; initial-value: 0px; }
+.spot { position: absolute; inset: 0; z-index: 9; pointer-events: none; background: radial-gradient(circle at var(--sx) var(--sy), transparent calc(var(--sr) - 2px), rgba(22,22,22,.62) var(--sr)); }
+.tpw { position: absolute; right: 24px; top: 262px; width: 276px; overflow: hidden; }
+.tp { display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: var(--white); box-shadow: inset 0 0 0 3px var(--ink), inset 0 -6px 0 var(--c); }
+.tp b { display: block; font: 700 20px var(--f-d); }
+.rvface { position: absolute; z-index: 5; display: grid; place-content: center; justify-items: center; gap: 8px; background: var(--c); color: var(--k); box-shadow: inset 0 0 0 3px var(--ink); transform-origin: 50% 50%; backface-visibility: hidden; }
+.rvface b { font: 700 28px var(--f-d); }
+.rvface span { font: 600 14px var(--f-t); opacity: .8; }
+.rs-sp { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 4px 10px; width: 100%; }
+.rs-sp .lbl { grid-column: 1 / -1; }
+.rs-sp input { accent-color: var(--red); width: 100%; min-height: 32px; }
+.rs-sp b { font-size: 16px; min-width: 52px; text-align: right; }
+.bh3 .rs-sp .k { min-height: 36px; padding: 0 10px; font-size: 15px; }
