@@ -157,6 +157,26 @@
 .rc16-f { display: flex; align-items: center; gap: 8px; margin: 10px 20px 0; padding-top: 12px; border-top: 3px solid var(--ink); font-size: 14px; }
 .rc16-sun { flex: none; width: 14px; height: 14px; border-radius: 50%; background: var(--yellow); box-shadow: 0 0 0 2px var(--ink); }
 
+/* DEC-051: the Rules button beside Race and its banner, as bold as Race (DEC-043): ink frame, hard offset shadow, primaries,
+   Futura. A red square counts the active map's special rules; each rule is marked with the next Bauhaus shape. */
+.rules17 { left: 208px; top: 84px; } /* under Race: the Market/Race row is full on the narrow board */
+.ph-resources .rules17 { display: flex; left: 249px; top: 12px; } /* Market is hidden here, so Rules joins the row */
+.rules17[aria-expanded="true"] { background: var(--yellow) !important; }
+.ph-resources .rules17p { top: 182px; } /* opens under its button, wherever the button sits */
+.rules17p { position: absolute; z-index: 30; left: 12px; top: 250px; width: 540px; max-height: calc(100% - 268px); overflow: auto; padding: 0 0 8px; background: var(--white); box-shadow: 0 0 0 3px var(--ink), 8px 8px 0 var(--ink); }
+.rl17-h { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 16px; padding: 14px 20px; background: var(--ink); color: var(--white); position: sticky; top: 0; z-index: 1; }
+.rl17-d { width: 68px; height: 68px; background: var(--red); color: var(--white); display: grid; place-items: center; }
+.rl17-d b { font-family: var(--f-d); font-weight: 700; font-size: 34px; line-height: 1; }
+.rl17-h div { display: grid; gap: 3px; } .rl17-h div > b { font-family: var(--f-d); font-weight: 700; font-size: 26px; letter-spacing: .01em; } .rl17-h div > span { font-size: 13px; color: #CFC9BC; }
+.rl17-l { list-style: none; margin: 0; padding: 0; }
+.rl17-l li { display: grid; grid-template-columns: 26px 1fr; gap: 16px; align-items: start; padding: 14px 20px; }
+.rl17-l li + li { border-top: 3px solid var(--ink); }
+.rl17-l li div { display: grid; gap: 4px; } .rl17-l li b { font-family: var(--f-d); font-weight: 700; font-size: 17px; line-height: 1.2; } .rl17-l li span { font-size: 14px; line-height: 1.4; color: var(--ink2, #3A3936); }
+.rl17-s { display: block; width: 26px; height: 26px; margin-top: 1px; }
+.rl17-circle { border-radius: 50%; background: var(--yellow); box-shadow: inset 0 0 0 2.5px var(--ink); }
+.rl17-square { background: var(--red); box-shadow: inset 0 0 0 2.5px var(--ink); }
+.rl17-tri { background: var(--blue); clip-path: polygon(50% 4%, 100% 96%, 0 96%); }
+
 /* the whole-map button joins the Market/Race row: same height and top, the same ink frame and hard offset shadow;
    black corners of the view around a yellow square of the map, inverted while the view is from above (user, 2026-12-09) */
 .screen .cam-ov { top: 12px !important; right: 16px !important; width: 60px !important; height: 60px !important; border-radius: 0 !important;

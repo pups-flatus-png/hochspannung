@@ -24,7 +24,7 @@ const LS = { get(k) { try { return JSON.parse(localStorage.getItem(k) || 'null')
 function prioView(C) { if (C.view.p11) return C; const v0 = C.view; const RS = ['coal', 'oil', 'garbage', 'uranium'];
   C.view = () => { const V = v0(); const pr = C.prio || []; const P = V.players[0]; const S = C.ES.players[0];
     const burns = (n) => { const t = C.E.PLANTS[n].type; return RS.includes(t) ? [t] : t === 'hybrid' ? ['coal', 'oil'] : []; };
-    const room = (n, st) => C.E.PLANTS[n].need * 2 - RS.reduce((a, r) => a + (st[r] || 0), 0);
+    const room = (n, st) => (C.E.PLANTS[n].store ?? C.E.PLANTS[n].need * 2) - RS.reduce((a, r) => a + (st[r] || 0), 0);
     const out = Object.fromEntries(S.plants.map(n => [n, { n, store: Object.fromEntries(burns(n).map(r => [r, C.split?.[n]?.[r] || 0])) }]));
     for (const n of S.plants) { let x = -room(n, out[n].store); for (const r of burns(n)) while (x > 0 && out[n].store[r] > 0) { out[n].store[r]--; x--; } } /* the cap shrank */
     for (const r of RS) { const has = () => S.plants.reduce((a, n) => a + (out[n].store[r] || 0), 0);

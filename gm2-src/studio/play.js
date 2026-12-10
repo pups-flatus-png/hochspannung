@@ -8,7 +8,7 @@ import { D, wait, cue } from './director.js';
 
 const ROSTER = ['kohle', 'eco', 'petro', 'atom', 'netz', 'recy'];
 const PHASE_VIEW = { auction: 'resources', resources: 'resources', build: 'build', bureau: 'power' };
-export const ENGINE = createEngine({ ...DE, id: 'de' });
+export const ENGINE = createEngine({ id: 'de', ...DE }); // the map's own id first: its special rules (engine/maprules.js) apply
 
 export function createController(cfg = {}) {
   const E = ENGINE, AI = createAI(E), Q = E.queries;
@@ -21,8 +21,8 @@ export function createController(cfg = {}) {
   function allocate(p) { // distribute the player's fuel pool over the plants that can store it (display only)
     const pool = { ...p.pool }; const out = p.plants.map(n => ({ n, store: {} }));
     const take = (pl, r, cap) => { const k = Math.min(cap, pool[r]); if (k > 0) { pl.store[r] = (pl.store[r] || 0) + k; pool[r] -= k; } return k; };
-    out.forEach(pl => { const q = E.PLANTS[pl.n]; if (RES.includes(q.type)) take(pl, q.type, q.need * 2); });
-    out.forEach(pl => { const q = E.PLANTS[pl.n]; if (q.type === 'hybrid') { let cap = q.need * 2; cap -= take(pl, 'coal', cap); take(pl, 'oil', cap); } });
+    out.forEach(pl => { const q = E.PLANTS[pl.n]; if (RES.includes(q.type)) take(pl, q.type, (q.store ?? q.need * 2)); });
+    out.forEach(pl => { const q = E.PLANTS[pl.n]; if (q.type === 'hybrid') { let cap = (q.store ?? q.need * 2); cap -= take(pl, 'coal', cap); take(pl, 'oil', cap); } });
     return out;
   }
   C.view = () => {
