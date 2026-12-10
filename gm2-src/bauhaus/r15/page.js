@@ -16,7 +16,9 @@ const scaleTo = (el, wrap, W, H) => { const s = Math.min(1, wrap.parentElement.c
 const PLAY = document.body.classList.contains('play'); // game15.html: the game alone, fitted to the whole screen
 function fit() { const g = window.game; if (g?.root && PLAY) { const k = Math.min(innerWidth / 1180, innerHeight / 820); g.root.style.transform = `scale(${k})`; g.root.style.transformOrigin = '0 0'; frame.style.width = 1180 * k + 'px'; frame.style.height = 820 * k + 'px'; g.R.resize?.(); }
   else if (g?.root) { scaleTo(g.root, frame, 1180, 820); g.R.resize?.(); } if (pst) scaleTo(pst.root, $('#poster'), 1180, 820); }
-const auto = Q.get('auto') ? { players: +(Q.get('players') || 4), me: 'kohle', rivals: ['eco', 'atom', 'petro', ...Object.keys(CO_BH).filter(k => !['kohle', 'eco', 'atom', 'petro'].includes(k))], /* ?players=6 for the 5–6 seat check (DEC-079) */ level: 'normal', mode: Q.get('auto'), seed: +(Q.get('seed') || 4242) } : null;
+const auto = Q.get('auto') ? { players: +(Q.get('players') || 4), me: 'kohle', rivals: ['eco', 'atom', 'petro', ...Object.keys(CO_BH).filter(k => !['kohle', 'eco', 'atom', 'petro'].includes(k))], /* ?players=6 for the 5–6 seat check (DEC-079) */ level: Q.get('level') || 'normal', mode: Q.get('auto'), seed: +(Q.get('seed') || 4242), humans: +(Q.get('humans') || 1), promos: Q.has('promos'), scenario: Q.get('scen') || undefined, map: Q.get('map') && !['cream', 'tone', 'color'].includes(Q.get('map')) ? Q.get('map') : undefined } : null;
+/* round 19 review links: ?guide=1|0 sets the guided game, ?lang=de the language, ?at=auction|bid|resources|build|power|end&r=N plays forward to that moment */
+if (Q.get('guide')) try { localStorage.setItem('gm2-18-guide', Q.get('guide') === '1' ? 'on' : 'off'); } catch {}
 const game = mountGame(frame, { autostart: auto, gate: Q.has('nogate') ? false : undefined, preserve: Q.has('shot'), seed: Q.get('seed') ? +Q.get('seed') : undefined, rivals: Q.get('rivals') || undefined, opening: Q.get('opening') ? +Q.get('opening') : undefined, onMount: () => requestAnimationFrame(fit) });
 window.game = game; fit();
 document.querySelectorAll('#rvseg button').forEach(b => b.onclick = () => { game.prefs.rivals = b.dataset.v; document.querySelectorAll('#rvseg button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); });
@@ -42,6 +44,9 @@ $('#cos').innerHTML = Object.entries(CO_BH).map(([k, c]) => `<div class="tk-i">$
 /* review helper: play the engine forward (AI for everyone) until cond, then mount that phase */
 window.jump = (cond) => { const C = game.C, AI = createAI(C.E); let g = 0; while (!cond(C.ES) && C.ES.fsm !== 'GAME_OVER' && g++ < 9000) C.ES = C.E.apply(C.ES, AI.decide(C.ES, C.E.actor(C.ES))).state; game.next ? game.next() : game.phase(); };
 window.bh = { game, ready: true };
+{ const F = { auction: 'PHASE_2_SELECT_PLANT', bid: 'PHASE_2_BIDDING', resources: 'PHASE_3_BUY_RESOURCES', build: 'PHASE_4_BUILD_CITIES', power: 'PHASE_5_BUREAUCRACY', end: 'GAME_OVER' }[Q.get('at')], r = +(Q.get('r') || 2);
+  if (F && auto) setTimeout(() => window.jump(S => S.fsm === F && (F === 'GAME_OVER' || (S.round >= r && game.C.E.actor(S) === 0))), 900); }
+if (Q.get('lang') === 'de') import('./i18n.js').then(m => m.setLang('de'));
 /* round 11: on iPad a double tap must never zoom the page (it used to zoom instead of adding fuel) */
 document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
 ['gesturestart', 'gesturechange'].forEach(k => document.addEventListener(k, (e) => e.preventDefault(), { passive: false }));

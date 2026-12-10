@@ -335,3 +335,4 @@
 .bh9 .order[data-n="6"] li.act { flex: 1.5 1 0; }
 .bh9 .order[data-n="5"] .pl-k, .bh9 .order[data-n="6"] .pl-k { font-size: 15px; }
 .bh9 .order[data-n="5"] li.act.me .pl-n, .bh9 .order[data-n="6"] li.act.me .pl-n { display: none; } /* the YOU tag and the frame already say it is your turn */
+:lang(de) .sd18 .lr.ch18::after { content: 'günstiger'; } /* DEC-087: CSS text is not reached by the i18n observer */
