@@ -191,6 +191,13 @@ export function mountMoment(host, kind = 'round', o = {}) {
       cam9(); T.stopSpin = () => { spin = false; };
       const big = hud.querySelector('[data-c]'), gl = hud.querySelector('.w10-goal'), gn = gl.querySelector('.num'), gbar = gl.querySelector('i');
       const setR = () => {};
+      /* round 18 (q14, DEC-070, P-M30): the table goes dark and a circle opens from the winner's first city; it follows that city
+         while the camera pulls back and opens over 1.6 s (in-out) until the whole board is in light */
+      { const iris = document.createElement('div'); iris.className = 'w18-iris'; root.appendChild(iris); const t1 = performance.now() + 250, rr0 = root.getBoundingClientRect(), far = Math.hypot(rr0.width, rr0.height) / (rr0.width / root.offsetWidth);
+        const io = (x) => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+        const run = (now) => { if (!root.isConnected) return; const k = skip ? 1 : Math.max(0, Math.min(1, (now - t1) / 1600)), [x, y] = locate(order[0]), r = 14 + io(k) * far;
+          iris.style.setProperty('--x', x + 'px'); iris.style.setProperty('--y', y + 'px'); iris.style.setProperty('--r', r + 'px'); if (k < 1) requestAnimationFrame(run); else A(iris, [{ opacity: 1 }, { opacity: 0 }], 200).then(() => iris.remove()); };
+        requestAnimationFrame(run); }
       A(hud, [{ opacity: 0 }, { opacity: 1 }], 600); await wait(500);
       for (let i = 0; i < order.length; i++) { if (!root.isConnected) return; const c = order[i]; const ms = skip ? 0 : Math.max(150, 950 * Math.pow(.84, i)); setR(rOf[c] || Math.max(1, Math.round(1 + (NR - 1) * i / Math.max(1, order.length - 1))));
         for (const [a, b] of paths[c] || []) await W.growLine(co, a, b, ms * .9);

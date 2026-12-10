@@ -262,3 +262,7 @@
 .ic18-c i { display: block; width: 100%; height: calc((100% - 46px) * var(--k)); min-height: 2px; background: var(--c); transform-origin: 50% 100%; }
 .ic18-c.me i { box-shadow: 0 0 0 2px var(--paper, #EEEDE8), 0 0 0 4px var(--ink, #161616); }
 .ic18-c.me b { font-weight: 800; }
+/* round 18 (q14, DEC-070, P-M30): the finale's iris; dark table, a hard-edged circle of light opening from the winner's first city */
+.w18-iris { position: absolute; inset: 0; z-index: 3; pointer-events: none; background: #161616;
+  -webkit-mask: radial-gradient(circle at var(--x, 50%) var(--y, 50%), transparent calc(var(--r, 0px) - 1px), #000 var(--r, 0px));
+  mask: radial-gradient(circle at var(--x, 50%) var(--y, 50%), transparent calc(var(--r, 0px) - 1px), #000 var(--r, 0px)); }
