@@ -276,3 +276,12 @@
 .su18-pc [aria-pressed="false"] i { background: var(--stone, #D5D1C6); }
 .su18-pc i.su18-auc, .su18-pc i.su18-perm { border-radius: 50%; } .su18-pc i.su18-ev { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
 .su18-pc [aria-pressed="true"] i.su18-plant { background: var(--red, #D7372B); } .su18-pc [aria-pressed="true"] i.su18-auc { background: var(--blue, #1F4FA0); } .su18-pc [aria-pressed="true"] i.su18-ev { background: var(--yellow, #F1BE00); } .su18-pc [aria-pressed="true"] i.su18-perm { background: var(--ink, #161616); }
+/* round 18 (q22, DEC-076): Korea, both markets side by side before you pick; the cheaper next unit of each fuel carries a yellow tab */
+.sd18 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; margin: 4px 0 8px; }
+.sd18 > p { grid-column: 1 / -1; margin: 0 0 8px; padding: 8px 12px; font-family: var(--f-d); font-size: 16px; font-weight: 700; background: var(--yellow); }
+.sd18-m { min-width: 0; display: grid; align-content: start; gap: 6px; }
+.screen .sd18 .sd18-h { display: grid; text-align: left; min-height: 48px; padding: 4px 12px; font-family: var(--f-d); font-size: 17px; font-weight: 700; background: var(--ink); color: var(--paper); }
+.screen .sd18 .sd18-h small { font-family: var(--f-b, inherit); font-size: 11px; font-weight: 500; color: var(--paper3, #D5D1C6); }
+.sd18 .lr[data-r] { cursor: pointer; position: relative; }
+.sd18 .lr[data-r]:active { transform: translateY(1px); }
+.sd18 .lr.ch18::after { content: 'cheaper'; position: absolute; top: 0; right: 0; padding: 2px 6px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; background: var(--yellow); color: var(--ink); }
