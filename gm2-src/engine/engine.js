@@ -190,6 +190,7 @@ export function createEngine(MAP) {
       case 'DISCARD': if (S.fsm !== ST.DISCARD) return no('nothing to discard'); if (!p.plants.includes(a.plant)) return no('you do not own that plant'); if (PLANTS[a.plant].mine) return no('mines do not count toward the limit'); return yes();
       case 'BUY': { if (S.fsm !== ST.BUY) return no('not the resource phase'); const cart = a.cart || {}; const pool = { ...p.pool }; let cost = 0;
         if (a.side && a.side !== 'south' && !(a.side === 'north' && S.resNorth)) return no('no such market'); const side = sideFor(S, cart, p, a.side);
+        if (X.india && RES.reduce((t, r) => t + (cart[r] || 0), 0) > 1) return no('India: one unit per turn');
         for (const r of RES) { const k = cart[r] || 0; if (!k) continue; if (!Number.isInteger(k) || k < 0) return no('bad amount'); if (k > (mk(S, side)[r] || 0)) return no('not enough ' + r + ' in market');
           const c = buyCost(S, r, k, p, side); if (c === Infinity) return no(r + ' above this step\'s price limit'); cost += c; pool[r] += k; }
         if (cost > p.money) return no('not enough money'); if (!canHold(p, pool)) return no('not enough storage'); return yes({ cost, side }); }
@@ -234,7 +235,7 @@ export function createEngine(MAP) {
       case 'DISCARD': { p.plants = p.plants.filter(x => x !== a.plant); if (p.sub === a.plant) { p.sub = null; E('SubstationLost', { pid: p.id, plant: a.plant }); } const dropped = clampPool(p); E('PlantDiscarded', { pid: p.id, plant: a.plant, dropped }); go(S, ST.SELECT); nextChooser(S, E); break; }
       case 'BUY': { const cart = a.cart || {}; let total = 0; const got = {}; const side = sideFor(S, cart, p, a.side), m = mk(S, side);
         for (const r of RES) { const k = cart[r] || 0; if (!k) continue; const c = buyCost(S, r, k, p, side); total += c; m[r] -= k; p.pool[r] += k; got[r] = k; }
-        p.money -= total; E('ResourcesBought', { pid: p.id, got, cost: total, ...(S.resNorth ? { side } : {}) }); nextSeq(S, E); break; }
+        p.money -= total; E('ResourcesBought', { pid: p.id, got, cost: total, ...(S.resNorth ? { side } : {}) }); nextSeq(S, E, RES.some(r => got[r])); break; }
       case 'BUILD': { for (const c of a.cities || []) { const o = buildOptions(S, p).find(x => x.city === c); const path = o.jump || o.flat ? [] : linkPath(S, p, c);
           p.money -= o.cost; p.cities.push(c); (S.owners[c] ??= []).push(p.id); p.links.push(...path); S.builtRound++; if (o.jump) p.jumpUsed = true;
           E('CityConnected', { pid: p.id, city: c, cost: o.cost, slot: o.slot, conn: o.conn, path, ...(o.jump ? { jump: true } : {}) }); }
@@ -304,9 +305,12 @@ export function createEngine(MAP) {
     if (!S.boughtAny && S.round > 1 && !S.discGone && S.market.length) for (let k = X.allPassTwo ? 2 : 1; k > 0 && S.market.length; k--) { const x = S.market.shift(); E('PlantRemoved', { plant: x, why: 'nobody bought' }); drawToMarket(S, E); removeLowCities(S, E); }
     if (S.step3Pending) startStep3(S, E);
     if (X.orderAfterAuction || (S.round === 1 && !X.keepR1Order)) determineOrder(S, E);
-    S.phase = 'resources'; go(S, ST.BUY); S.seq = [...S.order].reverse(); S.seqIdx = 0; S.auc = null; E('PhaseChanged', { phase: 'resources', seq: S.seq.slice() });
+    S.phase = 'resources'; go(S, ST.BUY); S.seq = [...S.order].reverse(); S.seqIdx = 0; S.auc = null; if (X.india) S.rpass = []; E('PhaseChanged', { phase: 'resources', seq: S.seq.slice() });
   }
-  function nextSeq(S, E) {
+  /* India: the resource phase goes round in turns of one unit; an empty cart passes for the rest of the phase (v1 S.rpass) */
+  function nextSeq(S, E, bought) {
+    if (S.phase === 'resources' && X.india) { const cur = S.seq[S.seqIdx], rp = (S.rpass ||= []); if (!bought && !rp.includes(cur)) rp.push(cur);
+      if (rp.length < S.seq.length) { do S.seqIdx = (S.seqIdx + 1) % S.seq.length; while (rp.includes(S.seq[S.seqIdx])); return; } S.seqIdx = S.seq.length - 1; }
     S.seqIdx++; if (S.seqIdx < S.seq.length) return;
     if (S.phase === 'resources') { S.phase = 'build'; go(S, ST.BUILD); S.seq = [...S.order].reverse(); S.seqIdx = 0; S.builtRound = 0; E('PhaseChanged', { phase: 'build', seq: S.seq.slice() }); }
     else endBuild(S, E);

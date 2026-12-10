@@ -259,7 +259,7 @@ export function createAI(E) {
       case ST.SELECT: return auctionChoose(S, p);
       case ST.BID: return auctionBid(S, p);
       case ST.DISCARD: return discard(S, p);
-      case ST.BUY: return buy(S, p);
+      case ST.BUY: { const a = buy(S, p); return S.resNorth ? { ...a, side: Q.sideFor(S, a.cart, p) } : a; } // Korea: the AI names its market (DEC-056)
       case ST.BUILD: return build(S, p);
       case ST.BUREAU: return power(S, p);
     }

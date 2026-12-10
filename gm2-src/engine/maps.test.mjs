@@ -66,6 +66,17 @@ test('India: price cap per step, garbage plants burn one more with the same stor
   const m = T.players[0].money; assert.equal(E.apply(T, { type: 'POWER', pid: 0, plants: [] }).state.players[0].money, m + Math.max(0, 10 - 3 * T.players[0].cities.length));
 });
 
+test('India: the resource phase goes round one unit at a time; an empty cart passes for the rest of the phase', () => {
+  const E = ENG.ind; let S = game('ind', 3); S.players.forEach(p => { p.plants = [4]; p.money = 50; }); at(S, ST.BUY, 0, { rpass: [] }); const [a, b, c] = S.seq;
+  assert.equal(E.validate(S, { type: 'BUY', pid: a, cart: { coal: 2 } }).ok, false, 'two units in one turn');
+  S = E.apply(S, { type: 'BUY', pid: a, cart: { coal: 1 } }).state; assert.equal(E.actor(S), b);
+  S = E.apply(S, { type: 'BUY', pid: b, cart: {} }).state; assert.equal(E.actor(S), c);
+  S = E.apply(S, { type: 'BUY', pid: c, cart: { coal: 1 } }).state; assert.equal(E.actor(S), a, 'round again, skipping who passed');
+  S = E.apply(S, { type: 'BUY', pid: a, cart: { coal: 1 } }).state; assert.equal(E.actor(S), c);
+  S = E.apply(S, { type: 'BUY', pid: c, cart: {} }).state; assert.equal(E.actor(S), a); assert.equal(S.phase, 'resources');
+  S = E.apply(S, { type: 'BUY', pid: a, cart: {} }).state; assert.equal(S.phase, 'build'); assert.equal(S.players[a].pool.coal, 2); assert.equal(S.players[c].pool.coal, 1);
+});
+
 test('Japan: first house in a start city, one free jump, small cities', () => {
   const E = ENG.jp, Q = E.queries; const S = game('jp', 4, 3, ['brown', 'green', 'purple', 'red']); const p = S.players[0];
   assert.ok(Q.buildOptions(S, p).every(o => MAP_RULES.jp.startCities.includes(o.city)));
