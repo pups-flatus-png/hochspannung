@@ -152,7 +152,7 @@ export function mountScreen(host, o = {}) {
   if (phase !== 'resources') world.appendChild(fuelB);
   /* DEC-043 (City Tracker Studio, option 2): beside Market, the race to the end. One row per company: cities on a bar from
      0 to the end, Stage 2 and the end marked, and the cities it powered last round, because that, not the count, wins */
-  const raceInfo = () => { const s = St(), R = (E.RULES_N || {})[s.n] || {}, end = R.end ?? 17, s2 = R.s2 ?? 7;
+  const raceInfo = () => { const s = St(), R = Q.rules(s), end = R.end, s2 = R.s2; /* was E.RULES_N, which the engine never exported: 5–6 seats showed 17 (DEC-079) */
     const rows = view().players.map((p, pid) => ({ pid, p, n: p.cities.length, pw: p.lastPowered ?? 0 })); return { end, s2, rows }; };
   /* the button speaks the board's shapes: a yellow disc counts the cities left to the end, company bars run toward a red finish */
   const raceArt = () => { const { end, s2, rows } = raceInfo(), left = Math.max(0, end - Math.max(...rows.map(r => r.n))), rh = 32 / rows.length;
@@ -204,12 +204,12 @@ export function mountScreen(host, o = {}) {
     swap15.busy = false; if (alive) drawOrder(); }
   function liHTML(pid, i) { const V = view(); const a = phaseOf(St()) === phase ? E.actor(St()) : null; const done = V.done; const openPid = stage.querySelector('.rv-pop')?.dataset.pid; { const p = V.players[pid]; const fin = done.includes(pid) && pid !== a; const act = pid === a;
       const au = St().fsm === ST.BID ? St().auc : null; const out = !!au && !au.bidders.includes(pid); /* round 14: dropped out of this auction */
-      return `<li class="${act ? 'act' : ''}${fin ? ' fin' : ''}${out ? ' out14' : ''}${pid === ME ? ' me' : ''}" style="--c:${CO_BH[p.co].col}"><i class="lt16" aria-hidden="true"></i><button class="pl" data-pid="${pid}" aria-expanded="${String(openPid) === String(pid)}" aria-label="${i + 1}. ${pid === ME ? 'You' : nameOf(p.co)}${fin ? ', finished' : ''}${out ? ', dropped out' : ''}">${pid === ME ? '<span class="pl-you">You</span>' : ''}<span class="pl-k num">${i + 1}</span>${coMark(p.co, act ? 50 : 42)}
+      return `<li class="${act ? 'act' : ''}${fin ? ' fin' : ''}${out ? ' out14' : ''}${pid === ME ? ' me' : ''}" style="--c:${CO_BH[p.co].col}"><i class="lt16" aria-hidden="true"></i><button class="pl" data-pid="${pid}" aria-expanded="${String(openPid) === String(pid)}" aria-label="${i + 1}. ${pid === ME ? 'You' : nameOf(p.co)}${fin ? ', finished' : ''}${out ? ', dropped out' : ''}">${pid === ME ? '<span class="pl-you">You</span>' : ''}<span class="pl-k num">${i + 1}</span>${coMark(p.co, (act ? 50 : 42) - (St().n > 4 ? 8 : 0))}
         <span class="pl-t">${act ? `<span class="pl-n">${pid === ME ? 'Your turn' : nameOf(p.co)}</span>` : ''}<span class="pl-s"><b class="num pl-cash">${eur(p.money)}</b><b class="num" title="Cities">${liveC[pid] ?? p.cities.length}<i class="city-ic"></i></b><b class="num pl-cap" title="Can power">${Q.capacity(St().players[pid])}<i class="bolt" aria-hidden="true"></i></b></span>
         ${act ? `<span class="pl-p">${p.plants.map(pl => `<i style="--bg:${PLANT_BH[E.PLANTS[pl.n].type].bg};--k:${PLANT_BH[E.PLANTS[pl.n].type].ink}">${pl.n}</i>`).join('')}</span>` : ''}</span>
         ${fin ? '<span class="pl-f" aria-label="finished">✓</span>' : ''}</button></li>`; } }
   let lastAct = null; /* LS26: the light bar under the active company hands over: the old one goes out while the new one comes on */
-  function paintOrder(list) { ob.innerHTML = list.map(liHTML).join('');
+  function paintOrder(list) { ob.dataset.n = list.length; /* DEC-073/079: five or six seats tighten the cards */ ob.innerHTML = list.map(liHTML).join('');
     { const now = ob.querySelector('li.act .pl')?.dataset.pid ?? null; if (now !== lastAct && started15) { const nb = ob.querySelector('li.act .lt16'); if (nb) A(nb, [{ transform: 'scaleX(0)' }, { transform: 'none' }], 180, { easing: F.EZ.out });
         const ol = lastAct != null ? ob.querySelector(`.pl[data-pid="${lastAct}"]`)?.parentElement : null; if (ol && !ol.classList.contains('act')) { const g = h('i', 'lt16 gh16'); ol.appendChild(g); A(g, [{ transform: 'none' }, { transform: 'scaleX(0)' }], 180, { easing: F.EZ.in }).then(() => g.remove()); } }
       lastAct = now; }
@@ -725,7 +725,7 @@ export function mountScreen(host, o = {}) {
     const fromOf = (id) => routes[id]?.[0]?.[0];
     const row = (x, i, isSel) => { const can = i >= 0 || isSel || x.cost <= left(); const f = fromOf(x.city);
       return `<li><button class="op${i >= 0 ? ' on' : ''}${isSel ? ' sel14' : ''}${can ? '' : ' no'}${focus === x.city ? ' foc' : ''}" data-c="${x.city}"${can && i < 0 ? '' : ' aria-disabled="true"'} aria-pressed="${!!isSel}"><b class="op-i num">${i >= 0 || isSel ? '✓' : ''}</b><span class="op-n">${CITY[x.city].name}</span><span class="op-d">${i >= 0 ? 'built this turn' : f ? `from ${CITY[f].name} · line ${x.conn} + city ${x.slot}` : `first city · ${x.slot}`}</span><b class="num op-c">${x.cost}</b></button></li>`; };
-    const step2Note = () => { const s = St(); if (s.step !== 1) return ''; const lim = (E.RULES_N || {})[s.n]?.s2 ?? 7; const top = Math.max(...s.seq.map(pid => s.players[pid].cities.length + (pid === ME ? built.length + sel.length : 0)));
+    const step2Note = () => { const s = St(); if (s.step !== 1) return ''; const lim = Q.rules(s).s2; const top = Math.max(...s.seq.map(pid => s.players[pid].cities.length + (pid === ME ? built.length + sel.length : 0)));
       return top >= lim ? `<p class="s2n14"><b>Step 2 starts after this build phase.</b> A company has ${top} cities, but until every company has built, each city still takes only one company.</p>` : ''; };
     const showSel = () => { W.preview(sel.flatMap(x => x.route || [])); W.mark?.(sel.map(x => x.city)); };
     /* LS06: one instrument, three characters. The stage opens the next building slot of every city; its price is printed when it opens (10 → 15 → 20) */

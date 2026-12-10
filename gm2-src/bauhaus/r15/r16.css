@@ -328,3 +328,10 @@
 .gd18 i { position: absolute; left: calc(var(--ax) - 12px); top: 100%; width: 0; height: 0; border: 12px solid transparent; border-top: 16px solid var(--ink); border-bottom: 0; }
 .gd18.up i { top: auto; bottom: 100%; border-top: 0; border-bottom: 16px solid var(--ink); }
 .h9-tut .h18-gd { justify-self: start; margin-top: 8px; min-height: 44px; padding: 0 16px; }
+/* round 18 (q18, q25, DEC-073, DEC-079): five or six seats. Rival cards keep cash and cities (power stays in their pop card),
+   the active card's name gets a smaller cut, so no figure is clipped */
+.bh9 .order[data-n="5"] li:not(.act) .pl-cap, .bh9 .order[data-n="6"] li:not(.act) .pl-cap { display: none; }
+.bh9 .order[data-n="5"] li.act .pl-n, .bh9 .order[data-n="6"] li.act .pl-n { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: clip; }
+.bh9 .order[data-n="6"] li.act { flex: 1.5 1 0; }
+.bh9 .order[data-n="5"] .pl-k, .bh9 .order[data-n="6"] .pl-k { font-size: 15px; }
+.bh9 .order[data-n="5"] li.act.me .pl-n, .bh9 .order[data-n="6"] li.act.me .pl-n { display: none; } /* the YOU tag and the frame already say it is your turn */

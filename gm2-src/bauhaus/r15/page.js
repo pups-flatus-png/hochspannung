@@ -16,7 +16,7 @@ const scaleTo = (el, wrap, W, H) => { const s = Math.min(1, wrap.parentElement.c
 const PLAY = document.body.classList.contains('play'); // game15.html: the game alone, fitted to the whole screen
 function fit() { const g = window.game; if (g?.root && PLAY) { const k = Math.min(innerWidth / 1180, innerHeight / 820); g.root.style.transform = `scale(${k})`; g.root.style.transformOrigin = '0 0'; frame.style.width = 1180 * k + 'px'; frame.style.height = 820 * k + 'px'; g.R.resize?.(); }
   else if (g?.root) { scaleTo(g.root, frame, 1180, 820); g.R.resize?.(); } if (pst) scaleTo(pst.root, $('#poster'), 1180, 820); }
-const auto = Q.get('auto') ? { players: 4, me: 'kohle', rivals: ['eco', 'atom', 'petro'], level: 'normal', mode: Q.get('auto'), seed: +(Q.get('seed') || 4242) } : null;
+const auto = Q.get('auto') ? { players: +(Q.get('players') || 4), me: 'kohle', rivals: ['eco', 'atom', 'petro', ...Object.keys(CO_BH).filter(k => !['kohle', 'eco', 'atom', 'petro'].includes(k))], /* ?players=6 for the 5–6 seat check (DEC-079) */ level: 'normal', mode: Q.get('auto'), seed: +(Q.get('seed') || 4242) } : null;
 const game = mountGame(frame, { autostart: auto, gate: Q.has('nogate') ? false : undefined, preserve: Q.has('shot'), seed: Q.get('seed') ? +Q.get('seed') : undefined, rivals: Q.get('rivals') || undefined, opening: Q.get('opening') ? +Q.get('opening') : undefined, onMount: () => requestAnimationFrame(fit) });
 window.game = game; fit();
 document.querySelectorAll('#rvseg button').forEach(b => b.onclick = () => { game.prefs.rivals = b.dataset.v; document.querySelectorAll('#rvseg button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); });
