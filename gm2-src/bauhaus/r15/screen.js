@@ -754,8 +754,7 @@ export function mountScreen(host, o = {}) {
       await Promise.all(toks.map((t, i) => { const [x, y, w] = rootLoc(t); const f = h('i', 'burn9', t.innerHTML); Object.assign(f.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: w + 'px' }); fx.appendChild(f);
         t.classList.remove('on'); t.innerHTML = '';
         return A(f, [{ transform: 'none', opacity: 1, background: PAL.paper }, { transform: 'translateY(-14px) scale(2.2)', opacity: 1, background: PAL.yellow, offset: .35 }, { transform: 'translateY(-48px) scale(.2) rotate(90deg)', opacity: 0, background: PAL.red }], 820, { delay: i * 130 }); }));
-      const [px, py, pw, ph2] = rootLoc(po), [wx, wy, ww, wh] = rootLoc(world); const sp9 = h('i', 'spark9'); Object.assign(sp9.style, { left: (px + pw / 2 - 7) + 'px', top: (py + 10) + 'px' }); fx.appendChild(sp9);
-      await A(sp9, [{ transform: 'none', opacity: 1 }, { transform: `translate(${wx + ww * .45 - px - pw / 2}px, ${wy + wh * .45 - py - 10}px) scale(1.6)`, opacity: 1, offset: .85 }, { transform: `translate(${wx + ww * .45 - px - pw / 2}px, ${wy + wh * .45 - py - 10}px) scale(3)`, opacity: 0 }], 520);
+      /* DEC-045: no yellow spark flies from the plant onto the map any more (user, 10 Dec) */
       fx.remove(); }
     async function powerSeq(ids, income, m0, fired) { W.netSet.delete(me().co); W.mono?.(true); const cells = [...dec.querySelectorAll('.pc')];
       /* round 15, second pass ("the power-on should be braver and more satisfying"): a power plate rises over the map, a red
