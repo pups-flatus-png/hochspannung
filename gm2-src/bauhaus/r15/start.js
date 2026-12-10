@@ -60,11 +60,11 @@ export function silhouette(m, w = 520, hgt = 420, o = {}) { const id = 'sl' + (+
   const play = o.play || null; const reg = m.c.map(c => c[2]); const on = (q) => !play || play.has(q);
   const regCol = (q) => on(q) ? mix(m.regs[q]?.col || '#aaaaaa', '#F2EFE7', o.pale ?? .12) : (o.off || '#D3CEC2');
   /* setup step 5: o.lift raises the regions in play by L px (drawn again on top, offset up-left; CSS gives them an ink edge and shadow) */
-  const L = play && o.lift || 0; let cells = '', lines = '', up = '';
+  const L = play && o.lift || 0; let cells = '', lines = '', up = '', offL = ''; /* q32: on step 5 the seam between two sunk regions is a flat hairline in their own grey, not a white ridge */
   P.forEach((p, i) => { let poly = [{ x: -10, y: -10, l: -1 }, { x: w + 10, y: -10, l: -1 }, { x: w + 10, y: hgt + 10, l: -1 }, { x: -10, y: hgt + 10, l: -1 }];
     P.forEach((q, j) => { if (j === i) return; poly = clip(poly, [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], [q[0] - p[0], q[1] - p[1]], j); });
     if (poly.length < 3) return; const cell = `<path${o.tap ? ` data-reg="${reg[i]}"` : ''} d="M${poly.map(v => `${v.x.toFixed(1)} ${v.y.toFixed(1)}`).join('L')}Z" fill="${regCol(reg[i])}" stroke="${regCol(reg[i])}" stroke-width="1"/>`; cells += cell; if (L && on(reg[i])) up += cell;
-    poly.forEach((v, n) => { const j = v.l; if (j > i && reg[j] !== reg[i]) { const b = poly[(n + 1) % poly.length]; lines += `M${v.x.toFixed(1)} ${v.y.toFixed(1)}L${b.x.toFixed(1)} ${b.y.toFixed(1)}`; } }); });
+    poly.forEach((v, n) => { const j = v.l; if (j > i && reg[j] !== reg[i]) { const b = poly[(n + 1) % poly.length], sg = `M${v.x.toFixed(1)} ${v.y.toFixed(1)}L${b.x.toFixed(1)} ${b.y.toFixed(1)}`; if (L && !on(reg[i]) && !on(reg[j])) offL += sg; else lines += sg; } }); });
   const sz = o.size || 9; const col = o.col || PAL.ink;
   const nOn = play ? play.size : Object.keys(m.regs).length;
   /* round 11: the network. Each city links to its nearest neighbours; distances along the network from the most central
@@ -81,9 +81,9 @@ export function silhouette(m, w = 520, hgt = 420, o = {}) { const id = 'sl' + (+
     netAttr = ` data-net="1" data-max="${mx.toFixed(0)}" data-src="${P[src][0].toFixed(1)},${P[src][1].toFixed(1)}"`; P.forEach((p, i) => { p.d = fin[i]; }); }
   return `<svg viewBox="0 0 ${w} ${hgt}" width="${w}" height="${hgt}"${netAttr} role="img" aria-label="${m.name}, ${m.c.length} cities, ${nOn} of ${Object.keys(m.regs).length} regions in play">
     <defs><clipPath id="${id}"><path d="${landD}"/></clipPath></defs>
-    <g clip-path="url(#${id})">${cells}<path d="${lines}" stroke="#fff" stroke-width="${o.border ?? 2}" fill="none"/></g>
+    <g clip-path="url(#${id})">${cells}<path d="${lines}" stroke="#fff" stroke-width="${o.border ?? 2}" fill="none"/>${offL ? `<path d="${offL}" stroke="${mix(o.off || '#D3CEC2', '#000000', .14)}" stroke-width="1" fill="none"/>` : ''}</g>
     <path d="${landD}" fill="none" stroke="${col}" stroke-width="${o.stroke ?? 2}" stroke-linejoin="round"/>${net}${L ? `<g class="sil-up" transform="translate(${-L} ${-L})"><g clip-path="url(#${id})">${up}<path d="${lines}" stroke="#fff" stroke-width="${o.border ?? 2}" fill="none"/></g></g>` : ''}
-    ${P.map(([x0, y0], i) => { const lit = on(reg[i]); const z = lit ? sz : sz * .6; const x = lit ? x0 - L : x0, y = lit ? y0 - L : y0; return `<rect${o.net ? ` class="sn-c" data-d="${P[i].d.toFixed(0)}"` : ''}${o.tap ? ` data-reg="${reg[i]}"` : ''} x="${(x - z / 2).toFixed(1)}" y="${(y - z / 2).toFixed(1)}" width="${z.toFixed(1)}" height="${z.toFixed(1)}" fill="${lit ? col : '#8C887E'}"/>`; }).join('')}${o.net ? '<circle class="sn-s" r="0"/>' : ''}</svg>`;
+    ${o.cities === false ? '' : P.map(([x0, y0], i) => { const lit = on(reg[i]); const z = lit ? sz : sz * .6; const x = lit ? x0 - L : x0, y = lit ? y0 - L : y0; return `<rect${o.net ? ` class="sn-c" data-d="${P[i].d.toFixed(0)}"` : ''}${o.tap ? ` data-reg="${reg[i]}"` : ''} x="${(x - z / 2).toFixed(1)}" y="${(y - z / 2).toFixed(1)}" width="${z.toFixed(1)}" height="${z.toFixed(1)}" fill="${lit ? col : '#8C887E'}"/>`; }).join('')}${o.net ? '<circle class="sn-s" r="0"/>' : ''}</svg>`;
 }
 /* round 11: "each map lights up its entire network from a starting city, oscillating outward from that city, as in the original
    Grid Master". Ignition at the source (0.8 s), a front running out along the network (2.4 s), then pulses roll outward for ever. */
@@ -297,7 +297,7 @@ export function mountStart(host, o = {}) {
       const n = need(), stt = regs.size < n ? 'short' : linked(regs) ? 'ok' : 'split';
       const sTxt = { ok: ['Linked', 'Ready to play'], short: [`Pick ${n - regs.size} more`, 'Tap regions on the map'], split: ['Not linked', 'Regions must touch'] }[stt];
       const sIco = stt === 'ok' ? '<rect x="3" y="7" width="14" height="14"/><rect x="11" y="3" width="14" height="14"/>' : stt === 'split' ? '<rect x="1" y="9" width="11" height="11"/><rect x="16" y="2" width="11" height="11"/>' : '<rect x="7" y="7" width="14" height="14" stroke-dasharray="4 3"/>';
-      return ['Which regions are in play?', `<div class="rg17" data-st="${stt}"><div class="rg17-map">${silhouette(m, 500, 500, { size: 10, pad: 18, stroke: 2.4, border: 2.4, play: regs, tap: true, lift: 6, pale: 0, off: '#BCB6A9' })}</div>
+      return ['Which regions are in play?', `<div class="rg17" data-st="${stt}"><div class="rg17-map">${silhouette(m, 500, 500, { size: 10, pad: 18, stroke: 2.4, border: 2.4, play: regs, tap: true, lift: 6, pale: 0, off: '#BCB6A9', cities: false })}</div>
         <div class="rg17-side"><p class="rg17-n" aria-live="polite"><b class="num">${regs.size}</b><span class="num">/${n}</span><small class="lbl">regions · ${setup.players} companies</small></p>
         <div class="rg17-st" role="status"><svg viewBox="0 0 28 24" aria-hidden="true">${sIco}</svg><span><b>${sTxt[0]}</b><small>${sTxt[1]}</small></span></div>
         <ul class="rg17-rl">${Object.entries(m.regs).map(([key, r]) => `<li><button class="su11-rb" data-reg="${key}" aria-pressed="${regs.has(key)}" style="--rc:${r.col}">${r.name}</button></li>`).join('')}</ul>
