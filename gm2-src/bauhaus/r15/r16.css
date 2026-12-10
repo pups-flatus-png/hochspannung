@@ -250,3 +250,8 @@
 .race16.warn18 { box-shadow: inset 0 0 0 3px var(--wc), 4px 4px 0 var(--wc); }
 .race16.warn18 .f11-t small { color: var(--ink); font-weight: 700; }
 .race16.warn18 .f11-art { outline: 3px solid var(--wc); outline-offset: -3px; }
+/* round 18 (q10, DEC-066): −1 / +1 / +5 keys beside the bid; full panel height so each is a 52 × 56 touch target */
+.screen .bid9 .b14-w .pm18 { display: flex; align-self: stretch; }
+.screen .bid9 .b14-w .pm18 .b-st { width: 52px; height: 56px; font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; display: grid; place-items: center; }
+.screen .bid9 .b14-w .pm18 .b-st.p5 { background: var(--yellow) !important; color: var(--ink) !important; box-shadow: none; }
+.screen .bid9 .b14-w .pm18 .b-st:active { transform: translateY(1px); }

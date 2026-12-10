@@ -348,8 +348,8 @@ export function mountScreen(host, o = {}) {
     const cols = (cur) => `repeat(${cur.length > 4 ? 3 : Math.max(1, cur.length)}, minmax(0, 1fr))`; /* round 14: every card the same width, never cut off */
     /* round 9: the bid sits dead centre of a dark banner; plant and leader on the left, the keys on the right */
     const bidPanel = (au, mine, min) => { const t = PLANT_BH[E.PLANTS[sel].type]; const hi = au ? St().players[au.high].co : null; const lead = !!au && au.high === ME;
-      /* round 16 (LS28): one rocker instead of − / + / +5: press up or down, hold to run; the amount rides right above it */
-      const rocker = mine ? `<span class="rk16" role="group" aria-label="Change your bid"><button class="b-st rk16-u" data-d="1" aria-label="Raise bid">${up(1)}</button><button class="b-st rk16-d" data-d="-1" aria-label="Lower bid">${up(0)}</button></span>` : '';
+      /* round 18 (q10, DEC-066): three full-height keys instead of the rocker: −1, +1 and +5 (yellow); each tap is one clear step */
+      const rocker = mine ? `<span class="pm18" role="group" aria-label="Change your bid"><button class="b-st" data-d="-1" aria-label="Lower bid by 1">−1</button><button class="b-st" data-d="1" aria-label="Raise bid by 1">+1</button><button class="b-st p5" data-d="5" aria-label="Raise bid by 5">+5</button></span>` : '';
       const v = mine ? bid : au ? au.bid : min, money = St().players[ME].money;
       return `<div class="bid9${au ? ' live' : ''}${lead ? ' lead' : ''}"><div class="b9-l"><span class="b6-pl num" style="--bg:${t.bg};--k:${t.ink}">${sel}</span>
         <span class="b9-who">${au ? `${coMark(hi, 30)}<span><span class="lbl">${lead ? 'You lead' : 'Leads'}</span><b class="num">${eur(au.bid)}</b></span>` : `<span><span class="lbl">Opens at</span><b class="num">${eur(min)}</b></span>`}</span></div>
@@ -422,11 +422,7 @@ export function mountScreen(host, o = {}) {
       prevCur = key;
       { const bp = dec.querySelector('.bid9.live'), ap = St().auc?.plant; if (bp && ap != null && ap !== T._cas && !D.reduced) { T._cas = ap; cascade(bp); } else if (!St().auc) T._cas = null; }
       if (mine && !au) dec.querySelectorAll('.mk').forEach(b => b.onclick = () => { const n = +b.dataset.n; if (n === sel) return; sel = n; render(); });
-      /* the rocker: a press steps one; held, it runs (after 380 ms, every 90 ms, in fives after a second); it tilts toward the pressed half */
-      const rk = dec.querySelector('.rk16'); dec.querySelectorAll('.rk16 .b-st').forEach(b => { const d = +b.dataset.d; let t1 = 0, t2 = 0, n = 0;
-        const stop = () => { clearTimeout(t1); clearInterval(t2); t1 = t2 = 0; rk?.classList.remove('u', 'd'); };
-        b.addEventListener('pointerdown', (e) => { if (e.button > 0) return; stop(); n = 0; rk?.classList.add(d > 0 ? 'u' : 'd'); setBid(bid + d, d, au, min); t1 = setTimeout(() => { t2 = setInterval(() => { n++; setBid(bid + d * (n > 10 ? 5 : 1), d, au, min); }, 90); }, 380); });
-        ['pointerup', 'pointerleave', 'pointercancel'].forEach(k => b.addEventListener(k, stop)); b.onclick = (e) => { if (e.detail === 0) setBid(bid + d, d, au, min); }; });
+      dec.querySelectorAll('.pm18 .b-st').forEach(b => { const d = b.dataset.d; b.onclick = () => setBid(bid + +d, +d, au, min); });
       if (!mine) { waiting(a); return; }
       if (au) setCommit('Drop out', `Raise to ${eur(bid)}`, () => human({ type: 'DROP' }), () => human({ type: 'RAISE', bid }), { go: min > money, arm: 'Tap again' });
       else setCommit('Pass', `Open at ${eur(bid)}`, () => human({ type: 'PASS' }), () => human({ type: 'OPEN', plant: sel, bid }), { ghost: Q.mustBuyR1(s, ME), go: sel == null || min > money, arm: 'Tap again' });
