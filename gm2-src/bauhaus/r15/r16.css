@@ -321,3 +321,10 @@
 .um17 .um17-b { display: grid; align-content: center; justify-items: center; gap: 1px; height: 56px; line-height: 1; }
 .um17 .um17-b small { font-family: var(--f-n, inherit); font-size: 12px; font-weight: 600; opacity: .8; }
 .um17 .um17-b[disabled] { opacity: .45; cursor: default; }
+/* round 18 (q35, DEC-084): guided first game; a yellow tag with one sentence, its arrow standing on the next thing to tap */
+.gd18 { position: absolute; z-index: 30; width: 360px; display: grid; grid-template-columns: 1fr 40px; align-items: start; background: var(--yellow); color: var(--ink); box-shadow: inset 0 0 0 2.5px var(--ink), 4px 4px 0 var(--ink); pointer-events: none; }
+.gd18 p { margin: 0; padding: 10px 0 10px 14px; font: 600 15px/1.3 var(--f-t, inherit); }
+.gd18 .gd18-x { pointer-events: auto; width: 40px; height: 40px; font: 700 22px/1 var(--f-d); color: var(--ink); background: none; }
+.gd18 i { position: absolute; left: calc(var(--ax) - 12px); top: 100%; width: 0; height: 0; border: 12px solid transparent; border-top: 16px solid var(--ink); border-bottom: 0; }
+.gd18.up i { top: auto; bottom: 100%; border-top: 0; border-bottom: 16px solid var(--ink); }
+.h9-tut .h18-gd { justify-self: start; margin-top: 8px; min-height: 44px; padding: 0 16px; }

@@ -113,6 +113,15 @@ const WORDS = {
   'Undo my move': 'Meinen Zug zurücknehmen', 'Tap again': 'Noch einmal tippen', 'How the rivals played': 'So haben die Rivalen gespielt', 'Taken': 'Weggeschnappt',
   'Builder': 'Baulöwe', 'Hoarder': 'Sparfuchs', 'Eco fan': 'Ökostromer', 'Blocker': 'Blockierer',
   'North market': 'Nordmarkt', 'South market': 'Südmarkt', 'cheaper': 'günstiger', 'What the rivals took': 'Was die Rivalen kauften',
+  'Hide tips': 'Tipps ausblenden', 'No new city is within reach: pass and save for the next round.': 'Keine neue Stadt in Reichweite: passe und spare für die nächste Runde.', 'Guided game': 'Geführtes Spiel', 'Your first game shows one sentence and an arrow at each step. Want it again?': 'Dein erstes Spiel zeigt bei jedem Schritt einen Satz und einen Pfeil. Noch einmal?', 'Guide my next game': 'Mein nächstes Spiel führen', 'Your next game is guided': 'Dein nächstes Spiel wird geführt',
+  'Someone opened the bidding: raise to stay in, or drop out and keep your money.': 'Jemand hat das Bieten eröffnet: erhöhe, um dabei zu bleiben, oder steig aus und behalte dein Geld.',
+  'Pick a power plant from the top row, then open the bidding. Plants turn fuel into power for your cities.': 'Wähle ein Kraftwerk aus der oberen Reihe und eröffne das Bieten. Kraftwerke machen aus Brennstoff Strom für deine Städte.',
+  'Buy fuel for your plants. This key fills them for one round, cheapest units first.': 'Kaufe Brennstoff für deine Kraftwerke. Diese Taste füllt sie für eine Runde, die billigsten Einheiten zuerst.',
+  'Pay for the fuel and end your turn.': 'Bezahle den Brennstoff und beende deinen Zug.',
+  'Build it. More connected cities mean more income, and the first to the target wins.': 'Bau sie. Mehr verbundene Städte bringen mehr Einkommen, und wer zuerst das Ziel erreicht, gewinnt.',
+  'Pick a city to connect: you pay the line to it and the city itself.': 'Wähle eine Stadt zum Anschließen: du zahlst die Leitung dorthin und die Stadt selbst.',
+  'Switch your plants on: they burn their fuel and power your cities.': 'Schalte deine Kraftwerke ein: sie verbrennen ihren Brennstoff und versorgen deine Städte.',
+  'Collect your income: every powered city pays.': 'Kassiere dein Einkommen: jede versorgte Stadt zahlt.',
   'Tap a fuel in the market you buy from · one market per purchase': 'Tippe einen Brennstoff im Markt an, aus dem du kaufst · ein Markt pro Einkauf',
 };
 const COL = { Yellow: 'Gelb', Blue: 'Blau', Green: 'Grün', Red: 'Rot', Brown: 'Braun', Orange: 'Orange', Purple: 'Lila', You: 'Du' };

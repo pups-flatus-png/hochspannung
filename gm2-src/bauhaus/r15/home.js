@@ -268,7 +268,7 @@ export function panel(root, kind, o = {}) {
   if (kind === 'how') { sh.setAttribute('aria-label', 'How to play');
     sh.innerHTML = `${head('How to play')}<p class="h8-lead">Build a power network across the map. Every round has five steps.</p>
       <ol class="h9-how">${HOW.map(([t, d], i) => `<li><span class="h8-hn num">${i + 1}</span><div><b>${t}</b><p>${d}</p></div></li>`).join('')}</ol>
-      <div class="h9-tut"><b>Tutorial game</b><span>A guided first game is planned for a later round.</span></div>`; }
+      <div class="h9-tut"><b>Guided game</b><span>Your first game shows one sentence and an arrow at each step. Want it again?</span><button class="btn h18-gd">Guide my next game</button></div>`; }
   else if (kind === 'stats') { sh.setAttribute('aria-label', 'Statistics'); const s = readStats();
     /* round 13: the full statistics (stats13.js), with filters that redraw the sheet */
     const f = {}; const draw = () => { sh.innerHTML = `${head('Statistics')}<div class="st13">${s && s.played ? statsHTML(s.hist || [], f) : '<p class="h8-lead">No finished games yet. Your records start with your first game.</p>'}</div>`;
@@ -291,7 +291,7 @@ export function panel(root, kind, o = {}) {
   root.appendChild(wrap);
   const E = 'cubic-bezier(.7,0,.2,1)';
   const close = () => (D.reduced ? Promise.resolve() : Promise.all([sh.animate([{ transform: 'none' }, { transform: 'translateX(-100%)' }], { duration: 380, easing: E, fill: 'both' }).finished, scrim.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380, fill: 'both' }).finished])).then(() => wrap.remove());
-  sh.querySelector('.h9-x').onclick = close; scrim.onclick = close; wrap.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  sh.querySelector('.h18-gd')?.addEventListener('click', (e) => { try { localStorage.setItem('gm2-18-guide', 'on'); } catch {} e.currentTarget.textContent = 'Your next game is guided'; e.currentTarget.disabled = true; }); sh.querySelector('.h9-x').onclick = close; scrim.onclick = close; wrap.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
   if (!D.reduced) { sh.animate([{ transform: 'translateX(-100%)' }, { transform: 'none' }], { duration: 460, easing: E, fill: 'both' }); scrim.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 460, fill: 'both' }); }
   setTimeout(() => sh.querySelector('.h9-x').focus({ preventScroll: true }), 30);
   return { el: wrap, close };

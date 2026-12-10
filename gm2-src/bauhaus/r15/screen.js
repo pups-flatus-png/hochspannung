@@ -250,11 +250,31 @@ export function mountScreen(host, o = {}) {
   const setCommit = (ghost, go, onGhost, onGo, dis = {}) => { desk.classList.remove('rv16'); commit.className = 'commit' + (ghost ? '' : ' one'); const was = commit._go15; commit._go15 = go;
     commit.innerHTML = `${ghost ? `<button class="btn ghost"${dis.ghost ? ' disabled' : ''}>${ghost}</button>` : ''}<button class="btn go"${dis.go ? ' disabled' : ''}><span class="lb15">${go}</span></button>`;
     if (was && was !== go && !dis.go) F.relabel(commit.querySelector('.lb15')); /* the price or verb on the key changed: show it changing */
-    if (ghost && onGhost) { if (dis.arm) F.arm(commit.querySelector('.ghost'), dis.arm, onGhost); else commit.querySelector('.ghost').onclick = onGhost; } if (onGo) commit.querySelector('.go').onclick = onGo; return commit; };
+    if (ghost && onGhost) { if (dis.arm) F.arm(commit.querySelector('.ghost'), dis.arm, onGhost); else commit.querySelector('.ghost').onclick = onGhost; } if (onGo) commit.querySelector('.go').onclick = onGo; queueMicrotask(guide); return commit; };
   /* q39 ticker: what a rival just did is typed into its waiting bar, one character after another, like a teleprinter */
   let tickMsg = ''; const tick = (msg) => { tickMsg = msg; const t = commit.querySelector('.tk16'); if (!t) return; if (D.reduced) { t.textContent = msg; return; } t.textContent = ''; let i = 0; clearInterval(T._tk);
     T._tk = setInterval(() => { if (!t.isConnected || tickMsg !== msg) { clearInterval(T._tk); return; } t.textContent = msg.slice(0, ++i); if (i >= msg.length) clearInterval(T._tk); }, 22 / sp()); };
-  const waiting = (pid) => { const co = St().players[pid].co; commit.className = 'commit one'; if (T._wpid !== pid) tickMsg = ''; T._wpid = pid;
+  /* round 18 (q35, DEC-084): guided first game. While it is your turn in your first game, a yellow tag with one sentence
+     and an arrow stands over the next thing to tap. It follows every redraw; × turns the tips off for good. */
+  const guideOn = () => { try { const g = localStorage.getItem('gm2-18-guide'); if (g === 'off') return false; if (g === 'on') return true; return !(JSON.parse(localStorage.getItem('gm2-14-stats') || '{}').played > 0); } catch { return false; } };
+  const GUIDE = {
+    auction: () => C.ES.fsm === 'PHASE_2_BIDDING' ? ['.commit .go', 'Someone opened the bidding: raise to stay in, or drop out and keep your money.']
+      : ['.commit .go', 'Pick a power plant from the top row, then open the bidding. Plants turn fuel into power for your cities.'],
+    resources: () => desk.querySelector('.commit .go:disabled') ? ['.rf10:not([disabled])', 'Buy fuel for your plants. This key fills them for one round, cheapest units first.'] : ['.commit .go', 'Pay for the fuel and end your turn.'],
+    build: () => desk.querySelector('.op.foc') ? ['.commit .go', 'Build it. More connected cities mean more income, and the first to the target wins.'] : !desk.querySelector('.op:not(.no):not(.on)') ? ['.commit .ghost', 'No new city is within reach: pass and save for the next round.'] : ['.op:not(.no):not(.on)', 'Pick a city to connect: you pay the line to it and the city itself.'],
+    power: () => /^Power nothing/.test(commit.querySelector('.go')?.textContent || '') && desk.querySelector('.pw14-all') ? ['.pw14-all', 'Switch your plants on: they burn their fuel and power your cities.'] : ['.commit .go', 'Collect your income: every powered city pays.'],
+  };
+  const guide = () => { root.querySelector('.gd18')?.remove(); if (!alive || !guideOn() || E.actor(C.ES) !== ME || phaseOf(C.ES) !== phase || desk.classList.contains('sum13') || root.querySelector('.hs18')) return;
+    const [sel, say] = GUIDE[phase]?.() || []; const t = sel && root.querySelector(sel); if (!t) return;
+    const rr = root.getBoundingClientRect(), k = rr.width / w, b = t.getBoundingClientRect(); const x = (b.left - rr.left + b.width / 2) / k, top = (b.top - rr.top) / k, up = top < 170;
+    const g = h('div', 'gd18' + (up ? ' up' : ''), `<p>${say}</p><button class="gd18-x" aria-label="Hide tips">×</button><i aria-hidden="true"></i>`);
+    g.style.left = Math.max(12, Math.min(w - 372, x - 180)) + 'px'; g.style.setProperty('--ax', (x - Math.max(12, Math.min(w - 372, x - 180))) + 'px');
+    if (up) g.style.top = (top + b.height / k + 14) + 'px'; else g.style.bottom = (hh - top + 14) + 'px';
+    g.setAttribute('role', 'note'); root.appendChild(g); g.querySelector('.gd18-x').onclick = () => { try { localStorage.setItem('gm2-18-guide', 'off'); } catch {} g.remove(); };
+    if (!D.reduced && T._gd !== say) { A(g, [{ opacity: 0, transform: `translateY(${up ? 8 : -8}px)` }, { opacity: 1, transform: 'none' }], 220, { easing: 'cubic-bezier(.2,.8,.2,1)' });
+      A(g.querySelector('i'), [{ translate: '0 0' }, { translate: `0 ${up ? -6 : 6}px` }, { translate: '0 0' }], 520, { delay: 220, iterations: 2, easing: 'ease-in-out' }); T._gd = say;
+      clearTimeout(T._gdt); T._gdt = setTimeout(() => { if (T._gd === say) guide(); }, 900); /* the desk may still be rising: stand again on where the key came to rest */ } };
+  const waiting = (pid) => { const co = St().players[pid].co; commit.className = 'commit one'; root.querySelector('.gd18')?.remove(); if (T._wpid !== pid) tickMsg = ''; T._wpid = pid;
     desk.classList.add('rv16'); desk.style.setProperty('--rv', CO_BH[co].col); /* LS09: in a rival's turn the desk's ground takes its colour; the figures stay */
     commit.innerHTML = `<div class="wait6" style="--c:${CO_BH[co].col}" role="status">${coMark(co, 44)}<span class="wt16"><b>${nameOf(co)}</b><span class="tk16" aria-live="polite">${tickMsg}</span></span><span class="turn15" aria-hidden="true"><svg class="t15-r" viewBox="0 0 40 40"><path d="M20 3A17 17 0 0 1 37 20M20 37A17 17 0 0 1 3 20"/></svg><svg class="t15-h" viewBox="0 0 40 40"><circle cx="20" cy="20" r="12"/><path d="M8 20A12 12 0 0 0 32 20Z"/></svg></span></div>`;
     /* turn: the half-disc turns 180° (700 ms) and holds (300 ms); the ring follows 120 ms later, a quarter the other way */
