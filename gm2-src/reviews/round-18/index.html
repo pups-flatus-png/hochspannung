@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Runde 18 Review</title>
+<meta name="claude:search" content="Fragebogen mit 50 Fragen zur nächsten Runde eines Brettspiel-Projekts: Rohstoffmarkt-Animation mit Live-Demos, Brett und Licht, Phasen-Gefühl, Banner, Spielmechanik, Gegner, Setup, Ideen für mehr Spielspaß, Sprache und Farbe, Prioritäten. Bauhaus-Look.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;700&display=swap">
+<style>
+/* VOICE: a calm review sheet for a designer; one decision at a time.
+   IDEA: a printed proof sheet with tick boxes, as a studio would mark up.
+   PICTURE: the study itself, screenshot above its choices.
+   COLOUR and TYPE: GM2 paper, ink and primaries; Futura/Jost display, Avenir/Jost text. Light only on purpose: it reviews a paper-and-primaries design.
+   LAYOUT: a left rail of squares (progress by section) beside one question at a time. */
+:root {
+  --paper: #F2EFE7; --paper2: #E7E2D6; --paper3: #D9D3C5; --stone: #B3AD9F; --grey: #6A665F; --ink: #161616; --white: #FFFFFF;
+  --red: #D7301F; --yellow: #F1BE00; --blue: #1E4D9F; --green: #1D7F55; --orange: #B8560E;
+  --f-d: Futura, 'Jost', 'Century Gothic', sans-serif; --f-t: 'Avenir Next', Avenir, 'Jost', 'Helvetica Neue', sans-serif;
+  --m: cubic-bezier(.7, 0, .2, 1);
+  color-scheme: light; box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--paper); scroll-padding-top: env(safe-area-inset-top, 0px); }
+body { background: var(--paper); color: var(--ink); font-family: var(--f-t); font-size: 16px; margin: 0; }
+img { max-width: 100%; }
+.wrap { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 32px; max-width: 1280px; margin: 0 auto; padding-block: 28px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.lbl { font-size: 13px; font-weight: 700; color: var(--grey); }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+button:focus-visible, textarea:focus-visible, .opt:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.rail { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 20px); align-self: start; display: grid; gap: 18px; max-height: calc(100vh - 40px); overflow-y: auto; padding-right: 4px; }
+.brand { display: flex; gap: 12px; align-items: center; }
+.logo { position: relative; width: 52px; height: 52px; flex: none; }
+.logo i { position: absolute; display: block; } .logo .c { width: 32px; height: 32px; border-radius: 50%; background: var(--blue); left: 0; top: 0; }
+.logo .s { width: 26px; height: 26px; background: var(--red); right: 0; bottom: 0; } .logo .t { width: 0; height: 0; border-left: 13px solid transparent; border-right: 13px solid transparent; border-bottom: 22px solid var(--yellow); left: 4px; bottom: 0; }
+.brand h1 { font-family: var(--f-d); font-size: 20px; line-height: 1.05; margin: 0; text-wrap: balance; }
+.secs { display: grid; gap: 12px; }
+.sec h3 { margin: 0 0 6px; font-size: 13px; font-weight: 700; display: flex; justify-content: space-between; gap: 8px; }
+.sec h3 span { color: var(--grey); font-weight: 600; font-variant-numeric: tabular-nums; }
+.dots { display: flex; flex-wrap: wrap; gap: 4px; }
+.dot { width: 28px; height: 28px; display: grid; place-items: center; font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; background: var(--white); color: var(--grey); box-shadow: inset 0 0 0 1px var(--paper3); }
+.dot.done { background: var(--ink); color: var(--white); box-shadow: none; }
+.dot.now { box-shadow: inset 0 0 0 2px var(--red); color: var(--ink); }
+.save { font-size: 13px; color: var(--grey); min-height: 1.4em; }
+.save.ok::before, .save.warn::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; }
+.save.ok::before { background: var(--green); } .save.warn::before { background: var(--orange); }
+main { min-width: 0; }
+.qh { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 20px; align-items: end; border-bottom: 3px solid var(--ink); padding-bottom: 18px; }
+.qn { font-family: var(--f-d); font-weight: 700; font-size: 88px; line-height: .8; color: var(--red); font-variant-numeric: tabular-nums; }
+.qh h2 { font-family: var(--f-d); font-weight: 700; font-size: clamp(22px, 3vw, 32px); line-height: 1.14; margin: 6px 0 0; text-wrap: balance; hyphens: auto; }
+.qh p { margin: 8px 0 0; color: var(--grey); font-size: 15px; line-height: 1.45; max-width: 70ch; }
+.qh p a { color: var(--blue); }
+.multi { margin-top: 14px; font-size: 14px; color: var(--grey); display: flex; gap: 8px; align-items: center; }
+.multi i { width: 14px; height: 14px; box-shadow: inset 0 0 0 2px var(--ink); display: inline-block; }
+.ref { margin: 14px 0 0; background: var(--white); padding: 10px; display: grid; gap: 8px; }
+.ref.n2 { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); } .ref.n3 { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+.ref figure { margin: 0; } .ref img { display: block; width: 100%; height: auto; }
+.ref figcaption { font-size: 13px; color: var(--grey); padding: 6px 2px 0; }
+.opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-top: 16px; }
+.opt { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 12px; align-items: start; text-align: left; background: var(--white); box-shadow: inset 0 0 0 1.5px var(--paper3); transition: box-shadow .2s var(--m), transform .12s var(--m); min-width: 0; cursor: pointer; padding: 14px 16px 16px; min-height: 56px; }
+.opt:hover { box-shadow: inset 0 0 0 2px var(--ink); } .opt:active { transform: translateY(2px); }
+.opt .box { width: 22px; height: 22px; box-shadow: inset 0 0 0 2px var(--ink); display: grid; place-items: center; margin-top: 1px; }
+.opt.on { box-shadow: inset 0 0 0 4px var(--red); }
+.opt.on .box { background: var(--red); box-shadow: none; }
+.opt.on .box::after { content: ''; width: 8px; height: 8px; background: var(--white); }
+.opt .tx { display: grid; gap: 4px; align-content: start; }
+.opt .tx b { font-size: 17px; display: flex; gap: 10px; align-items: baseline; } .opt .tx b i { font-style: normal; font-family: var(--f-d); color: var(--red); font-size: 15px; }
+.opt .tx span { font-size: 14px; color: var(--grey); line-height: 1.4; }
+.note { margin-top: 18px; display: grid; gap: 6px; }
+.note textarea { font: inherit; font-size: 16px; min-height: 64px; resize: vertical; padding: 12px 14px; border: 0; box-shadow: inset 0 0 0 1.5px var(--paper3); background: var(--white); color: var(--ink); }
+.nav { display: flex; justify-content: space-between; gap: 10px; margin-top: 22px; flex-wrap: wrap; }
+.btn { height: 56px; padding: 0 26px; font-family: var(--f-d); font-weight: 700; font-size: 19px; display: inline-flex; align-items: center; justify-content: center; }
+.btn.go { background: var(--red); color: var(--white); } .btn.ghost { box-shadow: inset 0 0 0 2px var(--ink); }
+.btn:disabled { background: var(--paper2); color: var(--stone); box-shadow: none; cursor: default; }
+.kbd { font-size: 13px; color: var(--grey); align-self: center; }
+.own { border: 0; margin: 18px 0 0; padding: 16px; background: var(--white); box-shadow: inset 0 0 0 1.5px var(--paper3); display: grid; gap: 4px; }
+.own legend { float: left; padding: 0; margin-bottom: 4px; } .own .note { margin-top: 8px; }
+.in { font: inherit; font-size: 16px; height: 48px; padding: 0 14px; border: 0; box-shadow: inset 0 0 0 1.5px var(--paper3); background: var(--white); color: var(--ink); width: 100%; }
+.in:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.own .del { justify-self: start; height: 44px; font-size: 15px; margin-top: 10px; } #addOwn { margin-top: 14px; }
+.rail .btn { width: 100%; }
+#live { margin-top: 14px; background: var(--white); box-shadow: inset 0 0 0 1.5px var(--paper3); }
+.lvbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 10px; border-bottom: 1.5px solid var(--paper2); }
+.lvbar .lbl { color: var(--red); margin-right: 6px; } .lvh { font-size: 13px; color: var(--grey); }
+.lvt { min-height: 44px; padding: 0 14px; font-size: 15px; font-weight: 600; box-shadow: inset 0 0 0 1.5px var(--paper3); }
+.lvt[aria-pressed="true"] { background: var(--ink); color: var(--white); box-shadow: none; }
+.lvf { display: block; width: 100%; border: 0; height: 346px; background: var(--paper); }
+.lvf.motion { height: min(720px, 78vh); } .lvf.board { height: min(640px, 72vh); }
+.sum ol { list-style: none; padding: 0; margin: 18px 0 0; }
+.sum li { display: grid; grid-template-columns: 40px minmax(0, 1fr) minmax(0, 1.2fr); gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--paper2); font-size: 14px; }
+.sum b { font-variant-numeric: tabular-nums; color: var(--red); } .sum em { font-style: normal; color: var(--grey); }
+.sum .miss { color: var(--orange); text-align: left; }
+@media (max-width: 820px) {
+  .wrap { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .rail { position: static; max-height: none; } .secs { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  .qn { font-size: 60px; } .sum li { grid-template-columns: 32px minmax(0, 1fr); } .sum li em { grid-column: 2; }
+}
+@media (prefers-reduced-motion: reduce) { .opt { transition: none; } }
+/* round 17 demos: a 4-row fuel ladder in the resource shapes; each tile replays on its own */
+.dgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px; padding: 10px; }
+.dt { background: var(--white); box-shadow: inset 0 0 0 1.5px var(--paper3); }
+.dt header { display: flex; justify-content: space-between; align-items: center; padding: 6px 6px 6px 12px; font-family: var(--f-d); font-weight: 700; font-size: 15px; }
+.dt header button { min-height: 44px; padding: 0 14px; font-size: 14px; font-weight: 600; box-shadow: inset 0 0 0 1.5px var(--ink); }
+.dm { position: relative; height: 200px; background: var(--paper); overflow: hidden; --e: cubic-bezier(.7, 0, .2, 1); }
+.lad { position: absolute; left: 16px; top: 18px; display: grid; gap: 12px; }
+.rw { position: relative; display: flex; gap: 6px; align-items: center; height: 30px; padding: 0 6px; }
+.rl { position: absolute; left: 0; right: 0; bottom: -4px; height: 2px; background: var(--ink); transform-origin: left; }
+.c { width: 26px; height: 26px; background: var(--col); flex: none; }
+.ci { border-radius: 50%; } .tr { clip-path: polygon(50% 4%, 100% 96%, 0 96%); } .di { clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.big { position: absolute; left: 110px; top: -40px; width: 110px; height: 110px; background: var(--col); opacity: 0; pointer-events: none; }
+.mk:not(.shape) .big { display: none; } .mk.shape .big { display: block; }
+/* A scan: hard quantised steps, then rivals take the cheap end */
+.scan .c { animation: on .2s steps(2) both, off .24s steps(2) forwards; animation-delay: calc(.2s + var(--i) * 90ms), 9s; }
+.scan .c.b { animation-delay: calc(.2s + var(--i) * 90ms), calc(1.6s + var(--i) * 120ms + var(--r) * 40ms); }
+@keyframes on { from { opacity: 0; transform: scale(.3); } to { opacity: 1; transform: none; } }
+@keyframes off { 0% { opacity: 1; } 50% { opacity: .15; } to { opacity: 0; transform: scale(.3); } }
+/* B drop and stack */
+.drop .c { --d: calc(.15s + var(--r) * .3s + var(--i) * 45ms); animation: fall .38s cubic-bezier(.55, 0, .85, .3) both, land .22s cubic-bezier(.2, 0, 0, 1); animation-delay: var(--d), calc(var(--d) + .38s); transform-origin: bottom; }
+@keyframes fall { from { transform: translateY(-220px); } to { transform: none; } }
+@keyframes land { 0% { transform: scale(1.12, .8); } to { transform: none; } }
+/* C line, outline, fill */
+.line .rl { animation: draw .45s var(--e) both; animation-delay: calc(var(--r) * 80ms); }
+.line .c { animation: outl .15s both, fillc .3s var(--e) both; animation-delay: calc(.4s + var(--i) * 40ms), calc(1s + var(--r) * 90ms + var(--i) * 30ms); }
+@keyframes draw { from { transform: scaleX(0); } to { transform: none; } }
+@keyframes outl { from { opacity: 0; background: transparent; box-shadow: inset 0 0 0 2px var(--ink); } to { opacity: 1; background: transparent; box-shadow: inset 0 0 0 2px var(--ink); } }
+@keyframes fillc { from { background: transparent; box-shadow: inset 0 0 0 2px var(--ink); } to { background: var(--col); box-shadow: none; } }
+/* D drawer: each row slides out of the housing to a hard stop */
+.drawer .lad { left: 0; padding-left: 16px; }
+.drawer .rw { background: var(--paper2); box-shadow: 3px 3px 0 var(--ink); animation: slide .5s cubic-bezier(.2, 1.18, .4, 1) both; animation-delay: calc(.15s + var(--r) * .12s); }
+@keyframes slide { from { transform: translateX(-110%); } to { transform: none; } }
+/* E big form breaks into units */
+.shape .big { animation: bigin 1.25s var(--e) both; animation-delay: calc(var(--r) * .12s); top: calc(-40px); }
+.shape .rw:nth-child(2) .big { left: 180px; } .shape .rw:nth-child(3) .big { left: 250px; } .shape .rw:nth-child(4) .big { left: 320px; }
+.shape .rw .big { top: calc(-40px - var(--r) * 42px); }
+@keyframes bigin { 0% { transform: scale(0); opacity: 1; } 30% { transform: scale(1); opacity: 1; } 60% { transform: scale(1); opacity: 1; } 100% { transform: translate(-90px, 20px) scale(.1); opacity: 0; } }
+.shape .c { animation: on .22s cubic-bezier(.2, 1.3, .4, 1) both; animation-delay: calc(1.05s + var(--r) * .12s + var(--i) * 45ms); }
+/* F tile wave */
+.turn .rw { perspective: 300px; }
+.turn .c { animation: flip .36s var(--e) both; animation-delay: calc(.15s + (var(--i) + var(--r)) * 60ms); }
+@keyframes flip { from { transform: rotateX(90deg); filter: brightness(2); } to { transform: none; } }
+/* transitions: ladder stays small at the top; rival band → your desk */
+.lad.sm { top: 10px; gap: 2px; } .lad.sm .rw { height: 18px; gap: 4px; } .lad.sm .c { width: 15px; height: 15px; } .lad.sm .rl { display: none; }
+.riv, .desk { position: absolute; left: 0; right: 0; bottom: 0; height: 70px; display: flex; align-items: center; gap: 12px; padding: 0 16px; font-family: var(--f-d); font-weight: 700; }
+.riv { background: var(--ink); color: var(--white); } .riv em { width: 22px; height: 22px; background: var(--c); }
+.desk { background: var(--white); box-shadow: inset 0 3px 0 var(--red); visibility: hidden; font-size: 20px; }
+.desk .me { width: 30px; height: 30px; background: var(--red); border-radius: 50%; } .desk span { flex: 1; }
+.desk b { width: 44px; height: 44px; display: grid; place-items: center; box-shadow: inset 0 0 0 2px var(--ink); } .desk strong { font-size: 26px; min-width: 24px; text-align: center; }
+.ov, .st, .gl { position: absolute; pointer-events: none; visibility: hidden; }
+.tx .riv { animation: hideA 0s 1s both; } .tx .desk { animation: showA 0s 1s both; }
+@keyframes hideA { to { visibility: hidden; } } @keyframes showA { to { visibility: visible; } }
+.iris .ov { inset: 0; background: var(--red); visibility: visible; animation: iris 1.6s var(--e) .3s both; }
+@keyframes iris { 0% { clip-path: circle(0 at 30px 165px); } 45% { clip-path: circle(150% at 30px 165px); } 55% { clip-path: circle(150% at 31px 165px); } 100% { clip-path: circle(0 at 31px 165px); } }
+.stripes .st { top: 0; bottom: 0; width: 25%; left: calc(var(--j) * 25%); background: var(--col); visibility: visible; animation: wipe 1.2s var(--e) both; animation-delay: calc(.3s + var(--j) * 70ms); }
+@keyframes wipe { 0% { transform: translateY(-100%); } 45%, 55% { transform: none; } 100% { transform: translateY(100%); } }
+.hero .riv { animation: down .26s cubic-bezier(.3, 0, 1, 1) .5s both; } .hero .desk { visibility: visible; animation: rise .4s cubic-bezier(.2, 1.1, .4, 1) .8s both; }
+.hero .desk::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--red); transform-origin: left; animation: draw .5s var(--e) 1.1s both; }
+.hero .desk { box-shadow: none; }
+@keyframes down { to { transform: translateY(100%); } } @keyframes rise { from { transform: translateY(100%); } to { transform: none; } }
+.glyph .gl { width: 120px; height: 120px; left: calc(50% - 60px); top: 30px; visibility: visible; animation: glyph 1.5s var(--e) .3s both; }
+@keyframes glyph { 0% { transform: scale(0); background: var(--ink); } 25% { transform: scale(1); background: var(--ink); } 55% { transform: rotate(90deg) scale(1); background: var(--red); } 100% { transform: translate(-188px, 104px) rotate(90deg) scale(.25); background: var(--red); } }
+.glyph .desk .me { border-radius: 0; animation: showA 0s 1.8s both; visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { .dm * { animation-duration: .01s !important; animation-delay: 0s !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <aside class="rail" aria-label="Fortschritt">
+    <div class="brand"><div class="logo" aria-hidden="true"><i class="c"></i><i class="s"></i><i class="t"></i></div><h1>Runde 18: 50 Fragen</h1></div>
+    <div class="secs" id="secs"></div>
+    <div class="save" id="save" role="status">Antworten werden beim Klicken gespeichert.</div>
+    <button class="btn ghost" id="toOwn">+ Eigenes Thema</button>
+    <button class="btn ghost" id="toSum">Alle Antworten</button>
+  </aside>
+  <main id="main"><div id="qh" aria-live="polite"></div><section id="live" hidden aria-label="Demos"></section><div id="qb"></div></main>
+</div>
+<script>
+{
+/* Round 17: one question at a time; market questions carry small CSS demos (no iframes, so the artifact is one file) */
+const RC = [['ink', 'sq'], ['blue', 'ci'], ['orange', 'tr'], ['yellow', 'di']];
+const cells = (n = 8, buy = 0) => RC.map(([c, s], r) => `<div class="rw" style="--r:${r}"><i class="rl"></i>${Array.from({ length: n }, (_, i) => `<span class="c ${s}${i < buy ? ' b' : ''}" style="--i:${i};--col:var(--${c})"></span>`).join('')}${`<b class="big ${s}" style="--col:var(--${c})"></b>`}</div>`).join('');
+const MK = (k) => `<div class="dm mk ${k}"><div class="lad">${cells(8, 3)}</div></div>`;
+const TR = (k) => `<div class="dm tx ${k}"><div class="lad sm">${cells(8)}</div>
+  <div class="riv"><span>Rivalen kaufen</span><em style="--c:var(--blue)"></em><em style="--c:var(--green)"></em><em style="--c:var(--yellow)"></em></div>
+  <div class="desk"><i class="me"></i><span>Du kaufst</span><b>−</b><strong>2</strong><b>+</b></div><i class="ov"></i>${[0, 1, 2, 3].map(j => `<i class="st" style="--j:${j};--col:var(--${RC[j][0]})"></i>`).join('')}<i class="gl"></i></div>`;
+const MKT = [
+  ['A', 'Raster-Scan', 'scan', 'Die Leiter schaltet sich Spalte für Spalte ein, in harten Schritten wie eine Anzeigetafel (P-M10). Rivalenkäufe löschen die billigsten Zellen ebenso hart.'],
+  ['B', 'Fallen und Stapeln', 'drop', 'Jede Einheit fällt als ihre Form (Quadrat, Kreis, Dreieck, Raute) mit Gewicht in ihr Preisfach und setzt kurz auf (P-M09, P-M22). Reihe für Reihe.'],
+  ['C', 'Linie, Kontur, Fläche', 'line', 'Erst zieht eine Tuschlinie die Schiene, dann erscheinen die Fächer als Kontur, zuletzt füllt sich die Farbe (P-M02). Wie eine Konstruktionszeichnung.'],
+  ['D', 'Schublade', 'drawer', 'Jede Reihe ist ein Schieber, der aus dem Gehäuse fährt und mit hartem Anschlag sitzt (P-M25, P-M12). Mechanisch, wie ein Setzkasten.'],
+  ['E', 'Große Form zerfällt', 'shape', 'Pro Rohstoff erscheint eine große Grundform, dann zerfällt sie in ihre Einheiten, die sich in die Leiter reihen. Abstrakt und plakativ.'],
+  ['F', 'Kachel-Welle', 'turn', 'Die Fächer kippen diagonal von Papier zu Farbe, eine Welle über die ganze Leiter (P-M07 turn). Rhythmisch, auf dem Beat-Raster.'],
+];
+const TRS = [
+  ['A', 'Iris aus deinem Zeichen', 'iris', 'Ein Kreis in deiner Firmenfarbe wächst aus deinem Firmenzeichen über alles und zieht sich an deinem Kaufpult wieder zusammen (P-M11).'],
+  ['B', 'Vorhang aus Rohstoff-Streifen', 'stripes', 'Vier senkrechte Bahnen in Kohle, Öl, Müll und Uran wischen durch und decken dein Pult auf (P-M17).'],
+  ['C', 'Der Markt bleibt, das Pult steigt', 'hero', 'Die Leiter bleibt stehen. Das Rivalenband fällt weg, dein Pult steigt aus dem Gehäuse, eine Linie in deiner Farbe läuft oben entlang (P-M06, P-M25).'],
+  ['D', 'Das Quadrat kippt', 'glyph', 'Das Phasenzeichen (Quadrat = Ressourcen) kippt groß um 90°, wird zu deiner Farbe und landet als kleines Zeichen neben „Du kaufst“ (P-M29).'],
+];
+const DEMO = (list, mk) => list.map(([l, t, k]) => [l + ' · ' + t, mk(k)]);
+const OPTS = (list) => list.map(([, t, , d]) => ({ t, d }));
+const LIKE = (x) => [{ t: 'So lassen', d: 'Passt, nichts ändern.' }, { t: 'Feinschliff', d: 'Richtung stimmt, Details ändern. Was genau? In der Notiz.' }, ...x];
+const DONE = [{ t: 'Entschieden' }, { t: 'Noch eine Runde' }, { t: 'Noch mehrere Runden' }];
+const YN = (ja, nein, spaeter) => [{ t: 'Ja', d: ja }, { t: 'Später', d: spaeter || 'Gute Idee, aber nicht jetzt.' }, { t: 'Nein', d: nein }];
+const S = [
+  { n: 'Ressourcenmarkt', q: [
+    { q: 'Wie soll sich der Ressourcenmarkt aufbauen? Das jetzige Aufspringen der Banner wirkt billig.', p: 'Jede Demo mit „Abspielen“ wiederholen. Mehrere möglich; Kombinationen in die Notiz (z. B. „D, aber mit dem Scan von A“).', demo: DEMO(MKT, MK), o: [...OPTS(MKT), { t: 'Keins davon', d: 'Noch abstrakter oder ganz anders; in der Notiz.' }] },
+    { q: 'Wie soll der Übergang vom Kauf der Rivalen zu deinem Kauf aussehen?', p: 'Unten das Rivalenband, danach dein Kaufpult. Rot steht hier für deine Firmenfarbe.', demo: DEMO(TRS, TR), o: [...OPTS(TRS), { t: 'Keins davon', d: 'In der Notiz beschreiben.' }] },
+    { q: 'Wie sollen die Käufe der Rivalen sichtbar werden?', o: [{ t: 'Zellen erlöschen in Rivalenfarbe', d: 'Die gekauften Fächer blitzen kurz in der Firmenfarbe auf und gehen aus.' }, { t: 'Einheiten fliegen zum Rivalen', d: 'Die gekauften Formen springen zum Chip des Rivalen.' }, { t: 'Nur Zahlen', d: 'Eine Zeile pro Rivale mit Menge und Preis, keine Bewegung.' }, { t: 'Zeitraffer', d: 'Wie jetzt, aber deutlich schneller.' }] },
+    { q: 'Hybridkraftwerke haben jetzt ein − / + pro Brennstoff (DEC-047). Passt das?', o: LIKE([{ t: 'Antippen der Form', d: 'Statt − / +: Kohle- oder Öl-Symbol antippen legt eine Einheit dazu.' }, { t: 'Günstigste Mischung vorschlagen', d: 'Ein Knopf „billigste Mischung“ direkt auf der Karte.' }]) },
+  ] },
+  { n: 'Brett und Licht', q: [
+    { q: 'Strom-Phase in der Abenddämmerung (DEC-050): wie dunkel?', o: LIKE([{ t: 'Dunkler, echte Nacht', d: 'Brett fast schwarz, nur die Netze leuchten.' }, { t: 'Heller, früher Abend', d: 'Das Brett bleibt gut lesbar.' }, { t: 'Langsamer Übergang', d: 'Die Sonne geht sichtbar unter, bevor der Strom fließt.' }]) },
+    { q: 'Dichte Karten (Korea, Italien, Australien): Die Podeste drängen sich. Was tun?', o: [{ t: 'Pro Karte kleiner skalieren', d: 'Nur auf dichten Karten werden Podeste und Häuser kleiner.' }, { t: 'Kamera näher', d: 'Größe bleibt, die Kamera zoomt auf dichten Karten näher.' }, { t: 'So lassen', d: 'Stört im Spiel nicht.' }] },
+    { q: 'Städtenamen stehen jetzt immer auf der Podest-Vorderseite, aus der Ferne sind sie winzig:', o: LIKE([{ t: 'Aus der Ferne größer', d: 'Namen wachsen beim Herauszoomen bis an den Podestrand.' }, { t: 'Ferne: Namen über dem Podest', d: 'Nah auf der Vorderseite, fern als kleines Schild darüber.' }]) },
+    { q: 'Gelb leuchtet jetzt gedämpft wie die anderen Firmen (DEC-048):', o: LIKE([{ t: 'Gelb noch etwas schwächer' }, { t: 'Alle Firmen kräftiger', d: 'Statt Gelb zu dämpfen, die anderen heller.' }]) },
+    { q: 'Kamera beim Bauen der Rivalen: sie fliegt jetzt zu jeder neuen Stadt.', o: LIKE([{ t: 'Zu viel Kamerafahrt', d: 'Bei mehreren Städten nur einmal auf die Gruppe.' }, { t: 'Nur bei wichtigen Bauten', d: 'Z. B. wenn ein Rivale dir eine Stadt wegnimmt oder nahe am Sieg ist.' }, { t: 'Überspringbar per Tipp' }]) },
+  ] },
+  { n: 'Phasen-Gefühl', q: [
+    { q: 'Auktion: Wie soll sich Bieten anfühlen?', o: [{ t: 'Rastrad wie jetzt' }, { t: '+1 / +5 Tasten' }, { t: 'Rad und Tasten', d: 'Rad zum Drehen, Tasten für Feinschritte.' }, { t: 'Schieberegler mit Rasten' }] },
+    { q: 'Neue Kraftwerkskarte im Markt: wie erscheint sie?', o: [{ t: 'Wie jetzt' }, { t: 'Aus dem Stapel gezogen', d: 'Die Karte gleitet sichtbar vom Stapel in ihren Platz, die anderen rücken nach Preis (P-M21).' }, { t: 'Mit Gewicht landen', d: 'Die Karte fällt auf den Tisch und setzt auf (P-M22).' }] },
+    { q: 'Rundenposter zwischen den Runden:', o: LIKE([{ t: 'Kürzer', d: 'Halbe Zeit.' }, { t: 'Nur jede Stufe', d: 'Poster nur bei Stufe 2, Stufe 3 und Spielende.' }, { t: 'Mehr Information', d: 'Reihenfolge, Stand im Rennen, was in dieser Runde neu ist.' }]) },
+    { q: 'Auszahlung in der Strom-Phase (Einkommen, Treppe, Münze):', o: LIKE([{ t: 'Größerer Moment beim Rekord', d: 'Wenn du so viel wie nie verdienst, ein kräftigerer Abschluss.' }, { t: 'Rivalen-Einkommen sichtbar', d: 'Nach dir kurz die Einkommen aller anderen nebeneinander.' }]) },
+    { q: 'Spielende: welches Finale?', o: [{ t: 'Wie jetzt' }, { t: 'Iris aus der ersten Stadt (P-M30)', d: 'Das Brett wird dunkel, ein Kreis öffnet sich aus der ersten Stadt des Siegers.' }, { t: 'Zeitraffer deines Netzes', d: 'Dein Netz wächst Runde für Runde nach, dann leuchtet alles.' }, { t: 'Druckbares Siegerposter', d: 'Das Endnetz als Bauhaus-Plakat zum Speichern.' }] },
+  ] },
+  { n: 'Tasten und Banner', q: [
+    { q: 'Neuer Regeln-Knopf mit Banner der Kartensonderregeln (DEC-052):', o: LIKE([{ t: 'Beim Start einmal zeigen', d: 'Auf Karten mit Sonderregeln öffnet sich das Banner zu Spielbeginn von selbst.' }, { t: 'Regel im Moment zeigen', d: 'Z. B. in Australien erscheint der Uranhinweis genau in der Strom-Phase.' }]) },
+    { q: 'Race-Knopf und Städte-Rennen (DEC-043):', o: LIKE([{ t: 'Warnung, wenn jemand nah am Sieg ist', d: 'Der Knopf pulst, wenn ein Rivale zwei Städte vor dem Ende steht.' }, { t: 'Immer sichtbar als Leiste' }]) },
+    { q: 'Die Reihe oben (Market, Race, Rules, Vogelperspektive) wird voll:', o: [{ t: 'Passt so' }, { t: 'Nur Zeichen, keine Texte', d: 'Kleinere, quadratische Knöpfe mit Bauhaus-Zeichen.' }, { t: 'Ein Werkzeugkasten', d: 'Ein Knopf öffnet eine Leiste mit allen Banner-Knöpfen.' }] },
+    { q: 'Spielerleiste oben (Rivalen-Karten):', o: LIKE([{ t: 'Mehr zeigen', d: 'Z. B. Kraftwerke und Brennstoff auf einen Blick.' }, { t: 'Weniger zeigen', d: 'Nur Farbe, Geld, Städte.' }]) },
+    { q: 'Banner klappen ein, wenn ein anderes sie überdecken würde (DEC-042):', o: LIKE([{ t: 'Zurück aufklappen', d: 'Schließt du das neue Banner, geht das alte wieder auf.' }]) },
+  ] },
+  { n: 'Spielmechanik', q: [
+    { q: 'Promo-Karten aus der Night-Version (DEC-057) sind standardmäßig aus:', o: [{ t: 'Standardmäßig an' }, { t: 'Aus lassen' }, { t: 'Einzeln wählbar', d: 'Jede Promo-Karte im Setup einzeln an- und abschalten.' }] },
+    { q: 'Australien: Uran verkaufen oder halten mit Preisspanne (DEC-054):', o: LIKE([{ t: 'Zu kompliziert', d: 'Lieber automatisch verkaufen und nur das Ergebnis zeigen.' }, { t: 'KI-Empfehlung zeigen', d: '„Verkaufen lohnt sich“ als Hinweis.' }]) },
+    { q: 'Korea: bei jedem Kauf Nord- oder Südmarkt wählen (DEC-056):', o: LIKE([{ t: 'Beide Märkte nebeneinander', d: 'Immer beide Leitern sichtbar statt umschalten.' }]) },
+    { q: 'Rückgängig machen eigener Züge:', o: [{ t: 'Innerhalb einer Phase', d: 'Bis du bestätigst, alles rückgängig (wie jetzt) und danach nicht mehr.' }, { t: 'Letzten Zug zurück', d: 'Auch nach dem Bestätigen, solange kein Rivale gezogen hat.' }, { t: 'Nie, wie am Tisch' }] },
+    { q: 'Founders Era (eigene Firmen mit Fähigkeiten) weiterentwickeln?', o: [{ t: 'Ja, ausbauen', d: 'Mehr Firmen, klarere Fähigkeiten.' }, { t: 'Nur Classic polieren' }, { t: 'Founders streichen' }] },
+    { q: 'Spielerzahl:', o: [{ t: '2 Spieler gut machen', d: 'Eigene Regeln für 2 Spieler prüfen und einen Rivalen spielen lassen.' }, { t: '5–6 Spieler testen' }, { t: 'Passt so' }] },
+    { q: 'Stufe 2 und Stufe 3 im Spiel: wie deutlich ankündigen?', o: LIKE([{ t: 'Eigenes Poster', d: 'Ein großes „Stufe 2“-Poster mit dem, was sich ändert.' }, { t: 'Änderung zeigen', d: 'Z. B. die Leiter zeigt neue Nachschubmengen, das Brett die neuen Stadtplätze.' }]) },
+  ] },
+  { n: 'Gegner', q: [
+    { q: 'Die neuen Gegner gewinnen 82–85 % gegen die alten (DEC-055). Wie fühlen sie sich an?', o: [{ t: 'Gut so' }, { t: 'Noch zu leicht' }, { t: 'Jetzt zu schwer' }, { t: 'Noch nicht gespielt' }] },
+    { q: 'Sollen die Gegner unterschiedliche Spielstile zeigen?', o: [{ t: 'Ja, sichtbare Persönlichkeiten', d: 'Z. B. der Aggressive bietet hoch, der Sparsame wartet, der Blockierer baut in deine Nähe.' }, { t: 'Gleich stark, gleich spielend' }, { t: 'Beim Start wählbar' }] },
+    { q: 'Wie zeigt sich, was ein Gegner denkt?', o: [{ t: 'Gar nicht' }, { t: 'Kurzer Ticker', d: '„Grün spart für Kraftwerk 30“, Zeile für Zeile im Ereignisstreifen.' }, { t: 'Nur nach dem Spiel', d: 'Auswertung: wo die Gegner dich überholt haben.' }] },
+    { q: 'Tempo der Gegnerzüge:', o: [{ t: 'Wie jetzt' }, { t: 'Schneller' }, { t: 'Langsamer, um mitzulesen' }, { t: 'Pro Phase einstellbar' }] },
+    { q: 'Ein Gegner nimmt dir eine geplante Stadt weg:', o: [{ t: 'Deutlich zeigen', d: 'Die Stadt blinkt in seiner Farbe, kurzer Stupser auf deiner Planung.' }, { t: 'Normal weiterspielen' }] },
+  ] },
+  { n: 'Start und Setup', q: [
+    { q: 'Neue Regionswahl (DEC-053):', o: LIKE([{ t: 'Noch kräftiger' }, { t: 'Vorschlag automatisch', d: 'Das Spiel wählt passende Regionen vor; du änderst nur, wenn du willst.' }]) },
+    { q: 'Fortsetzen startet jetzt sofort mit dem Rundenposter (DEC-046):', o: LIKE([{ t: 'Auf dem iPad immer noch langsam' }]) },
+    { q: 'Setup hat 6 Schritte. Schneller starten?', o: [{ t: 'Schnellstart-Knopf', d: 'Ein Tipp: Standardkarte, zufällige Regionen und Rivalen.' }, { t: '„Wie letztes Mal“-Knopf', d: 'Optional neben „Neues Spiel“; das Setup selbst bleibt leer.' }, { t: 'So lassen' }] },
+    { q: 'Tutorial für neue Spieler:', o: [{ t: 'Geführte erste Partie', d: 'Jede Phase wird beim ersten Mal kurz erklärt, mit Zeigefinger.' }, { t: 'Interaktive Kurzanleitung', d: 'Fünf Bildschirme mit Mini-Animationen.' }, { t: 'Nicht nötig' }] },
+    { q: 'Kartenwahl: welche Karten sollen zuerst glänzen?', o: [{ t: 'Deutschland' }, { t: 'Europa' }, { t: 'USA' }, { t: 'Korea' }, { t: 'Benelux' }, { t: 'Alle gleich' }] },
+  ] },
+  { n: 'Ideen für mehr Spielspaß', q: [
+    { q: 'Idee: „Was wäre wenn“ beim Bauen. Du ziehst den Finger über die Karte und siehst live, was eine Stadtgruppe kostet und wie viel Einkommen sie bringt.', o: YN('Ins Spiel.', 'Brauche ich nicht.') },
+    { q: 'Idee: Tagesaufgabe. Jeden Tag dieselbe Startlage (gleicher Zufall) für alle; du vergleichst dein Ergebnis mit deinen eigenen Tagen.', o: YN('Ins Spiel.', 'Brauche ich nicht.') },
+    { q: 'Idee: Zeitraffer nach dem Spiel. Die ganze Partie läuft in 20 Sekunden ab: Netze wachsen, Geld steigt, Stufen wechseln.', o: YN('Ins Spiel.', 'Brauche ich nicht.') },
+    { q: 'Idee: Rekorde pro Karte. Bestes Ergebnis, schnellster Sieg, größtes Einkommen; ein ruhiges Rekordbrett im Menü.', o: YN('Ins Spiel.', 'Brauche ich nicht.') },
+    { q: 'Idee: Hot-Seat. Zwei bis sechs Menschen spielen an einem iPad; vor jedem Zug verdeckt ein Vorhang die Hand des Vorgängers.', o: YN('Ins Spiel.', 'Brauche ich nicht.') },
+    { q: 'Idee: Berater auf Wunsch. Ein kleines Zeichen schlägt den besten Zug vor (Gebot, Einkauf, Stadt), nur wenn du es antippst.', o: YN('Ins Spiel.', 'Brauche ich nicht.') },
+    { q: 'Idee: Szenarien. Kurze Partien mit Vorgabe, z. B. „Gewinne Benelux mit nur Ökostrom“ oder „Starte mit 20 € weniger“.', o: YN('Ins Spiel.', 'Brauche ich nicht.') },
+  ] },
+  { n: 'Sprache, Farbe, Zugang', q: [
+    { q: 'Sprache im Spiel:', o: [{ t: 'Alles Deutsch' }, { t: 'Alles Englisch' }, { t: 'Umschaltbar, Deutsch zuerst' }, { t: 'Umschaltbar, Englisch zuerst' }] },
+    { q: 'Papiergrund Creme (DEC-003) wird vom Design-Prüfer als „generisch“ markiert:', o: [{ t: 'Bleibt', d: 'Creme ist die Identität; Warnung dauerhaft ignorieren.' }, { t: 'Etwas kühler', d: 'Mehr Elfenbein-Mineral, weniger Gelbstich.' }, { t: 'Heller' }] },
+    { q: 'Firmen für farbschwache Spieler unterscheidbar machen?', o: [{ t: 'Ja, Formzeichen überall', d: 'Jede Firma trägt neben der Farbe ihr Zeichen auf Netz und Podest.' }, { t: 'Als Einstellung' }, { t: 'Nicht nötig' }] },
+  ] },
+  { n: 'Prioritäten', q: [
+    { q: 'Was soll als Nächstes gebaut werden? (Mehrere, Reihenfolge in die Notiz)', o: [{ t: 'Ressourcenmarkt-Animation' }, { t: 'Tutorial' }, { t: 'Deutsch im ganzen Spiel' }, { t: 'Ideen aus „Mehr Spielspaß“' }, { t: 'Gegner-Persönlichkeiten' }, { t: 'Finale' }, { t: 'iPad-Feinschliff und Tempo' }, { t: 'Etwas anderes', d: 'In der Notiz.' }] },
+    { q: 'Wie soll es weitergehen?', o: [{ t: 'Kleine Runden, oft veröffentlichen' }, { t: 'Größere Runden mit Fragebogen' }, { t: 'Erst iPad-Test, dann entscheiden' }] },
+    { q: 'Wie nah ist das Spiel an deinem Ziel?', o: DONE },
+  ] },
+  { n: 'Eigene Themen', q: [
+    { own: true, q: 'Was fehlt? Füge eigene Fragen oder Problembereiche hinzu.', p: 'Ein Bildschirm, ein Ablauf, ein Fehler, eine Idee. Jeder Eintrag wird sofort gespeichert.' },
+  ] },
+];
+const EX = {};
+const QS = []; S.forEach((s, si) => s.q.forEach(q => QS.push({ ...q, s: si, o: q.o ? q.o.map(o => o.d || !EX[o.t] ? o : { ...o, d: EX[o.t] }) : q.o })));
+const A = {}; let cur = 0, db = null;
+const $ = (s) => document.querySelector(s); const pad = (n) => String(n).padStart(2, '0');
+const esc = (t) => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const saveEl = $('#save');
+const status = (t, k) => { saveEl.textContent = t; saveEl.className = 'save ' + (k || ''); };
+const KEY = 'gm2-round-18';
+const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(A)); } catch {} };
+const OWNI = () => QS.findIndex(q => q.own);
+const has = (id) => +id - 1 === OWNI() ? (A.own || []).some(x => x.text || x.title) : (A[id]?.choices || []).length > 0;
+const answered = () => QS.filter((_, i) => has(pad(i + 1))).length;
+function refHTML(r) {
+  if (!r) return '';
+  const list = Array.isArray(r[0]) ? r : [r];
+  return `<div class="ref${list.length > 2 ? ' n3' : list.length === 2 ? ' n2' : ''}">${list.map(([k, c]) => `<figure>${IMG(k, c)}${c ? `<figcaption>${c}</figcaption>` : ''}</figure>`).join('')}</div>`;
+}
+function rail() {
+  let i0 = 0; $('#secs').innerHTML = S.map((s) => { const html = `<div class="sec"><h3>${s.n}<span>${s.q.filter((_, j) => has(pad(i0 + j + 1))).length}/${s.q.length}</span></h3><div class="dots">${s.q.map((_, j) => { const k = i0 + j; return `<button class="dot${has(pad(k + 1)) ? ' done' : ''}${k === cur ? ' now' : ''}" data-i="${k}" aria-label="Frage ${k + 1}">${k + 1}</button>`; }).join('')}</div></div>`; i0 += s.q.length; return html; }).join('');
+  document.querySelectorAll('.dot').forEach(b => b.onclick = () => show(+b.dataset.i));
+}
+function show(i) {
+  if (i >= QS.length) return summary();
+  if (QS[i].own) return ownView(i);
+  cur = i; const q = QS[i], id = pad(i + 1), ch = A[id]?.choices || [];
+  $('#qh').innerHTML = `<div class="qh"><div class="qn">${id}</div><div><div class="lbl">${S[q.s].n} · ${i + 1} von ${QS.length}</div><h2>${q.q}</h2>${q.p ? `<p>${q.p}</p>` : ''}</div></div>`;
+  live(q.demo);
+  $('#qb').innerHTML = `<div class="multi"><i aria-hidden="true"></i>Mehrere Antworten möglich</div>
+    ${refHTML(q.ref)}
+    <div class="opts" role="group" aria-label="Antworten, mehrere möglich">${q.o.map((o, k) => `<div class="opt${ch.includes(k) ? ' on' : ''}" role="checkbox" tabindex="0" aria-checked="${ch.includes(k)}" data-k="${k}"><span class="box" aria-hidden="true"></span><div class="tx"><b><i>${String.fromCharCode(65 + k)}</i>${o.t}</b>${o.d ? `<span>${o.d}</span>` : ''}</div></div>`).join('')}</div>
+    <label class="note" for="note"><span class="lbl">Notiz (optional)</span><textarea id="note" placeholder="Was du ändern würdest, eine Referenz, die dir gefällt …">${esc(A[id]?.note)}</textarea></label>
+    <div class="nav"><button class="btn ghost" id="prev"${i ? '' : ' disabled'}>Zurück</button><span class="kbd">Tasten: A–H an/aus · ← → blättern</span><button class="btn go" id="next">${i === QS.length - 1 ? 'Abschließen' : 'Weiter'}</button></div>`;
+  document.querySelectorAll('.opt').forEach(el => { el.onclick = () => toggle(+el.dataset.k); el.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(+el.dataset.k); } }; });
+  const note = $('#note'); let t; note.oninput = () => { clearTimeout(t); t = setTimeout(() => put(id, { note: note.value }), 700); };
+  $('#prev').onclick = () => show(cur - 1); $('#next').onclick = () => show(cur + 1);
+  rail(); scrollTo({ top: 0 });
+}
+const OWN_AREAS = ['Allgemein', 'Opening und Setup', 'Auktion', 'Brennstoff', 'Bauen', 'Strom und Bürokratie', 'Endgame', 'Brett und Regionen', 'Bewegung', 'Rivalen', 'Bedienung auf dem iPad', 'Sonstiges'];
+function ownSave() { keep(); if (!db) { status('Nur in diesem Browser gespeichert. Claude kann es noch nicht lesen.', 'warn'); return; }
+  db.doc('answers/own').set({ q: -1, items: (A.own || []).filter(x => x.text || x.title), at: new Date().toISOString() }).then(() => status('Gespeichert. Claude kann deine Themen lesen.', 'ok')).catch(() => status('Nicht an Claude gesendet; im Browser behalten.', 'warn')); }
+function ownView(i) {
+  cur = i; const q = QS[i], id = pad(i + 1); A.own = A.own || []; if (!A.own.length) A.own.push({ title: '', area: OWN_AREAS[0], text: '' });
+  live(null); $('#qb').innerHTML = ''; $('#qh').innerHTML = `<div class="qh"><div class="qn">${id}</div><div><div class="lbl">${S[q.s].n} · ${i + 1} von ${QS.length}</div><h2>${q.q}</h2><p>${q.p}</p></div></div>
+    <div id="own">${A.own.map((x, k) => `<fieldset class="own" data-k="${k}"><legend class="lbl">Thema ${k + 1}</legend>
+      <label class="note"><span class="lbl">Überschrift</span><input class="in" data-f="title" value="${esc(x.title)}" placeholder="Z. B. Rivalen ziehen zu schnell"></label>
+      <label class="note"><span class="lbl">Bereich</span><select class="in" data-f="area">${OWN_AREAS.map(a => `<option${a === x.area ? ' selected' : ''}>${a}</option>`).join('')}</select></label>
+      <label class="note"><span class="lbl">Was soll sich ändern, oder welche Frage fehlt?</span><textarea data-f="text" placeholder="Beschreibe das Problem oder die Frage, gern mit Beispiel oder Referenz …">${esc(x.text)}</textarea></label>
+      <button class="btn ghost del" data-k="${k}">Entfernen</button></fieldset>`).join('')}</div>
+    <button class="btn ghost" id="addOwn">+ Weiteres Thema</button>
+    <div class="nav"><button class="btn ghost" id="prev"${i ? '' : ' disabled'}>Zurück</button><button class="btn go" id="next">${i === QS.length - 1 ? 'Abschließen' : 'Weiter'}</button></div>`;
+  let t; document.querySelectorAll('#own [data-f]').forEach(el => { const ev = el.tagName === 'SELECT' ? 'onchange' : 'oninput';
+    el[ev] = () => { A.own[+el.closest('.own').dataset.k][el.dataset.f] = el.value; clearTimeout(t); t = setTimeout(() => { ownSave(); rail(); }, 600); }; });
+  document.querySelectorAll('#own .del').forEach(b => b.onclick = () => { A.own.splice(+b.dataset.k, 1); ownSave(); ownView(cur); });
+  $('#addOwn').onclick = () => { A.own.push({ title: '', area: OWN_AREAS[0], text: '' }); ownView(cur); const f = document.querySelectorAll('#own .own'); f[f.length - 1].querySelector('input').focus(); };
+  $('#prev').onclick = () => show(cur - 1); $('#next').onclick = () => show(cur + 1);
+  rail(); scrollTo({ top: 0 });
+}
+function live(L) {
+  const el = $('#live'); if (!L) { el.hidden = true; el.innerHTML = ''; return; } el.hidden = false;
+  el.innerHTML = `<div class="lvbar"><span class="lbl">Demos</span><span class="lvh">Jede Kachel mit „Abspielen“ wiederholen</span></div><div class="dgrid">${L.map(([t, h], k) => `<div class="dt"><header>${esc(t)}<button data-k="${k}">Abspielen</button></header><div class="dw">${h}</div></div>`).join('')}</div>`;
+  el.querySelectorAll('.dt button').forEach(b => b.onclick = () => { const w = b.closest('.dt').querySelector('.dw'); w.innerHTML = L[+b.dataset.k][1]; });
+}
+function toggle(k) {
+  const id = pad(cur + 1), q = QS[cur]; const set = new Set(A[id]?.choices || []); set.has(k) ? set.delete(k) : set.add(k);
+  const choices = [...set].sort((a, b) => a - b); put(id, { choices, answers: choices.map(c => q.o[c].t) });
+  document.querySelectorAll('.opt').forEach(el => { const on = set.has(+el.dataset.k); el.classList.toggle('on', on); el.setAttribute('aria-checked', on); }); rail();
+}
+function put(id, patch) {
+  A[id] = { ...(A[id] || {}), ...patch }; const q = QS[+id - 1]; keep();
+  if (!db) { status('Nur in diesem Browser gespeichert. Claude kann es noch nicht lesen.', 'warn'); return; }
+  const body = { q: +id, section: S[q.s].n, question: q.q, choices: A[id].choices || [], answers: A[id].answers || [], note: A[id].note || '', at: new Date().toISOString() };
+  db.doc('answers/q' + id).set(body).then(() => status('Gespeichert. Claude kann deine Antworten lesen.', 'ok')).catch(() => status('Nicht an Claude gesendet; im Browser behalten.', 'warn'));
+}
+function summary() {
+  cur = QS.length;
+  live(null); $('#qb').innerHTML = ''; $('#qh').innerHTML = `<div class="qh"><div class="qn">${answered()}</div><div><div class="lbl">von ${QS.length} beantwortet</div><h2>Danke. Sag mir im Chat Bescheid, wenn du fertig bist, dann lese ich deine Antworten hier.</h2></div></div>
+    <label class="note" for="final"><span class="lbl">Sonst noch etwas zu dieser Runde?</span><textarea id="final">${esc(A.final?.note)}</textarea></label>
+    <div class="sum"><ol>${QS.map((q, i) => { if (q.own) { const it = (A.own || []).filter(x => x.text || x.title); return `<li><b>${pad(i + 1)}</b><span>${q.q}</span>${it.length ? `<em>${it.map(x => `${esc(x.area)} · ${esc(x.title)}${x.text ? ': ' + esc(x.text) : ''}`).join(' / ')}</em>` : `<button class="miss" data-i="${i}">Noch keine</button>`}</li>`; } const a = A[pad(i + 1)] || {}; const ch = a.choices || []; return `<li><b>${pad(i + 1)}</b><span>${q.q}</span>${ch.length ? `<em>${ch.map(c => `${String.fromCharCode(65 + c)} · ${q.o[c].t}`).join(', ')}${a.note ? ': ' + esc(a.note) : ''}</em>` : `<button class="miss" data-i="${i}">Noch offen</button>`}</li>`; }).join('')}</ol></div>`;
+  document.querySelectorAll('.miss').forEach(b => b.onclick = () => show(+b.dataset.i));
+  const f = $('#final'); let t; f.oninput = () => { clearTimeout(t); t = setTimeout(() => { A.final = { note: f.value }; keep(); if (db) db.doc('answers/final').set({ q: 0, note: f.value, at: new Date().toISOString() }).then(() => status('Gespeichert. Claude kann deine Antworten lesen.', 'ok')).catch(() => {}); }, 700); };
+  rail();
+}
+addEventListener('keydown', (e) => { if (e.target.closest('textarea,input,select')) return; if (e.key === 'ArrowRight' && cur < QS.length) show(cur + 1); else if (e.key === 'ArrowLeft' && cur > 0) show(cur - 1);
+  else if (cur < QS.length && !QS[cur].own && !e.target.closest('input,select') && /^[a-h]$/i.test(e.key)) { const k = e.key.toLowerCase().charCodeAt(0) - 97; if (k < QS[cur].o.length) toggle(k); } });
+$('#toSum').onclick = () => summary(); $('#toOwn').onclick = () => show(OWNI());
+try { Object.assign(A, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch {}
+{ const f0 = QS.findIndex((_, i) => !has(pad(i + 1))); show(f0 < 0 ? QS.length : f0); }
+status(`${answered()} von ${QS.length} beantwortet. Verbinde …`, '');
+(async () => {
+  let w = 0; while (!window.claude?.use && w < 100) { await new Promise(r => setTimeout(r, 100)); w++; }
+  const d = window.claude?.use ? await window.claude.use('db').catch(() => null) : null;
+  if (!d) { status('Nur in diesem Browser gespeichert. Claude kann es noch nicht lesen.', 'warn'); return; }
+  db = d; status('Verbunden. Antworten werden beim Klicken gespeichert.', 'ok');
+  let done = false; const timer = setTimeout(() => { if (!done) status('Verbinde noch. Deine Klicks bleiben im Browser.', 'warn'); }, 10000);
+  try { const snap = await db.collection('answers').get(); done = true; clearTimeout(timer);
+    snap.docs.forEach(s => { const v = s.data(); if (!v) return; if (s.id === 'final') A.final = { note: v.note }; else if (s.id === 'own') A.own = v.items || []; else A[pad(v.q)] = { ...(A[pad(v.q)] || {}), choices: v.choices || [], answers: v.answers || [], note: v.note }; });
+    const first = QS.findIndex((_, i) => !has(pad(i + 1)));
+    show(first < 0 ? QS.length : first); status(`${answered()} von ${QS.length} beantwortet. Weiter bei der ersten offenen Frage.`, 'ok'); } catch { done = true; clearTimeout(timer); status('Gespeicherte Antworten nicht geladen; neue Klicks werden trotzdem gespeichert.', 'warn'); }
+})();
+}
+</script>
+</body>
+</html>
