@@ -67,7 +67,11 @@ function annulus(r0, r1, col, emit = 0, seg = 40, y = 0) { const g = new G();
     g.quad([ca * r0, y, sa * r0], [ca * r1, y, sa * r1], [cb * r1, y, sb * r1], [cb * r0, y, sb * r0], col, emit); } return g; }
 const disc = (r, col, emit = 0, seg = 28, y = 0) => annulus(0, r, col, emit, seg, y);
 /* an inward-facing wall from 2D point a to b, top at 0, down to -h: its normal is the left normal of a→b */
-const wallQ = (g, a, b, h, col) => g.quad([a[0], 0, a[1]], [a[0], -h, a[1]], [b[0], -h, b[1]], [b[0], 0, b[1]], col);
+/* round 19: a wall is cut into short pieces, so each piece rises or sinks with the region under it; one long quad from a
+   sunk region into a raised one sloped through the board and read as a second, skewed line beside the channel (user) */
+const wallQ = (g, a, b, h, col) => { const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / .006));
+  for (let i = 0; i < n; i++) { const p = [lerp(a[0], b[0], i / n), lerp(a[1], b[1], i / n)], q = [lerp(a[0], b[0], (i + 1) / n), lerp(a[1], b[1], (i + 1) / n)];
+    g.quad([p[0], 0, p[1]], [p[0], -h, p[1]], [q[0], -h, q[1]], [q[0], 0, q[1]], col); } };
 /* unit segment along +x from p to q at height y (local z keeps its scale) */
 function segM(ax, az, bx, bz, y) { const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz) || 1e-4;
   return new Float32Array([dx, 0, dz, 0, 0, 1, 0, 0, -dz / L, 0, dx / L, 0, ax, y, az, 1]); }
@@ -328,11 +332,13 @@ const CHD = chanData(), EDGE = {};
 for (const k in CHD.EB) { const e = CHD.EB[k]; EDGE[k] = { ...e, ends: { [e.a]: e.TA, [e.b]: e.TB } }; }
 R.add(mkO(CHD.out), M4.id(), [1, 1, 1, 0], ex(MODE.board));
 R.setGroove(...CHD.groove, 0, 1);
-const M_INLAY = mk((() => { const g = new G().put(box(1, .005, .014, [1, 1, 1, 1]), .5, 0, 0); g.e = g.e.map(() => .6); return g; })());
+/* round 19: unit bars in 48 pieces, so a line crossing into a sunk region follows the board instead of sloping through it */
+const bars = (h, d, col, g = new G(), N = 48) => { for (let i = 0; i < N; i++) g.put(box(1 / N, h, d, col), (i + .5) / N, 0, 0); return g; };
+const M_INLAY = mk((() => { const g = bars(.005, .014, [1, 1, 1, 1]); g.e = g.e.map(() => .6); return g; })());
 /* the glow that spills over the channel lips onto the board: a soft strip just above the surface, much wider than the cut */
-const M_HALO = mk(new G().quad([0, 0, -.065], [0, 0, .065], [1, 0, .065], [1, 0, -.065], [1, 1, 1, 0]));
+const M_HALO = mk((() => { const g = new G(), N = 48; for (let i = 0; i < N; i++) g.quad([i / N, 0, -.065], [i / N, 0, .065], [(i + 1) / N, 0, .065], [(i + 1) / N, 0, -.065], [1, 1, 1, 0]); return g; })());
 /* the luminous core: a slim bar riding at the channel's upper edge, shown only while current flows */
-const M_FIL = mk(new G().put(box(1, .002, .009, c4(C.filament)), .5, 0, 0)); /* a narrow core, high in the cut, so it reads as a wire of light */
+const M_FIL = mk(bars(.002, .009, c4(C.filament))); /* a narrow core, high in the cut, so it reads as a wire of light */
 const FIL_Y = -.0032;
 const M_STUD = mk((() => { const rO = CH.rT - .0006, rI = CH.rT - .0092, t = CH.d - .0045, w = CH.d - .0115, b = CH.d - .0068;
   const prof = [[rO, 0], [rO, t - .0016], [rO - .0014, t], [rI + .0014, t], [rI, t - .0016], [rI, w], [.0098, w], [.0098, b - .0016], [.0082, b], [0, b]];
