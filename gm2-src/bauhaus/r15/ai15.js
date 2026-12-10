@@ -30,8 +30,10 @@ export const LEVELS = {
   normal: { valMul: .78,  reserve: 10, noise: .05, stock: false, buildGreed: .7,  endAware: true,  passChance: 0 },
   hard:   { valMul: .74,  reserve: 10, noise: .03, stock: false, buildGreed: .7,  endAware: true,  passChance: 0, look: .5, premMul: .6, contW: .6, lookW: 0,
             smart: { g: .4, b: .8, e: 1.2, f: .8, d: .4, lo: .3, hi: 1.7, jump: .25, open: .2 }, plan: { asset: .6, inc: .3, end: 6, slack: .3, mul: .9, scar: 3 } },
-  expert: { valMul: .70,  reserve: 6,  noise: 0,   stock: false, buildGreed: .8,  endAware: true,  passChance: 0, look: .5, premMul: .3, contW: .8, lookW: .25,
-            smart: { g: .2, b: .5, e: 1, f: .5, d: .3, lo: .3, hi: 1.4, jump: .15, open: .12 }, plan: { asset: .6, inc: .15, end: 4, slack: .3, mul: .85, scar: 6 } },
+  /* round 18 (q27, DEC-080): Expert is stronger: tighter cash reserve, plans for the end two rounds sooner and fears scarce fuel more
+     (head-to-head vs the previous Expert, 1200 mirrored games on six maps: win share 1.13 vs 0.87) */
+  expert: { valMul: .70,  reserve: 3,  noise: 0,   stock: false, buildGreed: .8,  endAware: true,  passChance: 0, look: .5, premMul: .3, contW: .8, lookW: .25,
+            smart: { g: .2, b: .5, e: 1, f: .5, d: .3, lo: .3, hi: 1.4, jump: .15, open: .12 }, plan: { asset: .6, inc: .15, end: 3, slack: .3, mul: .85, scar: 9 } },
 };
 function hash(...xs) { let h = 2166136261; for (const x of xs) { for (const ch of String(x)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } } return ((h >>> 0) % 10000) / 10000; }
 
