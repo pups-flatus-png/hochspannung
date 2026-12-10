@@ -345,7 +345,11 @@ export function createEngine(MAP) {
   /* Australia: a mine sells the uranium its cities could burn, at the highest empty space of the uranium market (2–7 €), every round */
   /* what selling would pay now: the highest empty space times the cities the mines could power (price 0: the market is full) */
   function mineOffer(S, p) { if (!S.umk) return null; const mines = p.plants.filter(n => PLANTS[n].mine); if (!mines.length) return null; const cities = mines.reduce((s, n) => s + PLANTS[n].cities, 0);
-    const i = S.umk.findLastIndex(x => x < 2), price = i < 0 ? 0 : UMK_P[i]; return { mines: mines.length, cities, price, income: price * cities }; }
+    const i = S.umk.findLastIndex(x => x < 2), price = i < 0 ? 0 : UMK_P[i];
+    /* worst case: every mine owner who sells before p (reverse turn order) sells and fills spaces first */
+    const u = S.umk.slice(); for (const id of [...S.order].reverse()) { if (id === p.id) break; const k = P(S, id).plants.filter(n => PLANTS[n].mine).length; for (let j = 0; j < k; j++) { const f = u.findLastIndex(x => x < 2); if (f >= 0) u[f]++; } }
+    const l = u.findLastIndex(x => x < 2), low = l < 0 ? 0 : UMK_P[l];
+    return { mines: mines.length, cities, price, income: price * cities, low, lowIncome: low * cities }; }
   function mineSale(S, p, E) { const mines = p.plants.filter(n => PLANTS[n].mine); if (!mines.length) return; const c = mines.reduce((s, n) => s + PLANTS[n].cities, 0);
     const sell = p.sellU; p.sellU = false; if (!sell) { E('UraniumHeld', { pid: p.id }); return; } // the owner chose to hold this round
     const i = S.umk.findLastIndex(x => x < 2); if (i < 0) return; const price = UMK_P[i]; p.money += price * c;
