@@ -118,6 +118,7 @@ export function mountMoment(host, kind = 'round', o = {}) {
     root.innerHTML = `<div class="w5-map w7-map"><canvas></canvas></div>
       <div class="w5-col w6-col w7-col"><span class="lbl">Game over · Round ${V.round}${LVN[o.level] ? ` · ${LVN[o.level]}` : ''}</span><div class="w5-mark">${coMark(co, 112)}</div>
         <h1 class="w5-h">${name}</h1>
+        ${o.scen ? `<p class="w18-sc${o.scen.ok ? ' ok' : ''}"><span class="lbl">Scenario · ${o.scen.name}</span><b>${o.scen.ok ? 'Achieved' : `Missed: ${o.scen.why}`}</b></p>` : ''}
         <dl class="w6-st w7-st"><div><dt class="lbl">Powered</dt><dd class="num" data-n>0</dd></div><div><dt class="lbl">Cities</dt><dd class="num">${w.p.cities.length}</dd></div><div><dt class="lbl">Cash</dt><dd class="num">${eur(w.p.money)}</dd></div>
           <div><dt class="lbl">Earned</dt><dd class="num">${logged ? eur(wr.inc) : dash}</dd></div><div><dt class="lbl">Fuel units</dt><dd class="num">${logged ? wr.fuel : dash}</dd></div><div><dt class="lbl">Best plant</dt><dd class="num">${best || dash}</dd></div></dl>
         <ol class="w6-r w7-r">${rank.slice(1).map((r, k) => `<li style="--c:${CO_BH[r.p.co].col}"><b class="num">${k + 2}</b>${coMark(r.p.co, 30)}<span>${r.i === 0 ? 'You' : CO_BH[r.p.co].name}</span><span class="num" title="Powered">${r.pw}<i class="bolt" aria-hidden="true"></i></span><span class="num" title="Cities">${r.p.cities.length}<i class="city-ic" aria-hidden="true"></i></span><span class="num">${eur(r.p.money)}</span></li>`).join('')}</ol>

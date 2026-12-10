@@ -12,6 +12,7 @@ import { MAPS, LANDS } from './maps.js';
 import { abilityIc, TAG } from './screen.js';
 import { mountMenu, panel, readStats } from './home.js';
 import { PROMOS } from '../../engine/engine.js';
+import { SCEN, scenOf } from './scen18.js';
 import { mountPrint, morphPrint } from './print.js';
 import { mount as mountRail } from './rail15.js';
 const HOME = { seen: false };
@@ -224,11 +225,13 @@ export function mountStart(host, o = {}) {
   const day = new Date(), dKey = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
   const dSeed = [...dKey].reduce((a, c) => (Math.imul(a, 31) + c.charCodeAt(0)) >>> 0, 7), dMap = MAPS[dSeed % MAPS.length];
   const dRivals = others(setup.me).map((k, i) => [k, (dSeed >>> (i * 3)) % 97 + i / 10]).sort((a, b) => a[1] - b[1]).map(x => x[0]).slice(0, 3);
+  /* round 18 (q43, DEC-086): a scenario sets the table itself; the rest of your setup (colour) carries over */
+  const scen = (id) => { const x = scenOf(id); if (x) o.onPlay?.({ ...setup, mode: 'classic', players: x.players, level: x.level, map: x.map, regions: undefined, promos: false, humans: 1, rivals: others(setup.me).sort(() => Math.random() - .5).slice(0, x.players - 1), scenario: x.id }); };
   const daily = () => o.onPlay?.({ ...setup, mode: 'classic', players: 4, level: 'expert', map: dMap.id, regions: undefined, promos: false, humans: 1, rivals: dRivals, seed: dSeed, daily: dKey });
   const dRes = (r) => r ? (r.win ? `won in round ${r.round}` : `${r.rank}. place, ${r.cities} cities`) : null;
   const dInfo = () => { const D0 = readStats()?.daily || {}, ks = Object.keys(D0).filter(k => k !== dKey).sort(), prev = ks.length ? D0[ks[ks.length - 1]] : null;
     return { label: `${day.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} · ${dMap.name} · 3 Expert rivals`, today: D0[dKey] ? `Today: ${dRes(D0[dKey])}${prev ? ` · last time: ${dRes(prev)}` : ''}` : prev ? `Last time: ${dRes(prev)}` : '' }; };
-  const makeMenu = (delay = 0) => { menu = mountMenu(root, { still: o.still, delay, logo, resume: rs, quick: true, daily: dInfo(), onQuick: quick, onDaily: daily, onNew: () => openSetup(), onResume: () => o.onResume?.(), onQuit: () => o.onQuit?.(),
+  const makeMenu = (delay = 0) => { menu = mountMenu(root, { still: o.still, delay, logo, resume: rs, quick: true, daily: dInfo(), onQuick: quick, onDaily: daily, scen: `${SCEN.length} short games with a brief`, onScen: () => { T.panel = panel(root, 'scen', { onPick: scen }); }, onNew: () => openSetup(), onResume: () => o.onResume?.(), onQuit: () => o.onQuit?.(),
     onGo: (k) => { T.panel = panel(root, k, { prefs: o.prefs, onChange: (k2, v) => { if (k2 === 'level') setup.level = v; o.onPrefs?.(k2, v); } }); } }); T.menu = menu; return menu; };
   if (o.poster || (!HOME.seen && !o.menu)) { HOME.seen = true;
     poster = mountPrint(root, { still: o.still, variant: o.prefs?.opening, onPlay: async () => { if (T.going) return; T.going = true; await morphPrint(root, poster, makeMenu); poster = null; } }); T.poster = poster; }

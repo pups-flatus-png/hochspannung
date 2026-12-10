@@ -11,6 +11,8 @@ import { CO_BH, coMark, MAP } from './tokens.js';
 import { confirm2 } from './screen.js';
 import { statsHTML } from './stats13.js';
 import { setLang } from './i18n.js';
+import { MAPS } from './maps.js';
+import { SCEN } from './scen18.js';
 
 const W = 1180, H = 820, HZ = 560;
 export const HC = { paper: '#EEEDE8', ink: '#161616', red: '#D7301F', blue: '#24587F', yellow: '#F1BE00', night: '#121212', smoke: '#E2DCCD', dark: '#2B2B2B', ink2: '#3A3936' };
@@ -171,7 +173,7 @@ export function mountMenu(root, o = {}) {
           <dl class="h9-cs"><div><dt>Round</dt><dd class="num">${rs.round}</dd></div><div><dt>Cities</dt><dd class="num">${rs.cities}</dd></div><div><dt>Cash</dt><dd class="num">€${rs.cash}</dd></div><div><dt>Rank</dt><dd class="num">${rs.rank}<small>/${rs.of}</small></dd></div></dl></button>` : ''}
         ${rs ? '<button class="h9-quit">Abandon this game</button>' : ''}
         <button class="h8-new s5-new"><span>New game</span><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M5 12H19M13 6L19 12L13 18" fill="none" stroke="currentColor" stroke-width="3"/></svg></button>
-        <div class="h18-qs">${o.quick ? `<button class="h18-quick"><b>Quick start</b><small>Germany · 4 players · Expert</small></button>` : ''}${o.daily ? `<button class="h18-daily"><b>Daily challenge</b><small>${o.daily.label}</small>${o.daily.today ? `<em>${o.daily.today}</em>` : ''}</button>` : ''}</div>
+        <div class="h18-qs">${o.scen ? `<button class="h18-scen"><b>Scenarios</b><small>${o.scen}</small></button>` : ''}${o.quick ? `<button class="h18-quick"><b>Quick start</b><small>Germany · 4 players · Expert</small></button>` : ''}${o.daily ? `<button class="h18-daily"><b>Daily challenge</b><small>${o.daily.label}</small>${o.daily.today ? `<em>${o.daily.today}</em>` : ''}</button>` : ''}</div>
         <ul class="h8-more h9-more">${row('how', 'How to play', 'The five steps of a round')}${row('stats', 'Statistics', 'Your games and records')}${row('settings', 'Settings', 'Rivals, pace, names, motion')}</ul>
       </nav>
       <p class="h8-foot">Round 9 study · no audio</p>
@@ -183,7 +185,7 @@ export function mountMenu(root, o = {}) {
   root.appendChild(el);
   const $ = (s) => el.querySelector(s), $$ = (s) => [...el.querySelectorAll(s)];
   $$('.h8-nav [data-go]').forEach(b => b.onclick = () => o.onGo?.(b.dataset.go));
-  $('.h8-new').onclick = () => o.onNew?.(); $('.h18-quick')?.addEventListener('click', () => o.onQuick?.()); $('.h18-daily')?.addEventListener('click', () => o.onDaily?.()); if (rs) { $('.h9-cont').onclick = () => o.onResume?.(); confirm2($('.h9-quit'), 'Tap again to abandon it', () => o.onQuit?.()); }
+  $('.h8-new').onclick = () => o.onNew?.(); $('.h18-quick')?.addEventListener('click', () => o.onQuick?.()); $('.h18-daily')?.addEventListener('click', () => o.onDaily?.()); $('.h18-scen')?.addEventListener('click', () => o.onScen?.()); if (rs) { $('.h9-cont').onclick = () => o.onResume?.(); confirm2($('.h9-quit'), 'Tap again to abandon it', () => o.onQuit?.()); }
   const st = { live: true }; const edgesEl = $$('.h8-net path'), cities = $$('.h8-cities rect'), fx = $('.h9-fx');
   const still = D.reduced || o.still; const STEP = 60, T0 = 300;
   const u = (t) => { edgesEl.forEach(e => { const dd = +e.dataset.d; e.setAttribute('stroke-dasharray', '1 1'); e.setAttribute('stroke-dashoffset', 1 - ease((t - T0 - dd * STEP) / 200)); });
@@ -272,6 +274,9 @@ export function panel(root, kind, o = {}) {
     const f = {}; const draw = () => { sh.innerHTML = `${head('Statistics')}<div class="st13">${s && s.played ? statsHTML(s.hist || [], f) : '<p class="h8-lead">No finished games yet. Your records start with your first game.</p>'}</div>`;
       sh.querySelector('.h9-x').onclick = () => close(); sh.querySelectorAll('.st13-f select').forEach(x => x.onchange = () => { f[x.dataset.k] = x.value || undefined; draw(); sh.querySelector(`.st13-f select[data-k="${x.dataset.k}"]`)?.focus(); }); };
     draw(); }
+  else if (kind === 'scen') { sh.setAttribute('aria-label', 'Scenarios'); const done = readStats()?.scen || {}; /* round 18 (q43, DEC-086) */
+    sh.innerHTML = `${head('Scenarios')}<p class="h8-lead">Short games with a brief. Win, and keep the condition.</p><ol class="sc18">${SCEN.map((x, i) => `<li><button data-sc="${x.id}"><span class="sc18-k num">${i + 1}</span><span class="sc18-t"><b>${x.name}</b><small>${x.text}</small><em>${MAPS.find(m => m.id === x.map)?.name || x.map} · ${x.players} companies · ${x.level[0].toUpperCase() + x.level.slice(1)}</em></span><span class="sc18-s${done[x.id]?.ok ? ' ok' : ''}">${done[x.id]?.ok ? 'Done' : done[x.id] ? 'Tried' : 'New'}</span></button></li>`).join('')}</ol>`;
+    sh.querySelectorAll('[data-sc]').forEach(b => b.onclick = () => { close(); o.onPick?.(b.dataset.sc); }); }
   else { sh.setAttribute('aria-label', 'Settings');
     sh.innerHTML = `${head('Settings')}<div class="h8-set">
       ${seg('lang', [['en', 'English'], ['de', 'Deutsch']], 'Language', 'Sprache / language of every screen.')}
