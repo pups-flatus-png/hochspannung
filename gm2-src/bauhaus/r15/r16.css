@@ -293,3 +293,8 @@
 .opts .sn18 { display: flex; align-items: center; gap: 8px; padding: 8px 12px; color: rgba(22,22,22,.55); }
 .opts .sn18::before { content: ''; flex: none; width: 12px; height: 12px; background: var(--c); } .opts .sn18 span { margin-left: auto; }
 .opts .sn18 s { text-decoration-thickness: 2px; } .opts .sn18 span { font-size: 13px; }
+/* round 18 (q28–q29, DEC-080): after the game, how each rival played */
+.w18-why { display: grid; gap: 4px; margin-top: 10px; }
+.w18-why ul { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.w18-why li { display: grid; grid-template-columns: 18px auto minmax(0, 1fr); gap: 8px; align-items: center; font-size: 13px; line-height: 1.25; }
+.w18-why li b { font-family: var(--f-d); font-size: 14px; }

@@ -2,7 +2,7 @@
    Review 3: "Use it for a big moment (round start, a win). Envision how this could work for the resource phase.
    Missing: my plants, rival details, parts of the map." */
 import { createController } from '../../studio/play.js';
-import { createAI } from './ai15.js'; /* round 15: rival styles are felt, never shown (review q10, q11) */
+import { createAI, personaOf, PERSONAS } from './ai15.js'; /* round 15: rival styles are felt, never shown (review q10, q11) */
 import { createRenderer } from './gl.js';
 import { attachCamera } from '../../studio/world.js';
 import { D, wait, tween } from '../../studio/director.js';
@@ -120,7 +120,10 @@ export function mountMoment(host, kind = 'round', o = {}) {
         <h1 class="w5-h">${name}</h1>
         <dl class="w6-st w7-st"><div><dt class="lbl">Powered</dt><dd class="num" data-n>0</dd></div><div><dt class="lbl">Cities</dt><dd class="num">${w.p.cities.length}</dd></div><div><dt class="lbl">Cash</dt><dd class="num">${eur(w.p.money)}</dd></div>
           <div><dt class="lbl">Earned</dt><dd class="num">${logged ? eur(wr.inc) : dash}</dd></div><div><dt class="lbl">Fuel units</dt><dd class="num">${logged ? wr.fuel : dash}</dd></div><div><dt class="lbl">Best plant</dt><dd class="num">${best || dash}</dd></div></dl>
-        <ol class="w6-r w7-r">${rank.slice(1).map((r, k) => `<li style="--c:${CO_BH[r.p.co].col}"><b class="num">${k + 2}</b>${coMark(r.p.co, 30)}<span>${r.i === 0 ? 'You' : CO_BH[r.p.co].name}</span><span class="num" title="Powered">${r.pw}<i class="bolt" aria-hidden="true"></i></span><span class="num" title="Cities">${r.p.cities.length}<i class="city-ic" aria-hidden="true"></i></span><span class="num">${eur(r.p.money)}</span></li>`).join('')}</ol></div>
+        <ol class="w6-r w7-r">${rank.slice(1).map((r, k) => `<li style="--c:${CO_BH[r.p.co].col}"><b class="num">${k + 2}</b>${coMark(r.p.co, 30)}<span>${r.i === 0 ? 'You' : CO_BH[r.p.co].name}</span><span class="num" title="Powered">${r.pw}<i class="bolt" aria-hidden="true"></i></span><span class="num" title="Cities">${r.p.cities.length}<i class="city-ic" aria-hidden="true"></i></span><span class="num">${eur(r.p.money)}</span></li>`).join('')}</ol>
+        ${(() => { /* round 18 (q28–q29, DEC-080): each rival's style stays hidden during play and is told only here, after the game */
+          const why = V.players.map((p, i) => [p, i, S.players[i].ai ? personaOf(S, i) : null]).filter(x => x[2]);
+          return why.length ? `<div class="w18-why"><span class="lbl">How the rivals played</span><ul>${why.map(([p, i, k]) => `<li style="--c:${CO_BH[p.co].col}">${coMark(p.co, 18)}<b>${CO_BH[p.co].name}</b><span>${PERSONAS[k].en}: ${PERSONAS[k].note.toLowerCase()}${logged ? ` · ${rec[i].plants} plants for ${eur(rec[i].spend)}` : ''}</span></li>`).join('')}</ul></div>` : ''; })()}</div>
       <div class="w7-intro" aria-hidden="true"><div class="w7-dot"></div><div class="w7-mk">${coMark(co, 220)}</div><h2 class="w7-nm">${name.replace(/<br>/g, ' ')}</h2></div>
       <div class="w5-btn"><button class="btn ghost w6-map">See the final map</button><button class="btn ghost w11-save">Save poster</button><button class="btn go w6-again">Play again</button></div>`;
     { const hd = root.querySelector('.w5-h'); const longest = Math.max(...hd.innerHTML.replace(/&amp;/g, '&').split(/<br>|\s+/).map(x => x.length)); hd.style.fontSize = Math.min(72, Math.floor(300 / (longest * .7))) + 'px'; }
