@@ -15,7 +15,7 @@ import { EASE } from '../tiles.js'; /* MOTION-TILES.md: approved verbs swap, hop
 import { ST } from '../../engine/engine.js';
 import { MAP, PAL, RES, RES_BH, PLANT_BH, CO_BH, PHASES, shapeSVG, fuel, coMark, motif } from './tokens.js';
 import { MAPS } from './maps.js';
-import { promoPanel, promoChips, promoNote, pn } from './promo15.js'; /* DEC-057: promo cards */ /* DEC-051: the active map's special rules for the Rules banner */
+import { promoPanel, promoChips, promoNote, pn, promoList, promoInfo } from './promo15.js'; /* DEC-057: promo cards */ /* DEC-051: the active map's special rules for the Rules banner */
 
 export const GROUP = { [ST.SELECT]: 'auction', [ST.BID]: 'auction', [ST.DISCARD]: 'auction', [ST.BUY]: 'resources', [ST.BUILD]: 'build', [ST.BUREAU]: 'power', [ST.OVER]: 'over' };
 export const phaseOf = (S) => GROUP[S.fsm] || 'over';
@@ -178,14 +178,16 @@ export function mountScreen(host, o = {}) {
      Its mark stacks the three Bauhaus shapes beside a red square that counts the rules; each rule in the banner gets the next shape. */
   const mapRules = MAPS.find(m => m.id === St().map)?.rules || [], mapName = MAPS.find(m => m.id === St().map)?.name || '';
   const SH17 = ['circle', 'square', 'tri'];
-  const rulesArt = () => `<svg viewBox="0 0 64 44" width="64" height="44"><rect width="64" height="44" fill="#161616"/><rect x="5" y="5" width="34" height="34" fill="${PAL.red}"/><text x="22" y="30.5" text-anchor="middle" font-family="Futura, 'Century Gothic', sans-serif" font-weight="700" font-size="22" fill="#FFFFFF">${mapRules.length}</text>` +
+  const rulesArt = () => `<svg viewBox="0 0 64 44" width="64" height="44"><rect width="64" height="44" fill="#161616"/><rect x="5" y="5" width="34" height="34" fill="${PAL.red}"/><text x="22" y="30.5" text-anchor="middle" font-family="Futura, 'Century Gothic', sans-serif" font-weight="700" font-size="22" fill="#FFFFFF">${mapRules.length || St().promos?.length || 0}</text>` +
     `<circle cx="52" cy="10" r="5.5" fill="${PAL.yellow}"/><rect x="46.5" y="18" width="11" height="11" fill="${PAL.blue}"/><path d="M46 39 52 31 58 39Z" fill="#EEEDE8"/></svg>`;
-  const rulesB = h('button', 'fuel9 fuel11 rules17', `<span class="f11-art" aria-hidden="true">${rulesArt()}</span><span class="f11-t"><b>Rules</b><small>This map</small></span>`); rulesB.setAttribute('aria-expanded', 'false');
-  const rulesHTML = () => `<header class="rl17-h"><span class="rl17-d"><b class="num">${mapRules.length}</b></span><div><b>${mapName}</b><span>${mapRules.length === 1 ? 'One rule changes' : mapRules.length + ' rules change'} the base game on this map.</span></div></header>` +
-    `<ol class="rl17-l">${mapRules.map((r, i) => `<li><i class="rl17-s rl17-${SH17[i % 3]}" aria-hidden="true"></i><div><b>${r.t}</b><span>${r.d}</span></div></li>`).join('')}</ol>`;
+  const rulesB = h('button', 'fuel9 fuel11 rules17', `<span class="f11-art" aria-hidden="true">${rulesArt()}</span><span class="f11-t"><b>Rules</b><small>${St().promos?.length ? 'Map and promos' : 'This map'}</small></span>`); rulesB.setAttribute('aria-expanded', 'false');
+  const rulesHTML = () => `<header class="rl17-h"><span class="rl17-d"><b class="num">${mapRules.length || St().promos?.length || 0}</b></span><div><b>${mapName}</b><span>${!mapRules.length ? 'No special rules on this map.' : mapRules.length === 1 ? 'One rule changes the base game on this map.' : mapRules.length + ' rules change the base game on this map.'}</span></div></header>` +
+    `<ol class="rl17-l">${mapRules.map((r, i) => `<li><i class="rl17-s rl17-${SH17[i % 3]}" aria-hidden="true"></i><div><b>${r.t}</b><span>${r.d}</span></div></li>`).join('')}</ol>` + (St().promos?.length ? `<div class="rl19-pc"><b>Promo cards in this game</b><span>Tap one to read it.</span>${promoList(St().promos)}</div>` : '');
   rulesB.onclick = () => { const was = stage.querySelector('.rules17p:not(.out15)'); if (was) F.close(was, rulesB); rulesB.setAttribute('aria-expanded', !was); if (was) return;
     const m = h('div', 'rules17p', rulesHTML()); m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', mapName + ' special rules'); stage.appendChild(m); F.open(m, rulesB); fold(m); };
-  if (mapRules.length) world.appendChild(rulesB);
+  if (mapRules.length || St().promos?.length) world.appendChild(rulesB);
+  /* round 19: a tap on any promo chip (a company's card, or the deck list in the Rules banner) shows that card */
+  root.addEventListener('click', (e) => { const b = e.target.closest('.pxc16 [data-pk]'); if (!b) return; e.stopPropagation(); promoInfo(root, b.dataset.pk, b); });
   /* round 18 (q15, DEC-071): on a map with special rules the banner opens once by itself at the start of the game and folds at the first tap */
   if (mapRules.length && St().round === 1 && phase === 'auction' && !C.rulesSeen) { C.rulesSeen = true;
     setTimeout(() => { if (!rulesB.isConnected || stage.querySelector('.rules17p')) return; rulesB.click();

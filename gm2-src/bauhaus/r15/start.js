@@ -13,6 +13,7 @@ import { abilityIc, TAG } from './screen.js';
 import { mountMenu, panel, readStats } from './home.js';
 import { PROMOS } from '../../engine/engine.js';
 import { SCEN, scenOf } from './scen18.js';
+import { promoCard } from './promo15.js';
 import { mountPrint, morphPrint } from './print.js';
 import { mount as mountRail } from './rail15.js';
 const HOME = { seen: false };
@@ -211,7 +212,17 @@ export function mountStart(host, o = {}) {
   const hotSeat = () => { const n = setup.players || 4, k = Math.min(n, setup.humans || 1); return `<div class="su18-hs" role="radiogroup" aria-label="People playing on this iPad"><span><b>People on this iPad</b><small>${k > 1 ? `${k} people pass the iPad, ${n - k} ${n - k === 1 ? 'rival' : 'rivals'}` : 'Just you against the rivals'}</small></span>${Array.from({ length: n }, (_, j) => `<button role="radio" data-hs="${j + 1}" aria-checked="${k === j + 1}">${j + 1}</button>`).join('')}</div>`; };
   const promoSwitch = () => `<button class="su16-pr" aria-pressed="${!!setup.promos?.length}"><span class="su16-sg" aria-hidden="true"><i></i><i></i><i></i></span><span class="su16-tx"><b>Promo cards</b><small>Nine extras shuffled into the deck: the flux generator, extra auctions, events</small></span><span class="su16-st">${setup.promos?.length ? 'On' : 'Off'}</span></button>`
     /* round 18 (q20, DEC-074): with the switch on, each of the nine is its own key; switching the last one off turns the switch off */
-    + `<div class="su18-pc" role="group" aria-label="Promo cards"${setup.promos?.length ? '' : ' hidden'}>${Object.entries(PROMOS).map(([k, v]) => `<button data-pk="${k}" aria-pressed="${!!setup.promos?.includes(k)}" title="${v.text}"><i class="su18-${v.kind}" aria-hidden="true"></i>${v.name}</button>`).join('')}</div>`;
+    + `<button class="su19-pc"${setup.promos?.length ? '' : ' hidden'}><span>Choose the cards</span><b class="num">${setup.promos?.length || 0} of ${Object.keys(PROMOS).length}</b><i aria-hidden="true">›</i></button>`;
+  /* round 19: the promo cards as a stack of real cards over the setup, each saying what it does; a tap takes it in or out */
+  const promoSheet = (onDone) => { const all = Object.keys(PROMOS); let pick = new Set(setup.promos || all);
+    const w = document.createElement('div'); w.className = 'pc19'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', 'Promo cards');
+    const draw = () => { w.innerHTML = `<div class="pc19-in"><header><div><h2>Promo cards</h2><p>Tap a card to take it in or out of the deck.</p></div><span class="pc19-ab"><button data-all="1">All</button><button data-all="0">None</button></span></header>`
+      + `<div class="pc19-g">${all.map(k => `<button class="pc19-c" data-pk="${k}" aria-pressed="${pick.has(k)}">${promoCard(k)}<span class="pc19-t">${pick.has(k) ? 'In the deck' : 'Left out'}</span></button>`).join('')}</div>`
+      + `<footer><span>${pick.size} of ${all.length} cards in the deck</span><button class="btn go pc19-ok">Done</button></footer></div>`;
+      w.querySelectorAll('[data-pk]').forEach(b => b.onclick = () => { const k = b.dataset.pk; pick.has(k) ? pick.delete(k) : pick.add(k); const y = w.querySelector('.pc19-g').scrollTop; draw(); w.querySelector('.pc19-g').scrollTop = y; w.querySelector(`[data-pk="${k}"]`)?.focus({ preventScroll: true }); });
+      w.querySelectorAll('[data-all]').forEach(b => b.onclick = () => { pick = new Set(b.dataset.all === '1' ? all : []); draw(); });
+      w.querySelector('.pc19-ok').onclick = () => { setup.promos = pick.size ? all.filter(k => pick.has(k)) : false; w.remove(); onDone(); }; };
+    draw(); root.appendChild(w); if (!D.reduced) A(w.querySelector('.pc19-in'), [{ transform: 'translateY(24px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 260, { easing: 'cubic-bezier(.2,.8,.2,1)' }); w.querySelector('.pc19-ok').focus({ preventScroll: true }); };
   const T = {}; let mapI = 0; const setup = { players: 4, me: 'kohle', rivals: ['eco', 'atom', 'petro', 'netz', 'recy'], level: ['normal', 'hard', 'expert'].includes(o.prefs?.level) ? o.prefs.level : 'expert', mode: 'classic', ...(o.setup || {}) };
   const rs = o.resume;
   /* round 8: the first visit opens on the poster (it powers up out of the dark, then waits for PLAY); PLAY raises a red
@@ -337,10 +348,10 @@ export function mountStart(host, o = {}) {
       sh.querySelectorAll('[data-pl]').forEach(b => b.onclick = () => pickAnd(() => { setup.players = +b.dataset.pl; fixRegs(); }, b));
       sh.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => pickAnd(() => { setup.level = b.dataset.lv; }, b));
       sh.querySelectorAll('[data-hs]').forEach(b => b.onclick = () => { setup.humans = +b.dataset.hs; draw(); });
-      { const pr = sh.querySelector('.su16-pr'), pc = sh.querySelector('.su18-pc'); /* DEC-057, DEC-074 */
-        const paint = () => { const on = !!setup.promos?.length; pr.setAttribute('aria-pressed', on); pr.querySelector('.su16-st').textContent = on ? 'On' : 'Off'; pc.hidden = !on; pc.querySelectorAll('[data-pk]').forEach(x => x.setAttribute('aria-pressed', !!setup.promos?.includes(x.dataset.pk))); };
-        pr?.addEventListener('click', () => { setup.promos = setup.promos?.length ? false : Object.keys(PROMOS); paint(); if (setup.promos && !D.reduced) A(pc, [{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0)' }], 300, { easing: 'cubic-bezier(.2,.8,.2,1)' }); });
-        pc?.querySelectorAll('[data-pk]').forEach(x => x.onclick = () => { const k = x.dataset.pk, nx = (setup.promos || []).includes(k) ? setup.promos.filter(y => y !== k) : [...(setup.promos || []), k]; setup.promos = nx.length ? nx : false; paint(); }); }
+      { const pr = sh.querySelector('.su16-pr'), pc = sh.querySelector('.su19-pc'); /* DEC-057, DEC-074; round 19: the cards open as a sheet */
+        const paint = () => { const on = !!setup.promos?.length; pr.setAttribute('aria-pressed', on); pr.querySelector('.su16-st').textContent = on ? 'On' : 'Off'; pc.hidden = !on; pc.querySelector('b').textContent = `${setup.promos?.length || 0} of ${Object.keys(PROMOS).length}`; };
+        pr?.addEventListener('click', () => { setup.promos = setup.promos?.length ? false : Object.keys(PROMOS); paint(); });
+        pc?.addEventListener('click', () => promoSheet(paint)); }
       const lift = (was) => { if (D.reduced) return; for (const k of new Set([...was, ...regs])) { const inn = regs.has(k); if (inn === was.has(k)) continue;
           sh.querySelectorAll(inn ? `.rg17-map .sil-up [data-reg="${k}"], .rg17-map rect[data-reg="${k}"]` : `.rg17-map rect[data-reg="${k}"]`).forEach(e => A(e, [{ transform: inn ? 'translate(6px,6px)' : 'translate(-6px,-6px)' }, { transform: 'none' }], inn ? 300 : 420, { easing: inn ? 'cubic-bezier(.2,1.4,.4,1)' : 'cubic-bezier(.3,0,.2,1)' })); } };
       const toggle = (key) => { const was = regs, nx = new Set(regs); if (nx.has(key)) nx.delete(key); else { if (nx.size >= need()) { const first = [...nx][0]; nx.delete(first); } nx.add(key); } regs = nx; chosen.add('regions'); draw(); lift(was); };

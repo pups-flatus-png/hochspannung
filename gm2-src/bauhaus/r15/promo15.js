@@ -6,7 +6,6 @@
 import { PROMOS, PROMO_BY_ID, FLUX } from '../../engine/engine.js';
 import { PAL, CO_BH, coMark, fuel } from './tokens.js';
 
-const YEAR = { flux: 2008, sub: 2009, store: 2010, surplus: 2010, short: 2010, park: 2011, contract: 2011, spy: 2012, tax: 2013 };
 /* one sign per card, drawn in a 100-unit square: + for one more city, a house for the park, a step back for the contract */
 const SIGN = {
   sub: `<circle cx="50" cy="50" r="38" fill="${PAL.red}"/><path d="M50 30V70M30 50H70" stroke="${PAL.paper}" stroke-width="10"/>`,
@@ -19,18 +18,30 @@ const SIGN = {
   spy: `<path d="M10 50Q50 14 90 50Q50 86 10 50Z" fill="${PAL.ink}"/><circle cx="50" cy="50" r="15" fill="${PAL.paper}"/><circle cx="50" cy="50" r="7" fill="${PAL.ink}"/>`,
   flux: `${['coal', 'oil', 'garbage', 'uranium'].map((r, i) => `<rect x="${i % 2 ? 54 : 14}" y="${i > 1 ? 54 : 14}" width="32" height="32" fill="${{ coal: PAL.ink2, oil: PAL.blue, garbage: PAL.yellow, uranium: PAL.red }[r]}"/>`).join('')}<circle cx="50" cy="50" r="13" fill="${PAL.paper}"/>`,
 };
+/* round 19: the card says what kind of card it is (user: the signs alone seemed random) */
+export const KIND = { plant: 'Power plant', auc: 'Auctioned, yours to keep', ev: 'Event, once', perm: 'Standing rule' };
 export const pn = (n) => n === FLUX ? '33⅓' : n; /* the flux generator's number */
 const sign = (k, s) => `<svg class="px-sg" viewBox="0 0 100 100" width="${s}" height="${s}" aria-hidden="true">${SIGN[k]}</svg>`;
 /* the certificate: same frame and type as the plant poster (.po), paper ground */
 export function promoCard(k, o = {}) { const P = PROMOS[k];
-  return `<div class="px16 ${o.size || 'md'}" data-k="${k}"><div class="px-top">${sign(k, o.size === 'sm' ? 34 : 56)}<span class="px-y lbl">Promo · <span class="num">${YEAR[k]}</span></span></div>
+  return `<div class="px16 ${o.size || 'md'}" data-k="${k}"><div class="px-top">${sign(k, o.size === 'sm' ? 34 : 56)}<span class="px-y lbl">${KIND[P.kind]}</span></div>
     <b class="px-n">${P.name}</b><p class="px-t">${P.text}</p></div>`; }
 /* what a company owns: one small chip each */
 export function promoChips(S, p, E) { const c = [];
   if (p.sub != null) c.push(['sub', `Substation on ${pn(p.sub)}`]); else if (p.subPend) c.push(['sub', 'Substation, next plant']);
   if (p.park) c.push(['park', 'Amusement park']); if (p.contract) c.push(['contract', 'Supply contract']); if (p.store) c.push(['store', 'Warehouse']);
   if (S.spy === p.id) c.push(['spy', S.deck.length ? `Next card: ${S.deck[0] === 99 ? 'Step 3' : PROMO_BY_ID[S.deck[0]] && S.deck[0] !== FLUX ? PROMOS[PROMO_BY_ID[S.deck[0]]].name : pn(S.deck[0])}` : 'Espionage']);
-  return c.length ? `<ul class="pxc16">${c.map(([k, t]) => `<li>${sign(k, 18)}<span>${t}</span></li>`).join('')}</ul>` : ''; }
+  return c.length ? `<ul class="pxc16">${c.map(([k, t]) => `<li><button data-pk="${k}" aria-label="${t}: what it does">${sign(k, 18)}<span>${t}</span></button></li>`).join('')}</ul>` : ''; }
+/* round 19: every promo chip in the game opens its card, so the rule is never more than a tap away */
+export const promoList = (keys) => `<ul class="pxc16 pxl19">${keys.map(k => `<li><button data-pk="${k}" aria-label="${PROMOS[k].name}: what it does">${sign(k, 18)}<span>${PROMOS[k].name}</span></button></li>`).join('')}</ul>`;
+export function promoInfo(host, k, at) { host.querySelector('.pi19')?.remove(); const hr = host.getBoundingClientRect(), z = hr.width / host.offsetWidth || 1, r = at.getBoundingClientRect();
+  const el = document.createElement('div'); el.className = 'pi19'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', PROMOS[k].name);
+  el.innerHTML = promoCard(k) + '<button class="pi19-x" aria-label="Close">×</button>'; host.appendChild(el);
+  const w = el.offsetWidth, hgt = el.offsetHeight, x = Math.max(8, Math.min(host.offsetWidth - w - 8, (r.left - hr.left) / z)), yb = (r.bottom - hr.top) / z + 8;
+  el.style.left = x + 'px'; el.style.top = (yb + hgt > host.offsetHeight - 8 ? Math.max(8, (r.top - hr.top) / z - hgt - 8) : yb) + 'px';
+  const close = () => { removeEventListener('pointerdown', out, true); el.remove(); }; const out = (e) => { if (!el.contains(e.target) || e.target.closest('.pi19-x')) setTimeout(close, 0); };
+  setTimeout(() => addEventListener('pointerdown', out, true), 0); el.querySelector('.pi19-x').focus({ preventScroll: true });
+  el.animate?.([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 180, easing: 'cubic-bezier(.2,.8,.2,1)' }); return el; }
 /* the line shown when a card is revealed or decided */
 export function promoNote(e, S) { const who = (pid) => CO_BH[S.players[pid].co].name, nm = (k) => PROMOS[k].name;
   switch (e.type) {
