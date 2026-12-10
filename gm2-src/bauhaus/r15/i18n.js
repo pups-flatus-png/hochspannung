@@ -101,6 +101,19 @@ const WORDS = {
   'cities,': 'Städte,', 'Centre': 'Mitte', 'Linked': 'Verbunden', 'Not linked': 'Nicht verbunden', 'Shuffle': 'Mischen', 'Regions must touch': 'Regionen müssen sich berühren', 'Tap regions on the map': 'Tippe Regionen auf der Karte an',
   'Records per map': 'Rekorde pro Karte', 'Your best on every map you have played.': 'Dein Bestes auf jeder Karte, die du gespielt hast.',
   'You end it': 'Du beendest es',
+  // round 18 (DEC-087): hot-seat, scenarios, uranium keys, undo, rivals after the game, the sniped city, Korea's two markets
+  'Pass the iPad': 'Gib das iPad weiter', 'People on this iPad': 'Menschen an diesem iPad', 'Just you against the rivals': 'Nur du gegen die Rivalen',
+  'Scenarios': 'Szenarien', 'Short games with a brief. Win, and keep the condition.': 'Kurze Partien mit Vorgabe. Gewinne und halte die Bedingung ein.',
+  'Green turn': 'Grüne Wende', 'Late starter': 'Spätstarter', 'No nuclear': 'Atomfrei', 'Tried': 'Versucht', 'Achieved': 'Geschafft',
+  'Win Benelux buying only green plants (wind, sun, fusion).': 'Gewinne Benelux und kaufe nur grüne Kraftwerke (Wind, Sonne, Fusion).',
+  'Win Germany starting with €30 less than every rival.': 'Gewinne Deutschland mit 30 € weniger Startgeld als jeder Rivale.',
+  'Win France against Expert rivals without ever owning a uranium plant.': 'Gewinne Frankreich gegen Experten, ohne je ein Urankraftwerk zu besitzen.',
+  'Sell': 'Verkaufen', 'Hold': 'Halten', 'sell later': 'später verkaufen', 'no buyer': 'kein Käufer', 'Uranium sale': 'Uranverkauf',
+  'The uranium market is full: no buyer this round': 'Der Uranmarkt ist voll: diese Runde kein Käufer', 'rivals selling first lower the price': 'wer vorher verkauft, drückt den Preis',
+  'Undo my move': 'Meinen Zug zurücknehmen', 'Tap again': 'Noch einmal tippen', 'How the rivals played': 'So haben die Rivalen gespielt', 'Taken': 'Weggeschnappt',
+  'Builder': 'Baulöwe', 'Hoarder': 'Sparfuchs', 'Eco fan': 'Ökostromer', 'Blocker': 'Blockierer',
+  'North market': 'Nordmarkt', 'South market': 'Südmarkt', 'cheaper': 'günstiger', 'What the rivals took': 'Was die Rivalen kauften',
+  'Tap a fuel in the market you buy from · one market per purchase': 'Tippe einen Brennstoff im Markt an, aus dem du kaufst · ein Markt pro Einkauf',
 };
 const COL = { Yellow: 'Gelb', Blue: 'Blau', Green: 'Grün', Red: 'Rot', Brown: 'Braun', Orange: 'Orange', Purple: 'Lila', You: 'Du' };
 const FUEL = { Coal: 'Kohle', Oil: 'Öl', Gas: 'Gas', Garbage: 'Müll', Uranium: 'Uran', Renewable: 'Erneuerbar', 'Coal or oil': 'Kohle oder Öl', coal: 'Kohle', oil: 'Öl', garbage: 'Müll', uranium: 'Uran' };
@@ -181,6 +194,22 @@ const PAT = [
   [/^Continue to (.+)$/, (m, a) => `Weiter zu ${w(a)}`],
   [/^Round (\d+) · (.+)$/, (m, n, a) => `Runde ${n} · ${w(a)}`],
   [/^· (\w+)$/, (m, a) => `· ${w(a)}`],
+  /* round 18 (DEC-087) */
+  [/^Your turn: (\w+)$/, (m, a) => `Du bist dran: ${w(a[0].toUpperCase() + a.slice(1))}`],
+  [/^I am (\w+) · go$/, (m, a) => `Ich bin ${w(a)} · los`],
+  [/^(\w+)'s turn$/, (m, a) => `${w(a)} ist dran`],
+  [/^(\d+) people pass the iPad, (\d+) rivals?$/, (m, a, b) => `${a} Menschen reichen das iPad weiter, ${b} ${+b === 1 ? 'Rivale' : 'Rivalen'}`],
+  [/^(\d+) short games with a brief$/, (m, a) => `${a} kurze Partien mit Vorgabe`],
+  [/^(.+) · (\d+) companies · (\w+)$/, (m, a, n, l) => `${w(a)} · ${n} Firmen · ${w(l)}`],
+  [/^Scenario · (.+)$/, (m, a) => `Szenario · ${w(a)}`],
+  [/^Missed: (.+)$/, (m, a) => `Verfehlt: ${a.replace('another company won', 'eine andere Firma hat gewonnen').replace(/^you bought uranium plant (\d+)$/, 'du hast Urankraftwerk $1 gekauft').replace(/^you bought plant (\d+), not green$/, 'du hast Kraftwerk $1 gekauft, nicht grün')}`],
+  [/^Your (?:mine sells|(\d+) mines sell) at$/, (m, n) => n ? `Deine ${n} Minen verkaufen zu` : 'Deine Mine verkauft zu'],
+  [/^(Builder|Hoarder|Eco fan|Blocker): (.+)$/, (m, a, b) => `${w(a)}: ${({ 'builds early and wide': 'baut früh und breit', 'saves cash, strikes late': 'spart Geld, schlägt spät zu', 'wants green plants': 'will grüne Kraftwerke', 'takes the cities and plants you want': 'nimmt die Städte und Kraftwerke, die du willst' })[b] || b}`],
+  [/^· (\d+) plants for$/, (m, a) => `· ${a} Kraftwerke für`],
+  [/^Takes (.+), a city on your way$/, (m, a) => `Nimmt ${a}, eine Stadt auf deinem Weg`],
+  [/^taken by (\w+)$/, (m, a) => `weggeschnappt von ${w(a)}`],
+  [/^(.+) · (Yellow|Blue|Green|Red|Brown|Orange|Purple)$/, (m, a, c) => `${a} · ${w(c)}`],
+  [/^Income this round: (.+)$/, (m, a) => `Einkommen dieser Runde: ${a.replace(/([A-Za-z]+) €(\d+)/g, (x, c, v) => `${w(c)} ${v} €`)}`],
 ];
 export function tr(s) { if (WORDS[s]) return WORDS[s]; for (const [re, f] of PAT) { const m = s.match(re); if (m) return f(...m); } return null; }
 
