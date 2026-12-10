@@ -287,3 +287,9 @@
 .sd18 .lr.ch18::after { content: 'cheaper'; position: absolute; top: 0; right: 0; padding: 2px 6px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; background: var(--yellow); color: var(--ink); }
 /* round 18 (q23, DEC-077): undo sits under the phase-done line, quiet until needed */
 .endph .un18 { justify-self: start; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-top: 2px; padding: 0 2px; font: 600 14px/1 var(--f-b, inherit); color: var(--ink, #161616); background: none; text-decoration: underline; text-underline-offset: 3px; }
+/* round 18 (q31, DEC-080): a city you were heading for, taken by a rival: a stamp on the map, struck through in your list */
+.sn18-st { position: absolute; z-index: 6; pointer-events: none; display: grid; gap: 2px; padding: 8px 12px; background: var(--c); color: var(--k, #FFFFFF); box-shadow: 0 0 0 3px var(--red, #D7372B), 4px 4px 0 rgba(22,22,22,.5); white-space: nowrap; }
+.sn18-st b { font-family: var(--f-d); font-size: 20px; text-transform: uppercase; letter-spacing: .04em; } .sn18-st span { font-size: 13px; font-weight: 600; }
+.opts .sn18 { display: flex; align-items: center; gap: 8px; padding: 8px 12px; color: rgba(22,22,22,.55); }
+.opts .sn18::before { content: ''; flex: none; width: 12px; height: 12px; background: var(--c); } .opts .sn18 span { margin-left: auto; }
+.opts .sn18 s { text-decoration-thickness: 2px; } .opts .sn18 span { font-size: 13px; }

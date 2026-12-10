@@ -686,6 +686,9 @@ export function mountScreen(host, o = {}) {
     const optsFor = (list) => { const Tt = simOf(list); const p = Tt.players[ME]; let all = Q.buildOptions(Tt, p);
       if (!p.cities.length) all = all.slice().sort((x, y) => adjIn(Tt, y.city) - adjIn(Tt, x.city) || (x.city < y.city ? -1 : 1));
       return { all, Tt, p }; };
+    /* round 18 (q31, DEC-080): the cities you were heading for (your four cheapest once you have a network), taken before your turn */
+    const plan18 = St().players[ME].cities.length ? new Set(optsFor([]).all.slice(0, 4).map(x => x.city)) : new Set(); const sniped18 = [];
+    const cityName = (id) => DE.cities.find(c => c.id === id)?.name || id;
     function recompute() { const { all, Tt, p } = optsFor([...built, ...sel].map(x => x.city));
       opts = all.slice(0, 10); routes = {}; opts.forEach(x => routes[x.city] = Q.linkPath(Tt, p, x.city)); [...built, ...sel].forEach(x => routes[x.city] = x.route); }
     /* removing a choice re-prices every later one (a shared route gets cheaper or dearer); one that no longer fits drops out */
@@ -702,7 +705,7 @@ export function mountScreen(host, o = {}) {
       if (!mine) { pins.replaceChildren(); tags.replaceChildren(); setReach(null); nameInfo = {}; drawNames(); dec.innerHTML = `${head(`${nameOf(s.players[a].co)} builds`)}<div class="bld-w" style="--c:${CO_BH[s.players[a].co].col}">${coMark(s.players[a].co, 132)}</div>`; waiting(a); return; }
       recompute(); const l = left(); const reach = opts.filter(x => x.cost <= l).length; const tot = sel.reduce((a2, x) => a2 + x.cost, 0);
       dec.innerHTML = `${head(built.length ? `${built.length} built · go on or finish` : 'Grow your grid', sel.length ? null : 'Tap cities on the map or in the list. You can choose several.')}${stepInst()}<div class="budget"><span class="lbl">Budget</span><b class="num">${eur(l)}</b>${sel.length ? `<span class="tot15" aria-live="polite"><small>${sel.length} ${sel.length === 1 ? 'city' : 'cities'} · total</small><b class="num">${eur(tot)}</b></span>` : `<span>${reach} ${reach === 1 ? 'city' : 'cities'} within reach</span>`}</div>${step2Note()}
-        <ol class="opts">${[...built.map((x, i) => row(x, i)), ...sel.map(x => row(x, -1, true)), ...opts.filter(x => !sel.some(y => y.city === x.city)).map(x => row(x, -1))].join('')}</ol>`;
+        <ol class="opts">${[...sniped18.map(x => `<li class="sn18" style="--c:${CO_BH[x.co].col}"><s>${cityName(x.city)}</s><span>taken by ${nameOf(x.co)}</span></li>`), ...built.map((x, i) => row(x, i)), ...sel.map(x => row(x, -1, true)), ...opts.filter(x => !sel.some(y => y.city === x.city)).map(x => row(x, -1))].join('')}</ol>`;
       dec.querySelectorAll('.op:not(.on)').forEach(b => b.onclick = () => pick(b.dataset.c));
       { const nw = dec.querySelector('.st16 .new'); if (nw && !D.reduced) A(nw.firstElementChild, [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], 420, { delay: 300 }); C._st16 = St().step || 1; }
       const lbl = sel.length === 1 ? `Build ${CITY[sel[0].city].name} · ${eur(tot)}` : sel.length ? `Build ${sel.length} cities · ${eur(tot)}` : 'Choose a city';
@@ -749,9 +752,15 @@ export function mountScreen(host, o = {}) {
     post.build = async (a, ev) => { const cs = ev.filter(x => x.type === 'CityConnected'); if (!cs.length) { if (a.pid !== ME) tick('Builds nothing'); return; } const co = St().players[a.pid].co;
       if (a.pid === ME && cs.every(c => shown.has(c.city))) { built = []; shown.clear(); delete liveC[ME]; drawOrder(); nameInfo = {}; drawNames(); await cam.fly(W.frameAll(asp()), 900); return; }
       let n = St().players[a.pid].cities.length - cs.length; bump(a.pid, n); if (a.pid !== ME) tick(cs.length ? `Builds ${cs.length} ${cs.length === 1 ? 'city' : 'cities'} · €${cs.reduce((t, c) => t + c.cost, 0)}` : 'Builds nothing');
-      for (const c of cs) { if (a.pid === ME && shown.has(c.city)) { bump(a.pid, ++n); continue; } const path = c.path || []; const ids = path.length ? [...new Set(path.flat())] : [c.city]; void ids; const f = W.frameIds([c.city], asp()); await cam.fly(side(f, .5), fast() ? 500 : 800); /* user, 10 Dec: the camera always closes in on the new city itself, rivals' builds too */ await lay(co, c.city, path); bump(a.pid, ++n); }
+      for (const c of cs) { if (a.pid === ME && shown.has(c.city)) { bump(a.pid, ++n); continue; } const path = c.path || []; const ids = path.length ? [...new Set(path.flat())] : [c.city]; void ids; const f = W.frameIds([c.city], asp()); await cam.fly(side(f, .5), fast() ? 500 : 800); /* user, 10 Dec: the camera always closes in on the new city itself, rivals' builds too */ await lay(co, c.city, path); bump(a.pid, ++n);
+        if (a.pid !== ME && plan18.has(c.city) && !optsFor([]).all.some(x => x.city === c.city)) { plan18.delete(c.city); sniped18.push({ city: c.city, co }); tick(`Takes ${cityName(c.city)}, a city on your way`); await snipe18(c.city, co); } }
       delete liveC[a.pid]; built = a.pid === ME ? [] : built; await wait(fast() ? 150 : 500); nameInfo = {}; drawNames(); drawOrder(); await cam.fly(W.frameAll(asp()), 900); };
     T.enter = async () => { const p = St().players[ME]; if (p.cities.length) { recompute(); await cam.fly(W.frameIds([...p.cities, ...opts.map(x => x.city)], asp()), 1000); } };
+    /* the stamp over the city: a red-bordered plate in the rival's colour drops on, holds, then lifts away */
+    async function snipe18(id, co) { const p = W.project(id); const st = h('div', 'sn18-st', `<b>Taken</b><span>${cityName(id)} · ${nameOf(co)}</span>`); st.style.setProperty('--c', CO_BH[co].col); st.style.setProperty('--k', CO_BH[co].ink || '#FFFFFF');
+      Object.assign(st.style, { left: p.x + 'px', top: p.y + 'px' }); world.appendChild(st);
+      await A(st, [{ transform: 'translate(-50%, -150%) scale(1.4) rotate(-6deg)', opacity: 0 }, { transform: 'translate(-50%, -110%) scale(.96) rotate(-4deg)', opacity: 1, offset: .6 }, { transform: 'translate(-50%, -110%) rotate(-4deg)', opacity: 1 }], D.reduced ? 0 : 320, { easing: 'cubic-bezier(.5,0,.75,0)', fill: 'forwards' });
+      await wait(fast() ? 500 : 1400); await A(st, [{ opacity: 1 }, { opacity: 0 }], 220, { fill: 'forwards' }); st.remove(); }
     T.pick = pick; T.buildOne = buildOne; T.done = done;
   }
 
