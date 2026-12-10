@@ -285,3 +285,5 @@
 .sd18 .lr[data-r] { cursor: pointer; position: relative; }
 .sd18 .lr[data-r]:active { transform: translateY(1px); }
 .sd18 .lr.ch18::after { content: 'cheaper'; position: absolute; top: 0; right: 0; padding: 2px 6px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; background: var(--yellow); color: var(--ink); }
+/* round 18 (q23, DEC-077): undo sits under the phase-done line, quiet until needed */
+.endph .un18 { justify-self: start; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-top: 2px; padding: 0 2px; font: 600 14px/1 var(--f-b, inherit); color: var(--ink, #161616); background: none; text-decoration: underline; text-underline-offset: 3px; }

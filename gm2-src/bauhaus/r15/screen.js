@@ -304,7 +304,7 @@ export function mountScreen(host, o = {}) {
   const PX = promoPanel({ root, C, ME, human: (a) => human(a), poster }); /* DEC-057: extra auction and substation pick over the table */
   /* ---------- the turn loop: rivals act until it is your turn or the phase is over ---------- */
   let alive = true, busy = false; let render = () => {}; const pre = {}, post = {}; const phEv = []; let briefed = false; let gate = null; /* a pause a phase asks for before your turn */
-  async function act(a) { const s0 = D.speed; if (a.pid !== ME && fast()) D.speed = 4;
+  async function act(a) { const s0 = D.speed; if (a.pid !== ME && fast()) D.speed = 4; if (a.pid !== ME) T.undo = null;
     const px = /^(XRAISE|XDROP|SUBPICK)$/.test(a.type); /* promo actions skip the phase's own animations */
     try { if (!px) await pre[phase]?.(a); if (!alive || !E.validate(C.ES, a).ok) return; const before = C.ES; const r = E.apply(C.ES, a); C.ES = r.state; C.log.push({ a, ev: r.events, round: before.round }); phEv.push(...r.events.map(e => ({ ...e, _pid: a.pid }))); if (!alive) return;
       { const nt = r.events.map(e => promoNote(e, C.ES)).filter(Boolean); if (nt.length) flash(nt.join(' · ')); }
@@ -325,13 +325,14 @@ export function mountScreen(host, o = {}) {
   async function human(a) { if (busy || !alive) return false; const a0 = { ...a, pid: ME }; const v = E.validate(C.ES, a0); const key = F.lastKey();
     if (!v.ok) { flash(v.reason); F.refuse(key || commit.querySelector('.go')); return false; }
     { const k = key && root.contains(key) ? key : commit.querySelector('.go'); setTimeout(() => F.confirm(k, a.type), F.still() ? 0 : F.MS.press); } busy = true; /* LS02: press first, then the light */ commit.querySelectorAll('button').forEach(b => b.disabled = true);
-    try { await act(a0); } catch (e) { console.error(e); } finally { busy = false; } loop(); return true; }
+    const snap = { ES: C.ES, n: C.log.length }; /* DEC-077: your last move can be taken back until a rival has moved after it */
+    try { await act(a0); T.undo = snap; } catch (e) { console.error(e); } finally { busy = false; } loop(); return true; }
   /* round 9: when a phase ends the screen stays: a bar says it is done and Continue goes on to the next phase's poster
      (which then plays by itself). With "Next phase: automatic" it continues after a moment. */
   const R0 = C.ES.round; const DONE = { auction: 'Every company has its plants', resources: 'Everyone has bought fuel', build: 'Everyone has built', power: 'Everyone is paid' };
   async function finish() { alive = false; drawOrder(); await wait(phase === 'power' ? 700 : phase === 'resources' ? 900 : 350); const nx = phaseOf(C.ES);
     /* user, 30 Nov: "Fuel complete" told nothing the rival column had not shown already, so Resources goes straight on to Build */
-    if (phase === 'resources' && nx === 'build' && !gate) { o.onDone?.(nx); return; } /* rivals bought after you: their takes stay up until you Continue */
+    if (phase === 'resources' && nx === 'build' && !gate && !T.undo) { o.onDone?.(nx); return; } /* DEC-077: unless your purchase can still be taken back */ /* rivals bought after you: their takes stay up until you Continue */
     const nextName = nx === 'over' ? 'the final count' : C.ES.round !== R0 ? `round ${C.ES.round}` : PHASES.find(p => p.id === nx)?.name;
     /* LS27: the key moves first; then the plate beside it names the next step in its own frame; then the table changes */
     let gone = false, tm = null; const go = () => { if (gone) return; gone = true; clearTimeout(tm); const st = commit.querySelector('.endph');
@@ -342,6 +343,9 @@ export function mountScreen(host, o = {}) {
     commit.innerHTML = ''; await wait(D.reduced ? 0 : 450); o.onReady?.();
     commit.className = 'commit endc'; commit.innerHTML = `<div class="endph" role="status"><span class="lbl">${PHASES[ph].name} done</span><b>${DONE[phase]}</b></div><button class="btn go endph-go" aria-label="Continue to ${nextName}">${prefs.auto ? '<i class="g-tm"></i>' : ''}<span>${nx === 'over' ? 'Final count' : nextName[0].toUpperCase() + nextName.slice(1)}</span>${arrow}</button>`;
     A(commit, [{ transform: 'translateY(16px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 360);
+    /* round 18 (q23, DEC-077): when your move ended the phase, no rival has moved since: it can still be taken back */
+    if (T.undo && !o.preserve) { const u = h('button', 'un18', '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M5 3 1 7l4 4M1 7h9a5 5 0 0 1 0 10H7" fill="none" stroke="currentColor" stroke-width="2"/></svg>Undo my move'); commit.querySelector('.endph').appendChild(u);
+      u.onclick = () => { if (gone || !T.undo) return; gone = true; clearTimeout(tm); C.ES = T.undo.ES; C.log.length = T.undo.n; T.undo = null; o.onUndo?.(); }; }
     const b = commit.querySelector('.endph-go'); b.onclick = go; setTimeout(() => b.focus({ preventScroll: true }), 40); setTimeout(() => F.blink2(b), 420);
     b.querySelector('.g-tm')?.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: 2200, easing: 'linear', fill: 'both' });
     tm = prefs.auto ? setTimeout(go, 2200) : null; T.endGo = go; }

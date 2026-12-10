@@ -69,7 +69,7 @@ export function mountGame(host, o = {}) {
       Promise.all(an.map(x => x.finished.catch(() => {}))).then(() => { prev?.destroy?.(); olds.forEach(e => e.remove()); nEl.style.zIndex = ''; }); }
     cur.begin?.(); return cur; };
   const screenOpts = (r0, hold, gate) => ({ C, prefs, mode: cfg.mode, preserve: o.preserve, gate: gate === false ? false : o.gate, hold,
-      onLeave: () => start(), onQuit: () => quit(), onReady: () => prebuild(), onDone: (nx) => { if (nx === 'over') win(); else if (C.ES.round !== r0) round(); else phase(); } });
+      onLeave: () => start(), onQuit: () => quit(), onUndo: () => phase(true), onReady: () => prebuild(), onDone: (nx) => { if (nx === 'over') win(); else if (C.ES.round !== r0) round(); else phase(); } });
   /* build the coming phase's screen hidden behind what is on screen; the round poster already names the phase, so the screen after it has no gate */
   function prebuild(afterPoster) { if (o.preserve || !C || T.pre || phaseOf(C.ES) === 'over') return; if (!afterPoster && C.ES.round !== T.r0) return;
     const sc = mountScreen(host, screenOpts(C.ES.round, true, afterPoster ? false : undefined)); Object.assign(sc.root.style, { position: 'absolute', left: '0', top: '0', zIndex: '0', visibility: 'hidden' }); host.prepend(sc.root); T.pre = sc; T.preFor = phaseOf(C.ES); }
