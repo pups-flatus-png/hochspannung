@@ -521,7 +521,7 @@ const BAR = (w) => `${w} *px Barlow, 'Avenir Next', sans-serif`, DIN = `700 *px 
 /* ---------- the adaptive label engine (type L) ----------
    One parameterised nameplate per city; systems A–E are presets of it. Sizes are set in screen pixels, measured where the
    label stands, so a name reads the same at every zoom. Names are never compressed: the plate grows past its foundation */
-const TL0 = { sys: 'E', font: 'Barlow', wt: 500, namePx: 15, selPx: 20, pricePx: 13, costPx: 12, track: .03, cs: 'upper', minPx: 7,
+const TL0 = { sys: 'E', font: 'Barlow', wt: 600, /* DEC-065: 600, the 500 cut broke up on the podium face */ namePx: 15, selPx: 20, pricePx: 13, costPx: 12, track: .03, cs: 'upper', minPx: 7,
   plate: 'none', pad: .15, incl: 90, comp: 0, face: 'physical', pos: 'face', dist: .006, lift: .06, price: 'below', pips: 0, flat: 0 }; /* DEC-044: no tablet; the name is lettered on the podium's front face, read when you come close */
 const TLSYS = {
   A: { t: 'A · Architectural nameplate', plate: 'ivory', face: 'physical', incl: 38, comp: 0, pos: 'front', price: 'below' },
@@ -670,7 +670,7 @@ function letterL({ sel, busy, lock, z, kv, ppw, bbox, free, taken, onPath, mine,
     const p0 = R.project(base), pu = R.project(add(base, U, .05)), pd = R.project(add(base, Dn, .05)); if (p0.z > 1) { ease1('L' + id, 0); continue; }
     const ppwL = Math.hypot(pu.x - p0.x, pu.y - p0.y) / .05, fs = Math.max(.05, Math.hypot(pd.x - p0.x, pd.y - p0.y) / .05 / ppwL);
     const kvs = scr ? 1 : lerp(1, 1 / Math.max(fs, .3), TL.comp), fy = fs * kvs, hFor = (px) => Math.min(.3, px / (ppwL * fy)); /* screen-sized up to the overview; collision, not shrinking, thins them out */
-    const nm = runOf('name', TL.cs === 'title' ? CITY[id].name : CITY[id].name.toUpperCase()); fScale(nm, Math.min(hFor(isSel ? TL.selPx : TL.namePx), FY * .55, f.w * .9 * nm.h / nm.w) / nm.h); /* DEC-044: lettered to fit the podium's front face */
+    const nm = runOf('name', TL.cs === 'title' ? CITY[id].name : CITY[id].name.toUpperCase()); fScale(nm, Math.min(hFor(isSel ? TL.selPx : TL.namePx), FY * .68, f.w * .94 * nm.h / nm.w) / nm.h); /* DEC-044: lettered to fit the podium's front face */
     const nPx = nm.h * ppwL * fy; if (nPx < TL.minPx && !isSel && TL.pos !== 'face') { ease1('L' + id, 0); continue; } /* LOD: too small to read is not drawn; lettered on the podium the name always stays (user, 10 Dec) */
     const pr = null; /* DEC-035/038: no prices on the plates; the Build list carries them */ void buy;
     if (pr) fScale(pr, hFor(TL.pricePx * (isSel ? 1.15 : 1)) / pr.h);
