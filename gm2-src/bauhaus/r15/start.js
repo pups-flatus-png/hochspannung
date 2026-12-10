@@ -10,7 +10,7 @@ import { diagramLayout, octilinear } from '../world.js';
 import { PAL, CO_BH, coMark, MODE } from './tokens.js';
 import { MAPS, LANDS } from './maps.js';
 import { abilityIc, TAG } from './screen.js';
-import { mountMenu, panel } from './home.js';
+import { mountMenu, panel, readStats } from './home.js';
 import { mountPrint, morphPrint } from './print.js';
 import { mount as mountRail } from './rail15.js';
 const HOME = { seen: false };
@@ -212,7 +212,18 @@ export function mountStart(host, o = {}) {
      curtain onto the menu. Coming back from a game goes straight to the menu. */
   const still = !!(o.still || D.reduced); let live = true; let poster = null, menu = null;
   const logo = logoMark(64);
-  const makeMenu = (delay = 0) => { menu = mountMenu(root, { still: o.still, delay, logo, resume: rs, onNew: () => openSetup(), onResume: () => o.onResume?.(), onQuit: () => o.onQuit?.(),
+  /* round 18 (q34, q38; DEC-083, DEC-086): Quick start skips the setup (Germany, 4 companies, random rivals and regions, Expert);
+     the Daily challenge is the same start for the whole day: map, rivals and every draw come from the date */
+  const others = (me) => Object.keys(CO_BH).filter(k => k !== me);
+  const quick = () => o.onPlay?.({ ...setup, mode: 'classic', players: 4, level: 'expert', map: 'de', regions: undefined, promos: false, rivals: others(setup.me).sort(() => Math.random() - .5).slice(0, 3) });
+  const day = new Date(), dKey = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
+  const dSeed = [...dKey].reduce((a, c) => (Math.imul(a, 31) + c.charCodeAt(0)) >>> 0, 7), dMap = MAPS[dSeed % MAPS.length];
+  const dRivals = others(setup.me).map((k, i) => [k, (dSeed >>> (i * 3)) % 97 + i / 10]).sort((a, b) => a[1] - b[1]).map(x => x[0]).slice(0, 3);
+  const daily = () => o.onPlay?.({ ...setup, mode: 'classic', players: 4, level: 'expert', map: dMap.id, regions: undefined, promos: false, rivals: dRivals, seed: dSeed, daily: dKey });
+  const dRes = (r) => r ? (r.win ? `won in round ${r.round}` : `${r.rank}. place, ${r.cities} cities`) : null;
+  const dInfo = () => { const D0 = readStats()?.daily || {}, ks = Object.keys(D0).filter(k => k !== dKey).sort(), prev = ks.length ? D0[ks[ks.length - 1]] : null;
+    return { label: `${day.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} · ${dMap.name} · 3 Expert rivals`, today: D0[dKey] ? `Today: ${dRes(D0[dKey])}${prev ? ` · last time: ${dRes(prev)}` : ''}` : prev ? `Last time: ${dRes(prev)}` : '' }; };
+  const makeMenu = (delay = 0) => { menu = mountMenu(root, { still: o.still, delay, logo, resume: rs, quick: true, daily: dInfo(), onQuick: quick, onDaily: daily, onNew: () => openSetup(), onResume: () => o.onResume?.(), onQuit: () => o.onQuit?.(),
     onGo: (k) => { T.panel = panel(root, k, { prefs: o.prefs, onChange: (k2, v) => { if (k2 === 'level') setup.level = v; o.onPrefs?.(k2, v); } }); } }); T.menu = menu; return menu; };
   if (o.poster || (!HOME.seen && !o.menu)) { HOME.seen = true;
     poster = mountPrint(root, { still: o.still, variant: o.prefs?.opening, onPlay: async () => { if (T.going) return; T.going = true; await morphPrint(root, poster, makeMenu); poster = null; } }); T.poster = poster; }

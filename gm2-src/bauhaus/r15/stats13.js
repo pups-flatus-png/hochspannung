@@ -118,6 +118,10 @@ export function statsHTML(all, f = {}) {
       <h4 class="lbl">By AI difficulty</h4><table class="st13-tb"><thead><tr><th>Difficulty</th><th>Games</th><th>Wins</th><th>Rate</th><th>Avg goal</th></tr></thead><tbody>${lvRows}</tbody></table>`);
   } else det += `<p class="st13-note">Fuel, power, auction and money figures start with your next finished game.</p>`;
   const hist = `<ol class="st13-hl">${H.map((g, i) => [g, i + 1]).reverse().map(([g, i]) => `<li>${rk(g.rank)}<div><b>#${i} · ${date(g.d)}</b> <small>${time(g.d)}</small><p class="num">${g.powered ?? g.cities} powered · ${g.cities} cities · ${e0(g.cash)}</p></div><span>${g.round} R · ${LV[g.level] || '—'} · ${g.n || '?'} pl.</span></li>`).join('')}</ol>`;
-  return filters + last + sec('01', 'Your record', 'How often you win and how your form looks.', rec) + sec('02', 'Highlights', 'Your best moments.', high)
+  /* round 18 (q40, DEC-086): records per map, a quiet table: best win (fewest rounds), highest single payday, wins of games */
+  const byMap = [...new Set(H.map(g => g.map || 'de'))].map(id => { const G = H.filter(g => (g.map || 'de') === id), Wm = G.filter(g => g.win), Dm = G.filter(g => g.me);
+    return { id, n: G.length, w: Wm.length, best: Wm.length ? Math.min(...Wm.map(g => g.round)) : null, pay: Dm.length ? Math.max(...Dm.map(g => g.me.maxInc || 0)) : null }; }).sort((a, b) => b.n - a.n);
+  const recs = `<table class="st18-rec"><thead><tr><th>Map</th><th>Best win</th><th>Highest income</th><th>Wins</th></tr></thead><tbody>${byMap.map(m => `<tr><th>${mapName(m.id)}</th><td class="num">${m.best != null ? `Round ${m.best}` : '—'}</td><td class="num">${m.pay ? e0(m.pay) : '—'}</td><td class="num">${m.w} of ${m.n}</td></tr>`).join('')}</tbody></table>`;
+  return filters + last + sec('01', 'Your record', 'How often you win and how your form looks.', rec) + sec('R', 'Records per map', 'Your best on every map you have played.', recs) + sec('02', 'Highlights', 'Your best moments.', high)
     + sec('03', 'Achievements', 'Milestones across all your games, counted retroactively.', achS) + det + sec('07', 'Game history', 'All games, newest first.', hist);
 }

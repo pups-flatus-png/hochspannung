@@ -171,6 +171,7 @@ export function mountMenu(root, o = {}) {
           <dl class="h9-cs"><div><dt>Round</dt><dd class="num">${rs.round}</dd></div><div><dt>Cities</dt><dd class="num">${rs.cities}</dd></div><div><dt>Cash</dt><dd class="num">€${rs.cash}</dd></div><div><dt>Rank</dt><dd class="num">${rs.rank}<small>/${rs.of}</small></dd></div></dl></button>` : ''}
         ${rs ? '<button class="h9-quit">Abandon this game</button>' : ''}
         <button class="h8-new s5-new"><span>New game</span><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M5 12H19M13 6L19 12L13 18" fill="none" stroke="currentColor" stroke-width="3"/></svg></button>
+        <div class="h18-qs">${o.quick ? `<button class="h18-quick"><b>Quick start</b><small>Germany · 4 players · Expert</small></button>` : ''}${o.daily ? `<button class="h18-daily"><b>Daily challenge</b><small>${o.daily.label}</small>${o.daily.today ? `<em>${o.daily.today}</em>` : ''}</button>` : ''}</div>
         <ul class="h8-more h9-more">${row('how', 'How to play', 'The five steps of a round')}${row('stats', 'Statistics', 'Your games and records')}${row('settings', 'Settings', 'Rivals, pace, names, motion')}</ul>
       </nav>
       <p class="h8-foot">Round 9 study · no audio</p>
@@ -182,7 +183,7 @@ export function mountMenu(root, o = {}) {
   root.appendChild(el);
   const $ = (s) => el.querySelector(s), $$ = (s) => [...el.querySelectorAll(s)];
   $$('.h8-nav [data-go]').forEach(b => b.onclick = () => o.onGo?.(b.dataset.go));
-  $('.h8-new').onclick = () => o.onNew?.(); if (rs) { $('.h9-cont').onclick = () => o.onResume?.(); confirm2($('.h9-quit'), 'Tap again to abandon it', () => o.onQuit?.()); }
+  $('.h8-new').onclick = () => o.onNew?.(); $('.h18-quick')?.addEventListener('click', () => o.onQuick?.()); $('.h18-daily')?.addEventListener('click', () => o.onDaily?.()); if (rs) { $('.h9-cont').onclick = () => o.onResume?.(); confirm2($('.h9-quit'), 'Tap again to abandon it', () => o.onQuit?.()); }
   const st = { live: true }; const edgesEl = $$('.h8-net path'), cities = $$('.h8-cities rect'), fx = $('.h9-fx');
   const still = D.reduced || o.still; const STEP = 60, T0 = 300;
   const u = (t) => { edgesEl.forEach(e => { const dd = +e.dataset.d; e.setAttribute('stroke-dasharray', '1 1'); e.setAttribute('stroke-dashoffset', 1 - ease((t - T0 - dd * STEP) / 200)); });
