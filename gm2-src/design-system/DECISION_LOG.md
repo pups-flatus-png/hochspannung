@@ -6,6 +6,7 @@ Sources: `BAUHAUS-BRIEF.md` (B), `studio/refs/*/notes.md` (N), `MOTION-TILES.md`
 
 | ID | Date | Decision | State | Refs | Source |
 |---|---|---|---|---|---|
+| DEC-097 | 2026-12-10 | The plant deck is on the table: a face-down pile (ink back, red disc) at the end of the future row with the number of plants left. A new plant is visibly drawn: the top card lifts, travels to its gap and turns face up there with a short settle; the next move waits until it lies. The last draw of a round is not shown (the phase moves on). Extends DEC-067. | impl | DEC-067, P-M22 | User, chat ("Baue den Deckstapel mit sichtbarem Ziehen") |
 | DEC-096 | 2026-12-10 | Korea's fuel banner shows South and North side by side within the banner: columns may shrink, key rows tighten, the "n left" figure is dropped there (the filled cells count it). | impl | DEC-076, DEC-095 | User, chat (screenshot) |
 | DEC-095 | 2026-12-10 | Korea: while a rival buys fuel, the South and North markets stand side by side as on your own turn (read-only), instead of one above the other. Extends DEC-076. | impl | DEC-076 | User, chat |
 | DEC-094 | 2026-12-10 | The board stands off the sea: a sunk region keeps the light ivory body (no pigment, barely dimmed, regDim .88/.6 → .7/.96), set apart by its depth instead of darkness; exposure .8 → .9, vignette .3 → .2. Supersedes the "grey and darker" part of DEC-034. | impl | DEC-034, DEC-003 | User, chat (proposals 1 + 2) |

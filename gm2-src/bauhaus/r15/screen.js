@@ -433,6 +433,18 @@ export function mountScreen(host, o = {}) {
       dec.innerHTML = `${head('Keep three plants', 'Tap the plant you give up, then confirm. Its fuel moves to your other plants if they have room.')}${dscHTML(ME, dropSel)}${carryHTML(s.players[ME], dropSel)}`;
       dec.querySelectorAll('.dsc-b').forEach(b => b.onclick = () => { dropSel = +b.dataset.n === dropSel ? null : +b.dataset.n; drawDiscard(true); });
       setCommit(null, dropSel != null ? `Confirm · give up plant ${dropSel}` : 'Choose a plant to give up', null, () => { const n = dropSel; dropSel = null; human({ type: 'DISCARD', plant: n }); }, { go: dropSel == null }); }
+    /* round 19 (DEC-097): the deck lies face down at the end of the future row and says how many plants are left. A new plant is
+       visibly drawn: the top card lifts off the pile, travels to its gap and turns over on arrival (edge-on, then face up with a
+       short settle). The next move waits until it lies, so a rival's quick pick never cuts the draw off. */
+    const deckPile = (s) => { const n = s.deck.filter(x => x !== 99).length; return `<div class="mk-dk" role="img" aria-label="Deck: ${n} plants left"><span class="mk-dk-s" aria-hidden="true"><i></i><i></i><i></i></span><b class="num">${n}</b><small>Deck</small></div>`; };
+    const drawFromDeck = (els) => { const d = dec.querySelector('.mk-dk-s i:last-child'); if (!d || D.reduced) return Promise.resolve();
+      const dr = rootLoc(d); return Promise.all(els.map(async (e, i) => { const tr = rootLoc(e); e.style.visibility = 'hidden';
+        const bk = h('div', 'mk-bk'); Object.assign(bk.style, { left: dr[0] + 'px', top: dr[1] + 'px', width: dr[2] + 'px', height: dr[3] + 'px' }); root.appendChild(bk);
+        const dx = tr[0] + tr[2] / 2 - dr[0] - dr[2] / 2, dy = tr[1] + tr[3] / 2 - dr[1] - dr[3] / 2, sx = tr[2] / dr[2], sy = tr[3] / dr[3];
+        await A(bk, [{ transform: 'none', boxShadow: '0 0 0 rgba(22,22,22,0)' }, { transform: 'translateY(-16px) rotate(-4deg)', boxShadow: '8px 14px 0 rgba(22,22,22,.18)', offset: .28, easing: 'cubic-bezier(.3,0,.2,1)' },
+          { transform: `translate(${dx}px, ${dy - 10}px) rotate(0deg) scale(${sx * .35}, ${sy})`, boxShadow: '4px 8px 0 rgba(22,22,22,.18)', offset: .85 }, { transform: `translate(${dx}px, ${dy}px) scale(0, ${sy})`, boxShadow: '0 0 0 rgba(22,22,22,0)' }], fast() ? 360 : 640, { delay: 520 + i * 260, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'backwards' });
+        bk.remove(); e.style.visibility = '';
+        await A(e, [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1.05)', offset: .55 }, { transform: 'translateY(2px) scale(1.02, .96)', offset: .8 }, { transform: 'none' }], fast() ? 200 : 340, { easing: 'cubic-bezier(.2,.8,.2,1)' }); })); };
     render = () => { const s = St(), V = view(), a = E.actor(s), mine = a === ME; const money = s.players[ME].money;
       if (s.fsm === ST.DISCARD) { drawDiscard(mine); return; }
       const cur = V.plantMarket.current, fut = V.plantMarket.future; const au = s.fsm === ST.BID ? s.auc : null;
@@ -443,18 +455,20 @@ export function mountScreen(host, o = {}) {
       const old = {}; dec.querySelectorAll('.mk[data-n], .mk-fr > .po[data-n]').forEach(e => { old[e.dataset.n] = e.getBoundingClientRect(); });
       dec.innerHTML = `${head(title)}
         <div class="mk-now" role="listbox" aria-label="On sale now" style="grid-template-columns:${cols(cur)}">${cur.map(n => { const off = (!mine || au) && n !== sel; const mb = Q.minBid(s, n); const disc = mb < n; return `<button class="mk${n === sel ? ' sel' : ''}${off ? ' off' : ''}${disc ? ' disc' : ''}" role="option" aria-selected="${n === sel}" data-n="${n}"${off ? ' aria-disabled="true"' : ''}${disc ? ` aria-label="Plant ${n}, discount: opens at ${mb}"` : ''}>${poster(E, n, { slots: false })}${disc ? `<span class="disc7"><b>Discount</b><span>opens at <b class="num">${eur(mb)}</b></span></span>` : ''}</button>`; }).join('')}</div>
-        ${fut.length ? `<div class="mk-fut"><div class="mk-l"><b>Future</b><span>Moves up when a plant is sold.</span></div><div class="mk-fr">${fut.map(n => poster(E, n, { size: 'xs', slots: false })).join('')}</div></div>` : ''}
+        ${fut.length ? `<div class="mk-fut"><div class="mk-l"><b>Future</b><span>Moves up when a plant is sold.</span></div><div class="mk-fr">${fut.map(n => poster(E, n, { size: 'xs', slots: false })).join('')}</div>${deckPile(s)}</div>` : ''}
         ${sel != null ? bidPanel(au, mine, min) : '<div class="bid9 idle" aria-hidden="true"><span class="b6-wait">No plant chosen yet</span></div>'}`;
       /* round 9: when the market changes every card travels from where it was: the future plant moves up into the market,
          the others close the gap, the new card from the deck slides into the future row from the right */
-      const key = [...cur, '|', ...fut].join(); if (prevCur && prevCur !== key) { const sc = root.getBoundingClientRect().width / root.offsetWidth;
+      const key = [...cur, '|', ...fut].join(), draws = []; if (prevCur && prevCur !== key) { const sc = root.getBoundingClientRect().width / root.offsetWidth;
         dec.querySelectorAll('.mk[data-n], .mk-fr > .po[data-n]').forEach((e, i) => { const o0 = old[e.dataset.n], r1 = e.getBoundingClientRect();
           if (o0) { if (Math.abs(o0.left - r1.left) + Math.abs(o0.top - r1.top) + Math.abs(o0.width - r1.width) < 2) return; A(e, [{ transformOrigin: '0 0', transform: `translate(${(o0.left - r1.left) / sc}px, ${(o0.top - r1.top) / sc}px) scale(${o0.width / r1.width}, ${o0.height / r1.height})` }, { transformOrigin: '0 0', transform: 'none' }], 760, { delay: 120 }); }
           /* round 18 (q11, DEC-067, P-M22): the card from the deck drops into its gap from above, hits with a short squash and settles;
              its shadow falls far and faint while it is in the air and snaps hard and close at the contact, then eases to its resting line */
+          else if (dec.querySelector('.mk-dk')) draws.push(e); /* round 19 (DEC-097): drawn off the visible deck, below */
           else { const rest = getComputedStyle(e).boxShadow, rs = rest === 'none' ? '0 0 0 0 rgba(0,0,0,0) inset' : rest, sh = (x, y, a) => `${x}px ${y}px 0 rgba(22,22,22,${a}), ${rs}`;
             A(e, [{ transform: 'translateY(-70%) rotate(-2deg)', opacity: 0, boxShadow: sh(14, 22, 0), offset: 0 }, { transform: 'translateY(-70%) rotate(-2deg)', opacity: 1, boxShadow: sh(14, 22, .16), offset: .08, easing: 'cubic-bezier(.55,0,1,.45)' },
               { transform: 'translateY(2px) scale(1.03, .95)', boxShadow: sh(3, 3, .6), offset: .55, easing: 'cubic-bezier(.2,.8,.2,1)' }, { transform: 'translateY(-3px) scale(.99, 1.01)', boxShadow: sh(2, 2, .4), offset: .75 }, { transform: 'none', opacity: 1, boxShadow: sh(0, 0, 0) }], 620, { delay: 760, fill: 'backwards' }); } }); }
+      if (draws.length) T._drawP = drawFromDeck(draws);
       /* round 12: the market opens — the cards rise and turn up one after another, the future row slides in after them */
       /* round 13 (q23): "the opening is not noticeable". A red stamp says the market is open, then the cards are dealt off one pile */
       /* re-renders (a rival's first pick comes at once) replace the cards, so the deal is timed from openAt and resumes where it was */
@@ -500,7 +514,9 @@ export function mountScreen(host, o = {}) {
       if (a.type === 'RAISE') { tick(`Raises to €${a.bid}`); await flyBid(a.pid, a.bid); }
       if (a.type === 'DROP') tick('Drops out'); if (a.type === 'PASS') tick('Passes this round');
       if (a.type === 'DROP' || a.type === 'PASS') { const chip = stage.querySelector(`.pl[data-pid="${a.pid}"]`); await A(chip, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(8px)', opacity: .5 }, { transform: 'none', opacity: 1 }], 420); } };
-    post.auction = async (a, ev) => { const won = ev.find(x => x.type === 'PlantWon'); if (won) { await sold(won); rivalSel = null; sel = null; } };
+    post.auction = async (a, ev) => { const won = ev.find(x => x.type === 'PlantWon'); if (won) { await sold(won); rivalSel = null; sel = null;
+        /* DEC-097: show the draw now and let the next move wait for it (not after the last purchase: the phase moves on) */
+        if (ev.some(x => x.type === 'PlantDrawn') && St().phase === 'auction' && St().fsm !== ST.DISCARD) { T._drawP = null; render(); await T._drawP; } } };
     T.sel = (n) => { sel = n; render(); };
     T.outIn = outIn; T.drawDiscard = drawDiscard; T.phEv = phEv; /* test hooks for the give-up sequence */
     T.reopen = () => { prevCur = null; render(); }; /* round 14: a screen built ahead opens its market only when it is shown */
