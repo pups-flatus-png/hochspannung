@@ -163,6 +163,9 @@ main { min-width: 0; }
 @media (prefers-reduced-motion: reduce) { .dm * { animation-duration: .01s !important; animation-delay: 0s !important; } }
 .ex18 { margin-top: 14px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: start; padding: 14px 16px; background: var(--white); box-shadow: inset 4px 0 0 var(--yellow), inset 0 0 0 1.5px var(--paper3); font-size: 16px; line-height: 1.45; }
 .ex18 b { font-family: var(--f-d); font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink); padding-top: 2px; }
+.im18 { margin: 12px 0 0; background: var(--white); box-shadow: inset 0 0 0 1.5px var(--paper3); padding: 8px; }
+.im18 img { display: block; width: 100%; max-height: 52vh; object-fit: contain; background: var(--ink); }
+.im18 figcaption { font-size: 13px; padding-top: 6px; color: var(--ink); opacity: .7; }
 </style>
 </head>
 <body>
@@ -278,6 +281,7 @@ const S = [
     { own: true, q: 'Was fehlt? Füge eigene Fragen oder Problembereiche hinzu.', p: 'Ein Bildschirm, ein Ablauf, ein Fehler, eine Idee. Jeder Eintrag wird sofort gespeichert.' },
   ] },
 ];
+const IMG = {1: "q01", 2: "q02", 3: "q03", 4: "q04", 5: "q05", 6: "q06", 7: "q07", 8: "q08", 9: "q09", 10: "q10", 11: "q11c", 12: "q12", 13: "q13", 14: "q14", 15: "q15", 16: "q16", 17: "q17", 18: "q18", 19: "q19", 20: "q20b", 21: "q21", 22: "q22", 23: "q23", 24: "q34", 25: "q25", 26: "q12", 27: "q27", 28: "q27", 29: "q09", 30: "q30", 31: "q23", 32: "q32", 33: "q33menu", 34: "q34", 35: "q33menu", 36: "q36b", 37: "q23", 38: "q12", 39: "q14", 40: "q14", 41: "q25", 42: "q23", 43: "q36b", 44: "q23", 45: "q34", 46: "q_colour"};
 const EX = {};
 const QS = []; S.forEach((s, si) => s.q.forEach(q => QS.push({ ...q, s: si, o: q.o ? q.o.map(o => o.d || !EX[o.t] ? o : { ...o, d: EX[o.t] }) : q.o })));
 const A = {}; let cur = 0, db = null;
@@ -303,7 +307,7 @@ function show(i) {
   if (i >= QS.length) return summary();
   if (QS[i].own) return ownView(i);
   cur = i; const q = QS[i], id = pad(i + 1), ch = A[id]?.choices || [];
-  $('#qh').innerHTML = `<div class="qh"><div class="qn">${id}</div><div><div class="lbl">${S[q.s].n} · ${i + 1} von ${QS.length}</div><h2>${q.q}</h2>${q.p ? `<p>${q.p}</p>` : ''}</div></div>${q.ex ? `<div class="ex18"><b>Beispiel</b><span>${q.ex}</span></div>` : ''}`;
+  $('#qh').innerHTML = `<div class="qh"><div class="qn">${id}</div><div><div class="lbl">${S[q.s].n} · ${i + 1} von ${QS.length}</div><h2>${q.q}</h2>${q.p ? `<p>${q.p}</p>` : ''}</div></div>${q.ex ? `<div class="ex18"><b>Beispiel</b><span>${q.ex}</span></div>` : ''}${IMG[i + 1] ? `<figure class="im18"><img src="img/${IMG[i + 1]}.jpg" alt="So sieht es im Spiel heute aus" loading="lazy"><figcaption>So sieht es heute im Spiel aus</figcaption></figure>` : ''}`;
   live(q.demo);
   $('#qb').innerHTML = `<div class="multi"><i aria-hidden="true"></i>Mehrere Antworten möglich</div>
     ${refHTML(q.ref)}
