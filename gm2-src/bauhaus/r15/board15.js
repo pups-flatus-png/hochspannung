@@ -26,7 +26,7 @@ const LOOK = { ldir: nrm([.55, -.78, -.42]), key: [1.75, 1.52, 1.2], sky: [.86, 
 /* the prototype's chosen set-up: Studio light (architectural product photography: a big soft key raking in from the side,
    the room held low so the electrical light has headroom), the Synthesis material family, the Chromatic Edition in its
    Architectural Bauhaus pigments. Region order follows DE.regions; a seventh pigment for Europe and North America */
-const LIGHT0 = { ldir: nrm([.78, -.5, -.38]), key: [2.35, 2.2, 2.02], sky: [.72, .76, .82], ground: [.36, .36, .36], amb: .3, board: .92, expo: .8, bloom: .5, bloomTh: 3.2, vig: .3, bg: [.1, .12, .14], lift: [.004, .004, .005], gain: [1, .99, .97], wrap: .1, lightSize: .2 };
+const LIGHT0 = { ldir: nrm([.78, -.5, -.38]), key: [2.35, 2.2, 2.02], sky: [.72, .76, .82], ground: [.36, .36, .36], amb: .3, board: .92, expo: .9, bloom: .5, bloomTh: 3.2, vig: .2, bg: [.1, .12, .14], lift: [.004, .004, .005], gain: [1, .99, .97], wrap: .1, lightSize: .2 };
 const MAT = { n: 'Synthesis', board: '#E6DECE', found: '#F3EEE4', strip: '#E9E3D6', chan: '#302F2E', stud: '#F0EBE2', rough: [.48, .4, .3], metal: [0, .45], wrap: .18 };
 const CHROMS = { /* round 16 (DEC-034): the three Chromatic editions are a game option (Settings); A stays the default */
   A: { pal: ['#A48A69', '#994C38', '#648395', '#789387', '#B49A52', '#9B808C', '#7E8466', '#8C7A6B'], rough: .5 },
@@ -34,7 +34,7 @@ const CHROMS = { /* round 16 (DEC-034): the three Chromatic editions are a game 
   C: { pal: ['#A8865A', '#A3412A', '#527D97', '#68967F', '#BD9A3E', '#A07188', '#7A845C', '#8E7660'], rough: .3 } };
 let CHROM = CHROMS.A;
 LOOK.pig = 1; LOOK.elec = 1; LOOK.mat = 5; LOOK.chroma = 1;
-Object.assign(LOOK, LIGHT0); LOOK.seamK = [.007, .07]; LOOK.regDim = [.88, .6]; /* round 16 (DEC-034): a sunk region turns grey and darker */ /* a precision-cut joint between regional slabs */
+Object.assign(LOOK, LIGHT0); LOOK.seamK = [.007, .07]; LOOK.regDim = [.7, .96]; /* round 16 (DEC-034): a sunk region loses its pigment; round 19 (DEC-094): it stays light ivory, set apart by its depth, not darkness, so the board stands off the sea */ /* a precision-cut joint between regional slabs */
 const MODE = { glyph: 15, paint: 0, water: 3, ceramic: 4, board: 5, piece: 6, contact: 7, pool: 8, filament: 9, halo: 10, dock: 11, beam: 12, glow: 13, ring: 14 };
 const ex = (m, a = 1, e = 0, z = 0) => [e, a, z, m];
 
