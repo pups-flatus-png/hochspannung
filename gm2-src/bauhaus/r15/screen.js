@@ -408,7 +408,11 @@ export function mountScreen(host, o = {}) {
       const key = [...cur, '|', ...fut].join(); if (prevCur && prevCur !== key) { const sc = root.getBoundingClientRect().width / root.offsetWidth;
         dec.querySelectorAll('.mk[data-n], .mk-fr > .po[data-n]').forEach((e, i) => { const o0 = old[e.dataset.n], r1 = e.getBoundingClientRect();
           if (o0) { if (Math.abs(o0.left - r1.left) + Math.abs(o0.top - r1.top) + Math.abs(o0.width - r1.width) < 2) return; A(e, [{ transformOrigin: '0 0', transform: `translate(${(o0.left - r1.left) / sc}px, ${(o0.top - r1.top) / sc}px) scale(${o0.width / r1.width}, ${o0.height / r1.height})` }, { transformOrigin: '0 0', transform: 'none' }], 760, { delay: 120 }); }
-          else A(e, [{ transform: 'translateX(120%)', opacity: 0 }, { transform: 'none', opacity: 1 }], 620, { delay: 700 }); }); }
+          /* round 18 (q11, DEC-067, P-M22): the card from the deck drops into its gap from above, hits with a short squash and settles;
+             its shadow falls far and faint while it is in the air and snaps hard and close at the contact, then eases to its resting line */
+          else { const rest = getComputedStyle(e).boxShadow, rs = rest === 'none' ? '0 0 0 0 rgba(0,0,0,0) inset' : rest, sh = (x, y, a) => `${x}px ${y}px 0 rgba(22,22,22,${a}), ${rs}`;
+            A(e, [{ transform: 'translateY(-70%) rotate(-2deg)', opacity: 0, boxShadow: sh(14, 22, 0), offset: 0 }, { transform: 'translateY(-70%) rotate(-2deg)', opacity: 1, boxShadow: sh(14, 22, .16), offset: .08, easing: 'cubic-bezier(.55,0,1,.45)' },
+              { transform: 'translateY(2px) scale(1.03, .95)', boxShadow: sh(3, 3, .6), offset: .55, easing: 'cubic-bezier(.2,.8,.2,1)' }, { transform: 'translateY(-3px) scale(.99, 1.01)', boxShadow: sh(2, 2, .4), offset: .75 }, { transform: 'none', opacity: 1, boxShadow: sh(0, 0, 0) }], 620, { delay: 760, fill: 'backwards' }); } }); }
       /* round 12: the market opens — the cards rise and turn up one after another, the future row slides in after them */
       /* round 13 (q23): "the opening is not noticeable". A red stamp says the market is open, then the cards are dealt off one pile */
       /* re-renders (a rival's first pick comes at once) replace the cards, so the deal is timed from openAt and resumes where it was */
