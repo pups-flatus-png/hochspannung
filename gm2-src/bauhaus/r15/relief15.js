@@ -11,7 +11,7 @@ export const ease = { out: t => 1 - Math.pow(1 - clamp(t), 3), inOut: t => { t =
 
 /* tones: top face and side of the plaster. Red only marks the map you are holding. */
 const TONE = { plaster: ['#EEEAE0', '#C9C1AF'], red: ['#D7301F', '#9A1E12'], ink: ['#2A2927', '#121212'], sunk: ['#DDD6C7', '#CFC7B5'] };
-const toneOf = (m, r, key) => key === 'region' ? [mix(m.regs[r].col, '#F2EFE7', .1), mix(m.regs[r].col, '#000000', .34)] : TONE[key];
+const toneOf = (m, r, key) => key === 'region' ? [mix(m.regs[r].col, '#EEEDE8', .1), mix(m.regs[r].col, '#000000', .34)] : TONE[key];
 
 const cv = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; };
 let GRAIN = null;

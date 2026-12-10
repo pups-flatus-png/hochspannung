@@ -35,7 +35,7 @@ export const STYLES = {
   color: { name: 'Coloured', paper: true, bg: '#E9E4D8', on: ['#EBC65E', '#8FA9D6', '#E39279', '#9DBB96', '#C2A8D6', '#E6D3A0'], off: '#857E6F', land: .46, landOff: .17, h: [.46], hOff: .17, gap: 0, line: '#FBF8F1', lineW: .045, railH: .05, flat: true, wallK: .4,
     border: '#5F5A50', borderW: .02, house: '#FFFFFF', houseOff: '#8F8878', plinth: '#FFFFFF', lbl: '#161616', key: [.66, .63, .58], amb: .5, bloom: .35, bloomTh: .985 },
   night: { name: 'Night', bg: '#202838', on: ['#344055'], off: '#283142', h: [.12], hOff: .06, gap: .04, line: '#4E5A70', lineW: .04, night: true,
-    house: '#56627A', houseOff: '#323C4E', plinth: '#3E4A60', lbl: '#F2EFE7', key: [.36, .4, .55], amb: .42 },
+    house: '#56627A', houseOff: '#323C4E', plinth: '#3E4A60', lbl: '#EEEDE8', key: [.36, .4, .55], amb: .42 },
 };
 export const TONES = STYLES;
 const LDIR = (() => { const e = 50 * Math.PI / 180, h = Math.cos(e) / Math.SQRT2; return [h, -Math.sin(e), h * .7]; })();

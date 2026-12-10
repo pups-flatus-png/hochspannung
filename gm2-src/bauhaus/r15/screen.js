@@ -61,7 +61,7 @@ const lineIc = (s = 30) => `<svg viewBox="0 0 30 30" width="${s}" height="${s}" 
 export const abilityIc = (co, s = 30) => ({ kohle: fuel('coal', s), eco: `<span class="ic-sq" style="width:${s}px;height:${s}px;background:${PAL.green}"></span>`, petro: fuel('oil', s), atom: fuel('uranium', s), netz: lineIc(s), recy: fuel('garbage', s) })[co];
 
 /* round 11: the Market button's artwork — a little price board: four fuel columns climbing like a ticker, a trend line over them */
-export const mktArt = () => `<svg viewBox="0 0 64 44" width="64" height="44"><rect width="64" height="44" fill="#161616"/>${[['#F2EFE7', 26], ['#1E4D9F', 18], ['#F1BE00', 30], ['#D7301F', 12]].map(([c, y], i) => `<rect x="${5 + i * 14.5}" y="${y}" width="11" height="${40 - y}" fill="${c}"/>`).join('')}<path d="M4 22 L18 16 L32 24 L46 8 L60 12" fill="none" stroke="#F1BE00" stroke-width="2.5"/><circle cx="46" cy="8" r="3.5" fill="#F2EFE7"/></svg>`;
+export const mktArt = () => `<svg viewBox="0 0 64 44" width="64" height="44"><rect width="64" height="44" fill="#161616"/>${[['#EEEDE8', 26], ['#1E4D9F', 18], ['#F1BE00', 30], ['#D7301F', 12]].map(([c, y], i) => `<rect x="${5 + i * 14.5}" y="${y}" width="11" height="${40 - y}" fill="${c}"/>`).join('')}<path d="M4 22 L18 16 L32 24 L46 8 L60 12" fill="none" stroke="#F1BE00" stroke-width="2.5"/><circle cx="46" cy="8" r="3.5" fill="#EEEDE8"/></svg>`;
 /* plant poster: colour ground with the plant drawn in, huge number; white foot: fuel in → cities out; storage slots */
 export function poster(E, n, o = {}) {
   const q = E.PLANTS[n]; const t = PLANT_BH[q.type]; const fl = q.type === 'hybrid' ? ['coal', 'oil'] : q.type === 'flux' ? RES : RES.includes(q.type) ? [q.type] : [];
@@ -158,7 +158,7 @@ export function mountScreen(host, o = {}) {
   const raceArt = () => { const { end, s2, rows } = raceInfo(), left = Math.max(0, end - Math.max(...rows.map(r => r.n))), rh = 32 / rows.length;
     return `<svg viewBox="0 0 96 44" width="96" height="44"><rect width="96" height="44" fill="#161616"/><circle cx="21" cy="22" r="17" fill="#F1BE00"/><text x="21" y="29.5" text-anchor="middle" font-family="Futura, 'Century Gothic', sans-serif" font-weight="700" font-size="${left > 9 ? 18 : 21}" fill="#161616">${left}</text>` +
       rows.map((r, i) => { const y = (6 + i * rh).toFixed(1), hh = Math.max(3, rh - 3).toFixed(1); return `<rect x="44" y="${y}" width="42" height="${hh}" fill="#3a3935"/><rect x="44" y="${y}" width="${Math.max(3, Math.min(r.n, end) / end * 42).toFixed(1)}" height="${hh}" fill="${CO_BH[r.p.co].col}"/>`; }).join('') +
-      `<rect x="${(44 + s2 / end * 42).toFixed(1)}" y="3" width="1.5" height="38" fill="#F2EFE7"/><rect x="86" y="3" width="6" height="38" fill="#D23B26"/></svg>`; };
+      `<rect x="${(44 + s2 / end * 42).toFixed(1)}" y="3" width="1.5" height="38" fill="#EEEDE8"/><rect x="86" y="3" width="6" height="38" fill="#D23B26"/></svg>`; };
   const raceB = h('button', 'fuel9 fuel11 race16', `<span class="f11-art" aria-hidden="true">${raceArt()}</span><span class="f11-t"><b>Race</b><small>Cities to end</small></span>`); raceB.setAttribute('aria-expanded', 'false');
   const raceHTML = () => { const { end, s2, rows } = raceInfo(), pct = (n) => (Math.min(n, end) / end * 100).toFixed(1) + '%';
     const lead = rows.some(r => r.pw) ? [...rows].sort((a, z) => z.pw - a.pw || z.p.money - a.p.money)[0] : null, left = Math.max(0, end - Math.max(...rows.map(r => r.n)));
@@ -174,7 +174,7 @@ export function mountScreen(host, o = {}) {
   const mapRules = MAPS.find(m => m.id === St().map)?.rules || [], mapName = MAPS.find(m => m.id === St().map)?.name || '';
   const SH17 = ['circle', 'square', 'tri'];
   const rulesArt = () => `<svg viewBox="0 0 64 44" width="64" height="44"><rect width="64" height="44" fill="#161616"/><rect x="5" y="5" width="34" height="34" fill="${PAL.red}"/><text x="22" y="30.5" text-anchor="middle" font-family="Futura, 'Century Gothic', sans-serif" font-weight="700" font-size="22" fill="#FFFFFF">${mapRules.length}</text>` +
-    `<circle cx="52" cy="10" r="5.5" fill="${PAL.yellow}"/><rect x="46.5" y="18" width="11" height="11" fill="${PAL.blue}"/><path d="M46 39 52 31 58 39Z" fill="#F2EFE7"/></svg>`;
+    `<circle cx="52" cy="10" r="5.5" fill="${PAL.yellow}"/><rect x="46.5" y="18" width="11" height="11" fill="${PAL.blue}"/><path d="M46 39 52 31 58 39Z" fill="#EEEDE8"/></svg>`;
   const rulesB = h('button', 'fuel9 fuel11 rules17', `<span class="f11-art" aria-hidden="true">${rulesArt()}</span><span class="f11-t"><b>Rules</b><small>This map</small></span>`); rulesB.setAttribute('aria-expanded', 'false');
   const rulesHTML = () => `<header class="rl17-h"><span class="rl17-d"><b class="num">${mapRules.length}</b></span><div><b>${mapName}</b><span>${mapRules.length === 1 ? 'One rule changes' : mapRules.length + ' rules change'} the base game on this map.</span></div></header>` +
     `<ol class="rl17-l">${mapRules.map((r, i) => `<li><i class="rl17-s rl17-${SH17[i % 3]}" aria-hidden="true"></i><div><b>${r.t}</b><span>${r.d}</span></div></li>`).join('')}</ol>`;

@@ -3,7 +3,7 @@
    Changes from round 1 (review 2026-11-24): Kohle & Stahl brown, garbage yellow, uranium red,
    fuel drawn as objects (briquettes, barrel, bale, rod), company marks carry initials, Werkbund type. */
 export const PAL = {
-  paper: '#F2EFE7', paper2: '#E7E2D6', paper3: '#D9D3C5', stone: '#B3AD9F', grey: '#6A665F', ink: '#161616', ink2: '#3A3936',
+  paper: '#EEEDE8', paper2: '#E3E0D7', paper3: '#D5D1C6', stone: '#B3AD9F', grey: '#6A665F', ink: '#161616', ink2: '#3A3936',
   stage: '#18181A', stage2: '#232325', stage3: '#3A3A3C',
   red: '#D7301F', yellow: '#F1BE00', blue: '#1E4D9F', green: '#1D7F55', orange: '#E26B12', violet: '#653C93', brown: '#7A4A2A', white: '#FFFFFF',
 };

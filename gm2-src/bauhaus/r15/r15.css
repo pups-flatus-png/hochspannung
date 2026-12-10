@@ -161,7 +161,7 @@ body.page.play { padding: 0; height: 100dvh; overflow: hidden; display: grid; pl
 .wait6 .turn15 { margin-left: auto; position: relative; width: 40px; height: 40px; flex: none; }
 .wait6 .turn15 svg { position: absolute; inset: 0; width: 40px; height: 40px; overflow: visible; }
 .wait6 .t15-r path { fill: none; stroke: var(--ink, #161616); stroke-width: 4; }
-.wait6 .t15-h circle { fill: var(--c); } .wait6 .t15-h path { fill: var(--paper, #F2EFE7); }
+.wait6 .t15-h circle { fill: var(--c); } .wait6 .t15-h path { fill: var(--paper, #EEEDE8); }
 
 /* round 15: map step = plinth rail (rail15.js; from prototypes/map-select, user's pick 30 Nov) */
 .su10-s[data-k="map"] .su10-c { align-content: stretch; overflow: hidden; }
@@ -187,7 +187,7 @@ body.page.play { padding: 0; height: 100dvh; overflow: hidden; display: grid; pl
 /* a rival's take, printed on the row: a solid rule in their colour, then a hatched plate of their ink (no stretch, no glow) */
 .lad10 .tk15w { flex: 1; display: flex; justify-content: flex-end; gap: 6px; min-width: 0; }
 .lad10 .tk15 { display: flex; align-items: center; gap: 6px; padding: 3px 10px 3px 12px; font-size: 14px; white-space: nowrap;
-  box-shadow: inset 5px 0 0 var(--c); background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c) 16%, transparent) 0 1.5px, transparent 1.5px 5px), var(--paper, #F2EFE7); }
+  box-shadow: inset 5px 0 0 var(--c); background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c) 16%, transparent) 0 1.5px, transparent 1.5px 5px), var(--paper, #EEEDE8); }
 .lad10 .tk15 b { font-family: var(--f-d); font-size: 16px; }
 .lad10 .tk15w.many .nm { display: none; }
 /* region names step aside while city plates are up, so the two never overprint */

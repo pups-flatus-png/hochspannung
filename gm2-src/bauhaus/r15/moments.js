@@ -25,10 +25,10 @@ export function posterSVG(V, w, co, lv) { const W0 = 1200, H0 = 1600; const c = 
   const F = "Futura, Jost, 'Century Gothic', sans-serif", M = "'IBM Plex Mono', monospace"; const LV = { normal: ['Normal', 1, PAL.blue], hard: ['Hard', 2, PAL.yellow], expert: ['Expert', 3, PAL.red] }[lv] || null;
   const steps = (x, y) => [0, 1, 2].map(i => `<rect x="${x + i * 40}" y="${y - 30 * (i + 1)}" width="34" height="${30 * (i + 1)}" fill="${LV && i < LV[1] ? LV[2] : '#DCD6C9'}"/>`).join('');
   const stat = (x, n, l) => `<text x="${x}" y="1418" font-family="${F}" font-weight="700" font-size="92" fill="#161616" letter-spacing="-3">${n}</text><text x="${x + 2}" y="1456" font-family="${M}" font-weight="600" font-size="20" letter-spacing="4" fill="#161616">${l}</text>`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W0} ${H0}" width="${W0}" height="${H0}"><rect width="${W0}" height="${H0}" fill="#F2EFE7"/>
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W0} ${H0}" width="${W0}" height="${H0}"><rect width="${W0}" height="${H0}" fill="#EEEDE8"/>
     <rect x="0" y="0" width="250" height="${H0}" fill="${c.col}"/><circle cx="250" cy="250" r="190" fill="${PAL.yellow}"/>
-    <rect x="70" y="900" width="110" height="110" fill="#F2EFE7"/><rect x="95" y="925" width="60" height="60" fill="${c.col}"/>
-    <text x="70" y="${H0 - 70}" transform="rotate(-90 70 ${H0 - 70})" font-family="${F}" font-weight="700" font-size="44" letter-spacing="14" fill="#F2EFE7">GRID MASTER</text>
+    <rect x="70" y="900" width="110" height="110" fill="#EEEDE8"/><rect x="95" y="925" width="60" height="60" fill="${c.col}"/>
+    <text x="70" y="${H0 - 70}" transform="rotate(-90 70 ${H0 - 70})" font-family="${F}" font-weight="700" font-size="44" letter-spacing="14" fill="#EEEDE8">GRID MASTER</text>
     <text x="300" y="300" font-family="${F}" font-weight="700" font-size="260" fill="#161616" letter-spacing="-10" text-anchor="middle">${w.p.cities.length}</text>
     <text x="500" y="200" font-family="${F}" font-weight="700" font-size="40" letter-spacing="6" fill="#161616">CITIES</text><text x="500" y="250" font-family="${F}" font-weight="700" font-size="40" letter-spacing="6" fill="#161616">SWITCHED ON</text>
     <rect x="500" y="276" width="140" height="10" fill="${PAL.red}"/>

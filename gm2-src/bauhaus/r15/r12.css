@@ -69,7 +69,7 @@
 .m-round .mr10-in .mr-n { font-size: 190px; line-height: .8; }
 /* win: the finish tape and the stat particles */
 .w12-tape { position: absolute; left: 0; right: 0; top: 46%; height: 44px; z-index: 30; pointer-events: none; transform-origin: 0 50%; }
-.w12-tape i { position: absolute; top: 0; bottom: 0; width: 50%; background: repeating-conic-gradient(#161616 0 25%, #F2EFE7 0 50%) 0 0 / 22px 22px; box-shadow: 0 6px 0 rgba(0,0,0,.12); }
+.w12-tape i { position: absolute; top: 0; bottom: 0; width: 50%; background: repeating-conic-gradient(#161616 0 25%, #EEEDE8 0 50%) 0 0 / 22px 22px; box-shadow: 0 6px 0 rgba(0,0,0,.12); }
 .w12-tape i:first-child { left: 0; transform-origin: 100% 50%; } .w12-tape i:nth-child(2) { right: 0; transform-origin: 0 50%; }
 .w12-tape b { position: absolute; left: 50%; top: 50%; padding: 10px 26px; background: var(--c, var(--red)); color: var(--k, #fff); font: 700 54px/1 var(--f-d); text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; }
 .w12-pt { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; background: var(--c, var(--yellow)); box-shadow: 0 0 0 2px var(--white); pointer-events: none; z-index: 30; }

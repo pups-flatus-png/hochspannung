@@ -13,7 +13,7 @@ import { statsHTML } from './stats13.js';
 import { setLang } from './i18n.js';
 
 const W = 1180, H = 820, HZ = 560;
-export const HC = { paper: '#F2EFE7', ink: '#161616', red: '#D7301F', blue: '#24587F', yellow: '#F1BE00', night: '#121212', smoke: '#E2DCCD', dark: '#2B2B2B', ink2: '#3A3936' };
+export const HC = { paper: '#EEEDE8', ink: '#161616', red: '#D7301F', blue: '#24587F', yellow: '#F1BE00', night: '#121212', smoke: '#E2DCCD', dark: '#2B2B2B', ink2: '#3A3936' };
 const f1 = (v) => +(+v).toFixed(1);
 const cl = (x) => x < 0 ? 0 : x > 1 ? 1 : x;
 const ease = (x) => { x = cl(x); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };

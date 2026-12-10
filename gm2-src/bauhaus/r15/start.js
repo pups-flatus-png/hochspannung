@@ -58,7 +58,7 @@ export function silhouette(m, w = 520, hgt = 420, o = {}) { const id = 'sl' + (+
   /* round 11: no city floats outside its country; cross-border cities are drawn just inside the border */
   if (land.length) for (let i = 0; i < P.length; i++) P[i] = keepInside(P[i], land, Math.max(4, (o.size || 9) * .9));
   const play = o.play || null; const reg = m.c.map(c => c[2]); const on = (q) => !play || play.has(q);
-  const regCol = (q) => on(q) ? mix(m.regs[q]?.col || '#aaaaaa', '#F2EFE7', o.pale ?? .12) : (o.off || '#D3CEC2');
+  const regCol = (q) => on(q) ? mix(m.regs[q]?.col || '#aaaaaa', '#EEEDE8', o.pale ?? .12) : (o.off || '#D3CEC2');
   /* setup step 5: o.lift raises the regions in play by L px (drawn again on top, offset up-left; CSS gives them an ink edge and shadow) */
   const L = play && o.lift || 0; let cells = '', lines = '', up = '', offL = ''; /* q32: on step 5 the seam between two sunk regions is a flat hairline in their own grey, not a white ridge */
   P.forEach((p, i) => { let poly = [{ x: -10, y: -10, l: -1 }, { x: w + 10, y: -10, l: -1 }, { x: w + 10, y: hgt + 10, l: -1 }, { x: -10, y: hgt + 10, l: -1 }];
@@ -347,7 +347,7 @@ export function mountStart(host, o = {}) {
     pn.innerHTML = `<div class="mp14-bg"></div><aside class="mp14-p"><button class="mp14-x" aria-label="Close">×</button>
       <div class="mp14-map">${silhouette(m, 620, 760, { size: 10, pad: 4, stroke: 2.6, border: 2.6, play })}</div>
       <div class="mp14-t"><h2>${m.name}</h2><p><b class="num">${m.c.length}</b> cities · <b class="num">${Object.keys(m.regs).length}</b> regions · <b class="num">${play.size}</b> in play with <b class="num">${setup.players}</b> companies</p>
-        <ul class="pk-regs">${Object.entries(m.regs).map(([k, r]) => `<li class="${play.has(k) ? '' : 'off'}"><i style="background:${play.has(k) ? mix(r.col, '#F2EFE7', .12) : '#D3CEC2'}"></i>${r.name}</li>`).join('')}</ul></div>
+        <ul class="pk-regs">${Object.entries(m.regs).map(([k, r]) => `<li class="${play.has(k) ? '' : 'off'}"><i style="background:${play.has(k) ? mix(r.col, '#EEEDE8', .12) : '#D3CEC2'}"></i>${r.name}</li>`).join('')}</ul></div>
       <ol class="mp14-r">${m.rules.length ? m.rules.map((r) => `<li><span class="mp14-ic">${ruleIc(r.ic, 40)}</span><div><span class="pkd-ph">${(RULE_PH[r.ic] || ['Rules']).map(x => `<i>${x}</i>`).join('')}</span><b>${r.t}</b><p>${r.d}</p>${RULE_WHY[r.ic] ? `<p class="pkd-why"><b>For you:</b> ${RULE_WHY[r.ic]}</p>` : ''}</div></li>`).join('')
         : `<li class="std"><span class="mp14-ic">${ruleIc('order', 40)}</span><div><b>Standard rules</b><p>No special rules on this map: the classic game, as printed.</p></div></li>`}</ol>${m.rules.length ? '<p class="mp15-note">Round 15 plays this board with the base rules. Its special rules come in the next round.</p>' : ''}
       <div class="mp14-f"><button class="btn mp14-b">Back to maps</button><button class="btn go mp14-go">Build on ${m.name}</button></div></aside>`;
@@ -364,7 +364,7 @@ export function mountStart(host, o = {}) {
     pk.innerHTML = `<header class="pk-h"><span class="lbl">Choose a map</span><span class="pk-c num"></span><button class="pk-x" aria-label="Close">×</button></header>
       <div class="pk-track">${MAPS.map((m, i) => `<article class="pk-card ready" aria-roledescription="slide" aria-label="${m.name}"><div class="pk-sil">${silhouette(m, 600, 520, { size: 9, stroke: 2.4, border: 2.4, play: regionsFor(m, setup.players) })}</div>
         <div class="pk-t"><span class="num pk-i">${String(i + 1).padStart(2, '0')}</span><h2>${m.name}</h2><p class="num">${m.c.length} cities · ${Object.keys(m.regs).length} regions</p>
-          <p class="pk-play"><b class="num">${regionsFor(m, setup.players).size}</b> regions in play with <b class="num">${setup.players}</b> players</p><ul class="pk-regs">${Object.entries(m.regs).map(([k, r]) => { const on = regionsFor(m, setup.players).has(k); return `<li class="${on ? '' : 'off'}"><i style="background:${on ? mix(r.col, '#F2EFE7', .12) : '#D3CEC2'}"></i>${r.name}</li>`; }).join('')}</ul>
+          <p class="pk-play"><b class="num">${regionsFor(m, setup.players).size}</b> regions in play with <b class="num">${setup.players}</b> players</p><ul class="pk-regs">${Object.entries(m.regs).map(([k, r]) => { const on = regionsFor(m, setup.players).has(k); return `<li class="${on ? '' : 'off'}"><i style="background:${on ? mix(r.col, '#EEEDE8', .12) : '#D3CEC2'}"></i>${r.name}</li>`; }).join('')}</ul>
           <div class="pk-ri">${m.rules.length ? m.rules.map((r, j) => `<button class="pk-rule" aria-expanded="false" data-j="${j}" aria-controls="pkd-${i}">${ruleIc(r.ic, 34)}<b>${r.t}</b></button>`).join('') : `<div class="pk-rule std">${ruleIc('order', 34)}<b>Standard rules</b></div>`}</div>
           <div class="pk-detail" id="pkd-${i}" aria-live="polite" hidden></div>
           <span class="pk-ok">Ready to play</span></div></article>`).join('')}</div>

@@ -16,7 +16,7 @@ const hex2 = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const mix = (a, b, k) => { const A = hex2(a), B = hex2(b); return `rgb(${A.map((v, i) => Math.round(lerp(v, B[i], cl(k)))).join(',')})`; };
 
 /* palette: the game's paper and ink, the storyboard's Last Pulse colours */
-const P = { paper: '#F2EFE7', paper2: '#E7E2D6', paper3: '#D9D3C5', stone: '#B3AD9F', grey: '#6A665F', ink: '#161616', ink2: '#3A3936', red: '#D7301F', yellow: '#F1BE00', blue: '#1E4D9F', white: '#FFFFFF' };
+const P = { paper: '#EEEDE8', paper2: '#E3E0D7', paper3: '#D5D1C6', stone: '#B3AD9F', grey: '#6A665F', ink: '#161616', ink2: '#3A3936', red: '#D7301F', yellow: '#F1BE00', blue: '#1E4D9F', white: '#FFFFFF' };
 const LP = { iv: '#F6F1E6', ink: '#111111', red: '#D43C2E', blue: '#2E4F85', yel: '#F2B530' };
 const FD = "Futura, 'Futura PT', 'Century Gothic', 'Avenir Next', sans-serif", FT = "Barlow, 'Avenir Next', sans-serif", FN = "'IBM Plex Mono', 'SF Mono', monospace";
 

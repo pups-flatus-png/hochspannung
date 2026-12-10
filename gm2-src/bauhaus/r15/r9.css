@@ -6,7 +6,7 @@
 @font-face { font-family: 'IBM Plex Mono'; src: url('../../fonts/ibm-plex-mono-latin-600-normal.woff2') format('woff2'); font-weight: 600 700; font-display: swap; }
 
 :root {
-  --paper: #F2EFE7; --paper2: #E7E2D6; --paper3: #D9D3C5; --stone: #B3AD9F; --grey: #67635C; --ink: #161616; --ink2: #3A3936;
+  --paper: #EEEDE8; /* round 18 (q45, DEC-088): cooler, more ivory mineral than cream (was #F2EFE7) */ --paper2: #E3E0D7; --paper3: #D5D1C6; --stone: #B3AD9F; --grey: #67635C; --ink: #161616; --ink2: #3A3936;
   --red: #D7301F; --yellow: #F1BE00; --blue: #1E4D9F; --green: #1D7F55; --orange: #E26B12; --violet: #653C93; --brown: #7A4A2A; --white: #fff;
   --m: cubic-bezier(.7, 0, .2, 1);
   --f-d: Futura, 'Futura PT', 'Century Gothic', sans-serif; --f-t: 'Barlow', 'Avenir Next', sans-serif; --f-n: 'IBM Plex Mono', 'SF Mono', monospace;
@@ -253,7 +253,7 @@
 .ph-build .rail li { padding: 0 6px; font-size: 13px; } .ph-build .rail li.now { flex-grow: 1.1; font-size: 17px; }
 
 /* ======================= round 4 ======================= */
-.bh4.sty-transit { --st: #CEC8BA; --st-ink: var(--ink); } .bh4.sty-relief { --st: #C2BCAE; --st-ink: var(--ink); } .bh4.sty-night { --st: #202838; --st-ink: #F2EFE7; }
+.bh4.sty-transit { --st: #CEC8BA; --st-ink: var(--ink); } .bh4.sty-relief { --st: #C2BCAE; --st-ink: var(--ink); } .bh4.sty-night { --st: #202838; --st-ink: #EEEDE8; }
 .sty-night .reg { color: #AEB6C6; }
 .reg { font-size: 14px; color: var(--ink2); }
 
