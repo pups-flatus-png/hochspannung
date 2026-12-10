@@ -31,7 +31,6 @@
 .screen.ph-resources.map15 .map15b { right: 600px; }
 .screen.ph-resources .map15b:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .screen.ph-resources .stage, .screen.ph-resources .map15b { transition: none; } }
-.screen.ph-resources .stage .order li.me { flex-grow: 1.8; }
 /* build (review q18): with cities chosen, the total stands as a red plate at the end of the budget bar */
 .budget { align-items: center; }
 .budget .tot15 { margin-left: auto; display: grid; justify-items: end; gap: 2px; margin-block: -8px; margin-right: -12px; padding: 6px 14px; background: var(--red); color: var(--white); }

@@ -330,9 +330,8 @@
 .h9-tut .h18-gd { justify-self: start; margin-top: 8px; min-height: 44px; padding: 0 16px; }
 /* round 18 (q18, q25, DEC-073, DEC-079): five or six seats. Rival cards keep cash and cities (power stays in their pop card),
    the active card's name gets a smaller cut, so no figure is clipped */
-.bh9 .order[data-n="5"] li:not(.act) .pl-cap, .bh9 .order[data-n="6"] li:not(.act) .pl-cap { display: none; }
+.bh9 .order[data-n="5"] li .pl-cap, .bh9 .order[data-n="6"] li .pl-cap { display: none; }
 .bh9 .order[data-n="5"] li.act .pl-n, .bh9 .order[data-n="6"] li.act .pl-n { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: clip; }
-.bh9 .order[data-n="6"] li.act { flex: 1.5 1 0; }
 .bh9 .order[data-n="5"] .pl-k, .bh9 .order[data-n="6"] .pl-k { font-size: 15px; }
 .bh9 .order[data-n="5"] li.act.me .pl-n, .bh9 .order[data-n="6"] li.act.me .pl-n { display: none; } /* the YOU tag and the frame already say it is your turn */
 :lang(de) .sd18 .lr.ch18::after { content: 'günstiger'; } /* DEC-087: CSS text is not reached by the i18n observer */
@@ -379,3 +378,6 @@
 .mk-dk-s i:nth-child(1) { transform: translate(4px, 4px); } .mk-dk-s i:nth-child(2) { transform: translate(2px, 2px); }
 .mk-dk b { font-family: var(--f-d); font-size: 16px; line-height: 1; } .mk-dk small { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--ink2); }
 .mk-bk { position: absolute; z-index: 40; pointer-events: none; }
+
+/* DEC-098: equal seats; the YOU / Your turn tag sits beside the order number instead of over it */
+.bh9 .order li.me .pl-you { top: 3px; left: 24px; padding: 0 5px; line-height: 16px; }

@@ -926,11 +926,11 @@
 /* order of play: the market button has left the strip, so every company gets room for its figures */
 .bh9 .order li:not(.act):not(.menu-li) { flex: 1 1 0; }
 .bh9 .order li.act { flex: 1.7 1 0; }
-.bh9 .order li:not(.act) .pl { grid-template-columns: auto auto minmax(0, 1fr); grid-template-rows: auto; align-items: center; column-gap: 6px; }
+.bh9 .order li .pl { grid-template-columns: auto auto minmax(0, 1fr); grid-template-rows: auto; align-items: center; column-gap: 6px; }
 .bh9 .order li:not(.act) .pl-t { grid-column: auto; }
-.bh9 .order li:not(.act) .pl-s { display: grid; grid-template-columns: auto auto; gap: 0 6px; }
-.bh9 .order li:not(.act) .pl-s .pl-cash { grid-column: 1 / -1; font-size: 15px; }
-.bh9 .order li:not(.act) .mark { font-size: 36px; }
+.bh9 .order li .pl-s { display: grid; grid-template-columns: auto auto; gap: 0 6px; }
+.bh9 .order li .pl-s .pl-cash { grid-column: 1 / -1; font-size: 15px; }
+.bh9 .order li .mark { font-size: 36px; }
 /* fuel market: a button on the map, the panel is the market */
 .fuel9 { position: absolute; left: 12px; top: 12px; z-index: 6; height: 48px; display: flex; align-items: center; gap: 10px; padding: 0 14px 0 10px !important; background: var(--white) !important; color: var(--ink) !important; font-family: var(--f-d); font-weight: 700; font-size: 15px; box-shadow: 0 8px 18px -8px rgba(0,0,0,.6); }
 .f9-i { display: flex; gap: 2px; }
@@ -985,16 +985,14 @@
 /* tracker v2: rivals as compact tiles (mark with its order number, figures stacked beside it) */
 .bh9 .order { gap: 5px; padding: 8px; }
 .bh9 .order li.menu-li { flex: 0 0 42px; } .bh9 .menu-b { width: 42px; }
-.bh9 .order li:not(.act):not(.menu-li) { flex: 1 1 0; min-width: 0; }
-.bh9 .order li.act { flex: 1.75 1 0; min-width: 0; }
+/* DEC-098: every seat keeps one width all game; the turn is shown by frame and light, not by size */
+.bh9 .order li:not(.menu-li), .bh9 .order li.act { flex: 1 1 0; min-width: 0; }
 .bh9 .order li:not(.act) .pl { grid-template-columns: auto minmax(0, 1fr); padding: 6px 6px 8px; gap: 6px; }
-.bh9 .order li:not(.act) .pl-k { position: absolute; left: 3px; top: 3px; z-index: 1; font-size: 12px; line-height: 16px; min-width: 16px; text-align: center; background: var(--ink); color: var(--white); padding: 0 2px; }
+.bh9 .order li:not(.menu-li) .pl-k { position: absolute; left: 3px; top: 3px; z-index: 1; font-size: 12px; line-height: 16px; min-width: 16px; text-align: center; background: var(--ink); color: var(--white); padding: 0 2px; }
 .bh9 .order li:not(.act) .mark { font-size: 34px; }
 .bh9 .order li:not(.act) .pl-s { display: grid; grid-template-columns: auto auto; justify-content: start; gap: 1px 6px; }
-.bh9 .order li:not(.act) .pl-s b, .bh9 .order li:not(.act) .pl-s .pl-cash { font-size: 13px; white-space: nowrap; }
+.bh9 .order li .pl-s b, .bh9 .order li:not(.act) .pl-s .pl-cash { font-size: 13px; white-space: nowrap; }
 .bh9 .order li:not(.act) .pl-s .pl-cash { font-size: 15px; }
-.bh9 .order li.act .pl { grid-template-columns: auto auto minmax(0, 1fr); gap: 6px; padding: 6px 8px 8px 6px; }
-.bh9 .order li.act .pl-k { font-size: 26px; } .bh9 .order li.act .mark { font-size: 44px; }
 .bh9 .act .pl-n { font-size: 15px; } .bh9 .act .pl-s { gap: 6px; flex-wrap: wrap; } .bh9 .act .pl-s b { font-size: 13px; white-space: nowrap; } .bh9 .act .pl-s .pl-cash { font-size: 15px; }
 .bh9 .pl-p i { width: 20px; }
 .bh9 .lad6 .lr-left { white-space: nowrap; font-size: 12px; line-height: 14px; } .bh9 .lr-up { font-size: 10px; line-height: 13px; margin-top: 1px; }
