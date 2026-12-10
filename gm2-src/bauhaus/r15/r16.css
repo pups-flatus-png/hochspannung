@@ -71,7 +71,7 @@
 .rf10.on .lv16-s::before { transform: none; } .rf10.on .lv16-s i { transform: translateY(-22px); }
 
 /* LS13: the next empty slot of a plant that still needs fuel breathes (thin ring, 1.6 s); a filled slot stops it */
-.ws13-sl i.br16 { animation: br16 1.6s ease-in-out infinite; }
+.ws13-sl i.br16 { box-shadow: inset 0 0 0 3px var(--ink, #161616); } /* user 2026-12-10: the pulse looked blurry; a steady ink frame marks the next slot */
 @keyframes br16 { 0%, 100% { box-shadow: inset 0 0 0 1px var(--ink, #161616); } 50% { box-shadow: inset 0 0 0 3px var(--ink, #161616); } }
 
 /* LS21: conditions instead of a progress bar */
@@ -165,3 +165,6 @@
 .screen .cam-ov svg rect { fill: var(--yellow); }
 .screen .cam-ov[aria-pressed="true"] { background: var(--ink) !important; color: var(--white) !important; }
 .screen .cam-ov:active { transform: translate(2px, 2px); box-shadow: 0 0 0 2px var(--ink), 2px 2px 0 var(--ink) !important; }
+
+/* a resumed round: phases already played recede */
+.m-round .mr10-ph li.fin { opacity: .45; }

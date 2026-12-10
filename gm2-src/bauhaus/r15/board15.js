@@ -284,6 +284,8 @@ const chanData = () => memo.chan ??= (() => { const EB = {}, shapes = [], chanG 
       const t = cl(((px - A[0]) * dx + (pz - A[1]) * dz) / ll), d = Math.hypot(px - A[0] - dx * t, pz - A[1] - dz * t) - s.r, o = j * W + i; if (d < f[o]) f[o] = d; } }
   return { EB, out: chanG.out(), groove: [f, W, H, [x0, z0, x0 + W * sx, z0 + H * sz]] }; })();
 const typeOuts = () => memo.types ??= [annexG(), hallG(), factoryG()].map(g => g.out()); /* the AO bake is the costly part */
+/* the three costly builds (~0.7 s, 0.1 s, 0.7 s on a Mac), run one by one while the home menu idles, so the first table opens fast */
+export const warmBoard = [boardOut, chanData, typeOuts];
 /* camera framing at this board's scale: r15's old board was ~1.9x larger, so its lengths are scaled by K */
 const K = .52, FOV = .32;
 const box2 = (pts, m) => { const xs = pts.map(p => p[0]), zs = pts.map(p => p[1]); return { x0: Math.min(...xs) - m, x1: Math.max(...xs) + m, z0: Math.min(...zs) - m, z1: Math.max(...zs) + m }; };

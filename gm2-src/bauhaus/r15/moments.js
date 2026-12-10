@@ -77,7 +77,7 @@ export function mountMoment(host, kind = 'round', o = {}) {
   const root = h('div', `bh3 bh4 bh5 moment m-${kind}`); const T = {}; Object.assign(root.style, { width: '1180px', height: '820px' }); host.appendChild(root); let R = null;
 
   if (kind === 'round') { const C = o.C || game(s => s.round >= 6 && s.fsm === 'PHASE_2_SELECT_PLANT'); const V = C.view(); const S = C.ES;
-    const max = Math.max(...V.players.map(p => p.cities.length), 1);
+    const max = Math.max(...V.players.map(p => p.cities.length), 1); const at = Math.max(0, PHASES.findIndex(p => p.id === o.at)); /* a resumed game opens on the phase it was left in */
     const st = S.step || 1; const ORD = ['1st', '2nd', '3rd', '4th', '5th', '6th'];
     const STAGE = { 1: 'One company per city', 2: 'Two companies per city', 3: 'Three companies per city' };
     /* round 11: the round is the one headline. The game stage is a quiet fact under it; the right column reads top to bottom:
@@ -86,8 +86,8 @@ export function mountMoment(host, kind = 'round', o = {}) {
         <div class="mr11-st"><span class="mr10-sb" aria-hidden="true">${[1, 2, 3].map(k => `<i class="${k <= st ? 'on' : ''}"></i>`).join('')}</span><span>Stage ${st} of 3 · ${STAGE[st]}</span></div></div>
       <div class="mr-o mr10-o"><span class="lbl">Turn order this round</span>${S.order.map((pid, i) => { const p = V.players[pid]; return `<div class="mr-bar mr10-bar${pid === 0 ? ' me' : ''}" style="--c:${CO_BH[p.co].col};--k:${CO_BH[p.co].ink}"><b class="mr10-pos">${ORD[i]}</b>${coMark(p.co, 48)}<span class="mr-nm">${pid === 0 ? 'You' : CO_BH[p.co].name}</span><span class="mr-st num">${p.cities.length}<i class="city-ic"></i> ${eur(p.money)}</span></div>`; }).join('')}
         <small class="mr10-why">${V.round === 1 ? 'Round 1: the order is drawn by lot. ' : ''}The leader opens the auction; fuel and building go the other way, last place first.</small></div>
-      <ol class="mr10-ph" aria-label="This round">${PHASES.map((p, i) => `<li class="${i ? '' : 'now'}">${shapeSVG(p.shape, PAL.ink, 26)}<b>${p.name}</b>${i ? '' : '<span class="lbl">First</span>'}</li>`).join('')}</ol>
-      ${o.onDone ? `<button class="mr-go">${o.auto ? '<i class="g-tm"></i>' : ''}<span>Start ${PHASES[0].name}</span><svg viewBox="0 0 40 16" width="40" height="16" aria-hidden="true"><path d="M0 8 H32" stroke="currentColor" stroke-width="4"/><path d="M28 1 L38 8 L28 15 Z" fill="currentColor"/></svg></button>` : ''}`;
+      <ol class="mr10-ph" aria-label="This round">${PHASES.map((p, i) => `<li class="${i === at ? 'now' : i < at ? 'fin' : ''}">${shapeSVG(p.shape, PAL.ink, 26)}<b>${p.name}</b>${i === at ? `<span class="lbl">${at ? 'Now' : 'First'}</span>` : ''}</li>`).join('')}</ol>
+      ${o.onDone ? `<button class="mr-go">${o.auto ? '<i class="g-tm"></i>' : ''}<span>${at ? 'Continue' : 'Start'} ${PHASES[at].name}</span><svg viewBox="0 0 40 16" width="40" height="16" aria-hidden="true"><path d="M0 8 H32" stroke="currentColor" stroke-width="4"/><path d="M28 1 L38 8 L28 15 Z" fill="currentColor"/></svg></button>` : ''}`;
     /* round 7: the poster comes down like a curtain and goes back up the same way */
     A(root.querySelector('.mr-circle'), [{ transform: 'translate(-40%, 40%) scale(.6)' }, { transform: 'none' }], 900);
     root.querySelectorAll('.mr14 i:not(.mr-circle)').forEach((e, i) => A(e, [{ opacity: 0, translate: '0 60px' }, { opacity: 1, translate: '0 0' }], 600, { delay: 250 + i * 90 }));
@@ -95,7 +95,7 @@ export function mountMoment(host, kind = 'round', o = {}) {
     root.querySelectorAll('.mr-bar').forEach((b, i) => A(b, [{ transform: 'translateX(40px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 600, { delay: 700 + i * 140 }));
     /* round 1: the order is drawn by lot (rules; the engine shuffles it). Shown like a departures board: every name flaps
        through letters on a neutral bar, then, top to bottom, settles into the company in its drawn place and takes its colour */
-    const R1 = V.round === 1 && !D.reduced; if (R1) flap(root);
+    const R1 = V.round === 1 && !D.reduced && !o.at; if (R1) flap(root);
     root.querySelectorAll('.mr10-ph li').forEach((b, i) => A(b, [{ transform: 'translateY(16px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 500, { delay: 1200 + i * 110 }));
     const go = root.querySelector('.mr-go'); const t0 = performance.now();
     /* Start shows once the next screen is built (o.ready), never earlier than its place in the sequence */

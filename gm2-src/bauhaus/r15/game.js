@@ -4,6 +4,7 @@
 import { gameRecord } from './stats13.js';
 import { createController } from '../../studio/play.js';
 import { mountScreen, phaseOf } from './screen.js';
+import { warmBoard } from './board15.js';
 import { mountStart } from './start.js';
 import { mountMoment } from './moments.js';
 import { CO_BH, MODE, MAP, RES_BH, PLANT_BH } from './tokens.js';
@@ -71,19 +72,24 @@ export function mountGame(host, o = {}) {
   /* build the coming phase's screen hidden behind what is on screen; the round poster already names the phase, so the screen after it has no gate */
   function prebuild(afterPoster) { if (o.preserve || !C || T.pre || phaseOf(C.ES) === 'over') return; if (!afterPoster && C.ES.round !== T.r0) return;
     const sc = mountScreen(host, screenOpts(C.ES.round, true, afterPoster ? false : undefined)); Object.assign(sc.root.style, { position: 'absolute', left: '0', top: '0', zIndex: '0', visibility: 'hidden' }); host.prepend(sc.root); T.pre = sc; T.preFor = phaseOf(C.ES); }
-  function start() { MODE.classic = (C && cfg ? cfg.mode : LS.get('gm2-14-save')?.cfg?.mode) === 'classic'; swap('start', () => mountStart(host, { still: o.still, prefs, menu: T.played, poster: T.opening, setup: cfg || undefined, resume: resumeInfo(), onQuit: () => quit(), onResume: () => { if (C && phaseOf(C.ES) !== 'over' || load()) next(); }, onPrefs: () => LS.set('gm2-14-prefs', prefs), onPlay: (s) => newGame(s) })); }
+  function start() { MODE.classic = (C && cfg ? cfg.mode : LS.get('gm2-14-save')?.cfg?.mode) === 'classic'; swap('start', () => mountStart(host, { still: o.still, prefs, menu: T.played, poster: T.opening, setup: cfg || undefined, resume: resumeInfo(), onQuit: () => quit(), onResume: () => { if (C && phaseOf(C.ES) !== 'over' || load()) resume(); }, onPrefs: () => LS.set('gm2-14-prefs', prefs), onPlay: (s) => newGame(s) })); warm(); }
+  /* the board's shared geometry is built once the home menu has settled, one piece per task, so Continue and New game don't freeze */
+  let warmed = false; function warm() { if (warmed) return; warmed = true; const go = (i) => { if (i < warmBoard.length) setTimeout(() => { warmBoard[i](); go(i + 1); }, 120); };
+    const settle = () => host.querySelector('.h9-menu') ? setTimeout(() => go(0), 900) : setTimeout(settle, 300); settle(); }
+  /* Continue goes through the round poster, as a new round does: it answers the tap at once and the table is built behind it */
+  function resume() { if (phaseOf(C.ES) === 'over') win(); else round(phaseOf(C.ES)); }
   function newGame(s) { if (s.map && s.map !== MAP_ID) { LS.set('gm2-15-next', s); location.reload(); return; } /* round 15: another map needs its data loaded first */
     cfg = s; MODE.classic = s.mode !== 'founders'; const cos = [s.me, ...s.rivals].slice(0, s.players); const seed = s.seed ?? o.seed ?? (Date.now() >>> 0);
     C = prioView(createController({ players: cos.length, humans: [0], seed, level: s.level })); T.recorded = false;
     C.ES = C.E.newGame({ seed, regions: s.regions?.length ? s.regions.slice() : undefined, players: cos.map((co, i) => ({ name: CO_BH[co].name, co, ai: i ? s.level : null })) });
     T.mode = s.mode; save(); round(); }
-  function round() { const fromTable = T.kind && T.kind !== 'start'; T.played = true; let ready; const built = new Promise(r => { ready = r; });
-    swap('round', () => mountMoment(host, 'round', { C, auto: !!prefs.auto, ready: built, onDone: () => phase(true) }), fromTable ? 'in' : null);
+  function round(at) { const fromTable = T.kind && T.kind !== 'start'; T.played = true; let ready; const built = new Promise(r => { ready = r; });
+    swap('round', () => mountMoment(host, 'round', { C, at, auto: !!prefs.auto, ready: built, onDone: () => phase(true) }), fromTable ? 'in' : null);
     /* the next 3D scene is built while the poster comes in, and Start appears only once it is ready: a tap during the
        build used to land on a frozen page and seemed lost (user, 30 Nov: "buttons react only after repeated presses") */
     /* round 16 (DEC-032): in round 1 the turn order is drawn on a split-flap board; building the 3D table blocks the page for a
        second on iPad and made the flaps stutter, so the table is built only once the last name has landed */
-    setTimeout(() => { if (T.kind === 'round') prebuild(true); ready(); }, D.reduced ? 0 : C.ES.round === 1 ? 1100 + (C.ES.players.length - 1) * 380 + 16 * 70 + 400 : 950); }
+    setTimeout(() => { if (T.kind === 'round') prebuild(true); ready(); }, D.reduced ? 0 : C.ES.round === 1 && !at ? 1100 + (C.ES.players.length - 1) * 380 + 16 * 70 + 400 : 950); }
   function phase(fromPoster) { const r0 = C.ES.round; T.r0 = r0; save(); T.played = true; const usePre = T.pre && T.preFor === phaseOf(C.ES);
     swap(phaseOf(C.ES), usePre ? 'pre' : () => mountScreen(host, screenOpts(r0, false, fromPoster ? false : undefined)), fromPoster ? 'out' : T.kind && T.kind !== 'start' && T.kind !== 'round' ? 'gate' : null); }
   function quit() { C = null; LS.del('gm2-14-save'); T.played = true; start(); }
