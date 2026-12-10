@@ -266,3 +266,13 @@
 .w18-iris { position: absolute; inset: 0; z-index: 3; pointer-events: none; background: #161616;
   -webkit-mask: radial-gradient(circle at var(--x, 50%) var(--y, 50%), transparent calc(var(--r, 0px) - 1px), #000 var(--r, 0px));
   mask: radial-gradient(circle at var(--x, 50%) var(--y, 50%), transparent calc(var(--r, 0px) - 1px), #000 var(--r, 0px)); }
+/* round 18 (q20, DEC-074): the nine promo cards as single keys under the switch; the mark says plant (square), auction (circle), event (triangle) */
+.bh3 .su10-c .su18-pc { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+.bh3 .su10-c .su18-pc[hidden] { display: none; }
+.bh3 .su10-c .su18-pc button { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 10px; font: 600 14px/1.15 var(--f-b, inherit); text-align: left; background: var(--paper, #EEEDE8); color: var(--ink, #161616); box-shadow: inset 0 0 0 2px var(--stone, #D5D1C6); }
+.bh3 .su10-c .su18-pc button[aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--ink, #161616); }
+.bh3 .su10-c .su18-pc button[aria-pressed="false"] { color: rgba(22, 22, 22, .5); }
+.su18-pc i { flex: none; width: 12px; height: 12px; background: var(--ink, #161616); }
+.su18-pc [aria-pressed="false"] i { background: var(--stone, #D5D1C6); }
+.su18-pc i.su18-auc, .su18-pc i.su18-perm { border-radius: 50%; } .su18-pc i.su18-ev { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.su18-pc [aria-pressed="true"] i.su18-plant { background: var(--red, #D7372B); } .su18-pc [aria-pressed="true"] i.su18-auc { background: var(--blue, #1F4FA0); } .su18-pc [aria-pressed="true"] i.su18-ev { background: var(--yellow, #F1BE00); } .su18-pc [aria-pressed="true"] i.su18-perm { background: var(--ink, #161616); }
