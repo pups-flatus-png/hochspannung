@@ -6,6 +6,9 @@ Sources: `BAUHAUS-BRIEF.md` (B), `studio/refs/*/notes.md` (N), `MOTION-TILES.md`
 
 | ID | Date | Decision | State | Refs | Source |
 |---|---|---|---|---|---|
+| DEC-093 | 2026-12-10 | A long city name on the build key steps its type down (to 60 % at most) until it fits; never cut off. | impl | P-I | User, chat (screenshot "Build Clermont-Ferrand") |
+| DEC-092 | 2026-12-10 | Channels lie flat in the board across region seams: walls, ownership inlay and current core are built from short pieces that each follow their region's height; no more doubled lines or black blocks where a link crosses into a sunk region. | impl | DEC-034 | User, chat (screenshot) |
+| DEC-091 | 2026-12-10 | Promo cards are chosen from a sheet of the real cards (sign, kind label: power plant / auctioned / event / standing rule, full rule), tap to take in or out, All/None, Done; the setup row only says "Choose the cards · n of 9", so nothing runs over the Start bar. In the game every promo chip (your mat, rival cards) and a "Promo cards in this game" list in the Rules banner open the card on tap. Replaces the DEC-074 chip grid. | impl | DEC-057, DEC-074 | User, chat (screenshot of the picker) |
 | DEC-090 | 2026-12-10 | Order of work: resource market animation, German/English, fun ideas, rival personalities, iPad polish and pace (q47). Keep working in bigger rounds with a questionnaire (q48); the game is still several rounds from the goal (q49). | approved |  | user, questionnaire round 18 q47–q49 |
 | DEC-089 | 2026-12-10 | No colour-blind mode. | approved |  | user, questionnaire round 18 q46 |
 | DEC-088 | 2026-12-10 | Paper ground **a little cooler**, about #EEEDE8 (more ivory mineral, less yellow cast). Changes the paper colour of DEC-003; the rest of DEC-003 stands. | implemented (paper tokens across `bauhaus/r15`) | DEC-003 | user, questionnaire round 18 q45 |

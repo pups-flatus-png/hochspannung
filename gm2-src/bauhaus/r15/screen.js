@@ -252,7 +252,10 @@ export function mountScreen(host, o = {}) {
   const setCommit = (ghost, go, onGhost, onGo, dis = {}) => { desk.classList.remove('rv16'); commit.className = 'commit' + (ghost ? '' : ' one'); const was = commit._go15; commit._go15 = go;
     commit.innerHTML = `${ghost ? `<button class="btn ghost"${dis.ghost ? ' disabled' : ''}>${ghost}</button>` : ''}<button class="btn go"${dis.go ? ' disabled' : ''}><span class="lb15">${go}</span></button>`;
     if (was && was !== go && !dis.go) F.relabel(commit.querySelector('.lb15')); /* the price or verb on the key changed: show it changing */
-    if (ghost && onGhost) { if (dis.arm) F.arm(commit.querySelector('.ghost'), dis.arm, onGhost); else commit.querySelector('.ghost').onclick = onGhost; } if (onGo) commit.querySelector('.go').onclick = onGo; queueMicrotask(guide); return commit; };
+    if (ghost && onGhost) { if (dis.arm) F.arm(commit.querySelector('.ghost'), dis.arm, onGhost); else commit.querySelector('.ghost').onclick = onGhost; } if (onGo) commit.querySelector('.go').onclick = onGo; queueMicrotask(guide); fitKey(); requestAnimationFrame(fitKey); return commit; };
+  /* round 19: a long city name (Clermont-Ferrand, Mönchengladbach) steps the key's type down until it fits; never cut off (user) */
+  const fitKey = () => { const b = commit.querySelector('.go'), l = b?.querySelector('.lb15'); if (!l) return; l.style.fontSize = ''; const cs = getComputedStyle(b), room = b.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 4;
+    let f = parseFloat(getComputedStyle(l).fontSize); const min = f * .6; l.style.whiteSpace = 'nowrap'; while (l.scrollWidth > room && f > min) { f -= 1; l.style.fontSize = f + 'px'; } };
   /* q39 ticker: what a rival just did is typed into its waiting bar, one character after another, like a teleprinter */
   let tickMsg = ''; const tick = (msg) => { tickMsg = msg; const t = commit.querySelector('.tk16'); if (!t) return; if (D.reduced) { t.textContent = msg; return; } t.textContent = ''; let i = 0; clearInterval(T._tk);
     T._tk = setInterval(() => { if (!t.isConnected || tickMsg !== msg) { clearInterval(T._tk); return; } t.textContent = msg.slice(0, ++i); if (i >= msg.length) clearInterval(T._tk); }, 22 / sp()); };
