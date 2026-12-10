@@ -255,3 +255,10 @@
 .screen .bid9 .b14-w .pm18 .b-st { width: 52px; height: 56px; font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; display: grid; place-items: center; }
 .screen .bid9 .b14-w .pm18 .b-st.p5 { background: var(--yellow) !important; color: var(--ink) !important; box-shadow: none; }
 .screen .bid9 .b14-w .pm18 .b-st:active { transform: translateY(1px); }
+/* round 18 (q13, DEC-069): income of every company as columns in the round summary */
+.ic18 { grid-column: 1 / -1; width: 100%; box-sizing: border-box; display: flex; align-items: flex-end; gap: 10px; height: 150px; padding: 6px 2px 10px; margin-bottom: 8px; box-shadow: inset 0 -1px 0 var(--ink, #161616); }
+.ic18-c { flex: 1; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; }
+.ic18-c b { font-size: 14px; }
+.ic18-c i { display: block; width: 100%; height: calc((100% - 46px) * var(--k)); min-height: 2px; background: var(--c); transform-origin: 50% 100%; }
+.ic18-c.me i { box-shadow: 0 0 0 2px var(--paper, #EEEDE8), 0 0 0 4px var(--ink, #161616); }
+.ic18-c.me b { font-weight: 800; }
