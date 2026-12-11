@@ -55,14 +55,14 @@ const Q = [
     ['H1', 'Light handed over', 'Nothing moves: the rivals\' market fades out as your shop fades in, in place, and the Confirm key turns on last. One constant amount of light, passed on in 400 ms. Refs: P-M23, P11, P17.'],
     ['H2', 'Turn token', 'One ink square, the turn token, leaves the card of the rival who bought last, travels in a single arc to your Confirm key and lands with a small knock; only then do the keys switch on. Cause before effect, one hero object. Refs: P-M06, P-M01, P-I23.'],
     ['H3', 'Tray slides in', 'The market stays; your plants column slides up from below as a solid tray with mass, a slight overshoot and a crisp contact shadow, the lever drops in above and the keys rise below. Refs: P16, P-M13, P9.'],
-    ['H4', 'Bold · The desk turns over', 'The desk is a two-sided panel: the rivals\' market turns away on its axis like a mechanical sign and your shop comes round on the other face. Refs: P-M26, REF-009 turn verb, F6.'],
+    ['H4', 'Bold · The desk turns over', 'DEC-104: the whole field below the phase rail (market, rivals and your band) turns over on its middle axis, slowly, at about 0.4× speed, and comes round as your shop. While the rivals buy, your mat and plants sink into a thin band at the bottom so every rival and all four fuel rows are in view. Refs: DEC-104, P-M26, REF-009 turn verb, F6.'],
     ['H5', 'Bold · Iris in your colour', 'A disc in your company colour opens from the card of the rival who bought last until it covers the screen, holds, then closes onto your cash; behind it the desk has become yours. Refs: P-M30, P-M11, REF-201, REF-017 #7.'],
     ['H6', 'Bold · The marks change seats', 'A turn plate at the heading: the last rival\'s mark slides out as yours slides in on the 400 ms beat, then your keys switch on one by one like a row of switches. Refs: P-M07, DEC-015, P-I25, P-I23.'],
     ['H7', 'Bold · The spotlight moves', 'The screen dims; a pool of light rests on the rival who bought last, travels to your plants and widens until the desk is lit. Light marks whose turn it is, nothing else. Refs: P10, P11, P-M23, DEC-039, F5.'],
     ['H8', 'Two modules turn over (DEC-103)', 'The desk is three modules: the fuel market top left, the rivals on the right, your plant band along the bottom. On your turn only the market and your band turn over, hinged on the seam between them, and your plants come round facing the market they buy from; the rivals stand still. The plants stay in the band where they stood while the rivals bought. Refs: DEC-103, P-M26, F1, F6.'],
   ] },
 ];
-const DEF = { layout: 'A', buy: 'M1', cost: 'P3', store: 'S1', build: 'E3', hand: 'H8' }; /* DEC-103 picks */
+const DEF = { layout: 'A', buy: 'M1', cost: 'P3', store: 'S1', build: 'E3', hand: 'H4' }; /* DEC-104 picks */
 let cfg = { ...DEF, ...JSON.parse(localStorage.getItem('gm2-rs-view') || '{}') };
 let picks = JSON.parse(localStorage.getItem('gm2-rs-picks') || '{}');
 let qi = 0;
