@@ -17,8 +17,12 @@ function frame() { if (ifr) return ifr; ifr = document.createElement('iframe'); 
 export function stop() { run++; if (ifr) { ifr.hidden = true; ifr.src = 'about:blank'; } win = null; $('#stage').hidden = false; }
 
 export async function play(id, cfg) { const my = ++run, f = frame(); $('#stage').hidden = true; f.hidden = false; f.style.transform = $('#stage').style.transform;
-  f.src = `../../game15.html?auto=1&nogate&guide=0&seed=4242&rs=${my}`;
+  f.src = `../../game15.html?auto=1&nogate&guide=0&seed=4242&players=5&rs=${my}`; /* five players: four rivals on the right */
   await new Promise(r => { f.onload = r; }); if (my !== run) return; win = f.contentWindow;
+  win.document.addEventListener('click', (e) => { const d = win.document, you = e.target.closest?.('.desk:not(.ws13on) .you'); d.querySelectorAll('.rsm-pop').forEach(x => x.remove());
+    const po = you && !e.target.closest('.rsm-pop') && e.target.closest('.po[data-n]'); if (!po || !d.documentElement.classList.contains('rsm-h4')) return;
+    const c = po.cloneNode(true); c.classList.add('rsm-pop'); const k = you.getBoundingClientRect().width / you.offsetWidth || 1; c.style.left = (po.getBoundingClientRect().left - you.getBoundingClientRect().left) / k + 'px'; you.appendChild(c);
+    A0(c, [{ transform: 'translateY(16px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 220); });
   const css = win.document.createElement('style'); css.textContent = CSS; win.document.head.appendChild(css);
   win.document.documentElement.classList.toggle('rsm-h8', cfg.hand === 'H8'); win.document.documentElement.classList.toggle('rsm-h4', cfg.hand === 'H4');
   win.GM2_RSM = { enter: cfg.build === 'E0' ? undefined : (x) => enter(x, cfg.build, my), hand: cfg.hand === 'H0' ? undefined : (x) => hand(x, cfg.hand, my), snap };
@@ -44,14 +48,21 @@ const CSS = `.rsm-fx { position: absolute; inset: 0; z-index: 60; pointer-events
 .rsm-h8 .ws13-pc { position: absolute; left: 22px; top: 536px; width: 1094px; height: 176px; display: grid !important; grid-template-columns: repeat(3, 1fr); gap: 12px; z-index: 2; }
 .rsm-h8 .ws13-pc > .ws13-p { margin: 0; min-width: 0; }
 .rsm-h8 .rv-strip { max-height: 446px; overflow: hidden; }
-/* H4 (DEC-104): while the rivals buy, your mat and plants sink into a thin band so every rival and all four fuel rows are in view */
-.rsm-h4 .desk:not(.ws13on) { grid-template-rows: 64px minmax(0, 1fr) 92px 62px !important; }
-.rsm-h4 .rsm-ghost .you { grid-template-columns: 300px 1fr !important; gap: 12px; align-items: stretch; }
-.rsm-h4 .rsm-ghost .you .mat-sub { display: none; }
-.rsm-h4 .desk:not(.ws13on) .you { display: grid; grid-template-columns: 300px 1fr; gap: 12px; align-items: stretch; overflow: hidden; }
-.rsm-h4 .desk:not(.ws13on) .you .mat-sub { display: none; }
-.rsm-h4 .desk:not(.ws13on) .you .mat5 { margin: 0; height: auto; }
-.rsm-h4 .desk:not(.ws13on) .you .mine-r { height: 100%; }
+/* H4 (DEC-104/105): while the rivals buy, your mat and plants are a minimal 46 px band (mark, cash, plant chips) so up to five rivals and all four fuel rows are in view; tap a plant to see its full card */
+.rsm-h4 .desk:not(.ws13on) { grid-template-rows: 64px minmax(0, 1fr) 46px 62px !important; }
+:is(.rsm-h4 .desk:not(.ws13on), .rsm-h4 .rsm-ghost) .you { display: flex; align-items: stretch; gap: 8px; overflow: visible; position: relative; }
+:is(.rsm-h4 .desk:not(.ws13on), .rsm-h4 .rsm-ghost) .you .mat5 { display: flex; align-items: center; gap: 10px; margin: 0; height: 46px; padding: 0 10px 0 0; flex: 0 0 auto; }
+:is(.rsm-h4 .desk:not(.ws13on), .rsm-h4 .rsm-ghost) .you .mat-sub { display: none !important; }
+:is(.rsm-h4 .desk:not(.ws13on), .rsm-h4 .rsm-ghost) .you .mat-mk .mark { width: 46px !important; height: 46px !important; font-size: 46px !important; }
+:is(.rsm-h4 .desk:not(.ws13on), .rsm-h4 .rsm-ghost) .you .mat-cash { display: flex; gap: 6px; padding: 0 10px; height: 46px; align-items: center; }
+:is(.rsm-h4 .desk:not(.ws13on), .rsm-h4 .rsm-ghost) .you .mine-r { display: flex !important; gap: 8px; height: 46px; flex: 1 1 auto; align-items: stretch; }
+:is(.rsm-h4 .desk:not(.ws13on), .rsm-h4 .rsm-ghost) .you .po:not(.rsm-pop) { flex: 0 0 auto; height: 46px; min-height: 0; display: flex; align-items: center; gap: 8px; padding: 0 12px 0 0; overflow: hidden; cursor: pointer; }
+:is(.rsm-h4 .desk:not(.ws13on), .rsm-h4 .rsm-ghost) .you .po:not(.rsm-pop) .po-top { display: contents; }
+:is(.rsm-h4 .desk:not(.ws13on), .rsm-h4 .rsm-ghost) .you .po:not(.rsm-pop) .po-top > svg, :is(.rsm-h4 .desk:not(.ws13on), .rsm-h4 .rsm-ghost) .you .po:not(.rsm-pop) .po-t, :is(.rsm-h4 .desk:not(.ws13on), .rsm-h4 .rsm-ghost) .you .po:not(.rsm-pop) .po-sl { display: none !important; }
+:is(.rsm-h4 .desk:not(.ws13on), .rsm-h4 .rsm-ghost) .you .po:not(.rsm-pop) .po-n { position: static; display: grid; place-items: center; width: 46px; height: 46px; background: var(--bg); color: var(--k); font-size: 22px; }
+:is(.rsm-h4 .desk:not(.ws13on), .rsm-h4 .rsm-ghost) .you .po:not(.rsm-pop) .po-foot { position: static; display: flex; align-items: center; gap: 6px; border: 0; padding: 0; height: auto; }
+:is(.rsm-h4 .desk:not(.ws13on), .rsm-h4 .rsm-ghost) .you .po:not(.rsm-pop).empty { width: 96px; justify-content: center; font-size: 12px; padding: 0; cursor: default; }
+:is(.rsm-h4 .desk:not(.ws13on), .rsm-h4 .rsm-ghost) .you .po.rsm-pop { position: absolute; bottom: 54px; width: 300px; height: 190px; z-index: 30; box-shadow: 0 0 0 3px ${PAL.ink}, 0 10px 0 rgba(0,0,0,.12); cursor: pointer; }
 .rsm-tp small { display: block; font: 600 11px var(--f-t, sans-serif); letter-spacing: .08em; text-transform: uppercase; opacity: .7; }`;
 function kit(root) { const k = root.getBoundingClientRect().width / root.offsetWidth || 1, R0 = root.getBoundingClientRect();
   const rel = (el) => { const b = el.getBoundingClientRect(); return { x: (b.left - R0.left) / k, y: (b.top - R0.top) / k, w: b.width / k, h: b.height / k }; };
@@ -59,6 +70,7 @@ function kit(root) { const k = root.getBoundingClientRect().width / root.offsetW
   const mk = (tag, css = {}, html = '') => { const e = root.ownerDocument.createElement(tag); Object.assign(e.style, css); e.innerHTML = html; fx.appendChild(e); return e; };
   return { rel, fx, mk }; }
 const MECH = 'cubic-bezier(.7,0,.2,1)', OUT = 'cubic-bezier(.16,1,.3,1)', STEP = 'steps(1, end)';
+const A0 = (el, kf, ms) => el.animate(kf, { duration: T(ms), easing: 'cubic-bezier(.16,1,.3,1)' });
 const An = (el, kf, ms, o = {}) => el ? el.animate(kf, { easing: MECH, fill: 'backwards', ...o, duration: Math.max(1, T(ms)), delay: T(o.delay || 0) }).finished.catch(() => {}) : Promise.resolve();
 
 /* ---- build-up: the market arrives (rows .lr, units .lc i.av, your desk .you, rivals .rs6-c) ---- */
@@ -133,8 +145,9 @@ async function hand({ root, dec, desk, strip, commit, snap: S }, h, my) { const 
     await An(box, [{ transform: 'perspective(1800px) rotateX(0)' }, { transform: 'perspective(1800px) rotateX(90deg)' }], slow(300), { easing: 'cubic-bezier(.55,0,.9,.5)', fill: 'both' }); box.remove();
     live.forEach(x => x.style.visibility = ''); if (my !== run) return;
     const cy = (top + bot) / 2;
+    const land = slow(420) * .7; setTimeout(() => my === run && An(desk, [{ transform: 'none' }, { transform: 'translateY(3px)', offset: .3 }, { transform: 'none' }], 220, { easing: 'ease-out', fill: 'none' }), T(land));
     return Promise.all(live.map(x => { const R = rel(x), org = `50% ${cy - R.y}px`;
-      return An(x, [{ transform: 'perspective(1800px) rotateX(-90deg)', transformOrigin: org }, { transform: 'perspective(1800px) rotateX(4deg)', transformOrigin: org, offset: .82 }, { transform: 'none', transformOrigin: org }], slow(420), { easing: 'cubic-bezier(.1,.5,.3,1)' }); })); }
+      return An(x, [{ transform: 'perspective(1800px) rotateX(-90deg)', transformOrigin: org, easing: 'cubic-bezier(.45,0,.95,.55)' }, { transform: 'perspective(1800px) rotateX(0deg)', transformOrigin: org, offset: .7, easing: 'cubic-bezier(.2,.6,.4,1)' }, { transform: 'perspective(1800px) rotateX(2.2deg)', transformOrigin: org, offset: .84, easing: 'cubic-bezier(.4,0,.6,1)' }, { transform: 'perspective(1800px) rotateX(-.5deg)', transformOrigin: org, offset: .94 }, { transform: 'none', transformOrigin: org }], slow(420), { easing: 'linear' }); })); }
   if (h === 'H8') { /* market and plant band turn over on the seam between them; the rivals stand still */
     /* the old faces are copies placed inside the real desk, so the game's own styles still lay them out */
     const D0 = rel(desk), doc = root.ownerDocument;
