@@ -206,7 +206,7 @@ function chrome() { const q = Q[qi];
   $('#qs').innerHTML = Q.map((x, i) => `<button class="rs-qb" aria-pressed="${i === qi}" data-i="${i}"><span class="num">${i + 1}</span>${x.t}<small>${picks[x.id] ? `Picked ${picks[x.id]}` : 'Not picked'}</small></button>`).join('');
   const cur = q.o.find(o => o[0] === cfg[q.id]);
   $('#note').innerHTML = `<b class="rs-ask">${q.ask}</b><div class="rs-opts" role="radiogroup" aria-label="${q.t}">${q.o.map(o => `<button role="radio" aria-checked="${o[0] === cfg[q.id]}" data-o="${o[0]}"><span class="num">${o[0]}</span>${o[1]}${picks[q.id] === o[0] ? '<i>Picked</i>' : ''}</button>`).join('')}</div>
-    <p>${cur[2]}</p><div class="rs-act"><button class="k go rs-pk">${picks[q.id] === cur[0] ? `${cur[0]} is your pick` : `Pick ${cur[0]} · ${cur[1]}`}</button>${q.motion ? '<button class="k ghost rs-rp">Replay</button>' : ''}<span class="rs-dim">${q.id === 'buy' && cfg.layout === 'D' ? 'Layout D uses its own counter; the buying options apply to A, B and C.' : ''}</span></div>`;
+    <p>${cur[2]}</p><div class="rs-act"><button class="k go rs-pk">${picks[q.id] === cur[0] ? `${cur[0]} is your pick` : `Pick ${cur[0]} · ${cur[1]}`}</button>${q.motion ? '<button class="k ghost rs-rp">Replay</button>' : ''}${q.id === 'hand' ? `<button class="k ghost rs-sc" aria-pressed="${cfg.scene === 'mid'}">${cfg.scene === 'mid' ? 'Scene: a rival buys after you (round 3) · buy, then watch the desk turn back' : 'Scene: you buy last (round 2)'}</button>` : ''}<span class="rs-dim">${q.id === 'buy' && cfg.layout === 'D' ? 'Layout D uses its own counter; the buying options apply to A, B and C.' : ''}</span></div>`;
   $('#picks').innerHTML = `<span class="lbl">Your picks</span><b>${Q.map(x => `${x.t} ${picks[x.id] || '—'}`).join(' · ')}</b><button class="k ghost rs-copy">Copy picks</button>
     <label class="rs-sp"><span class="lbl">Animation speed</span><input type="range" min="0.25" max="2" step="0.05" value="${speed().toFixed(2)}" aria-label="Animation speed"><b class="num">${speed().toFixed(2)}×</b><button class="k ghost rs-sp1">1×</button></label>`;
   const sp = $('.rs-sp input'), spOut = $('.rs-sp b'); const setK = (v) => { setSpeed(v); spOut.textContent = (+v).toFixed(2) + '×'; };
@@ -214,6 +214,7 @@ function chrome() { const q = Q[qi];
   $('#qs').querySelectorAll('.rs-qb').forEach(b => b.onclick = () => { qi = +b.dataset.i; chrome(); if (Q[qi].motion) play(Q[qi].id, cfg); else stop(); });
   $('#note').querySelectorAll('[data-o]').forEach(b => b.onclick = () => { cfg[q.id] = b.dataset.o; msg = ''; save(); chrome(); q.motion ? play(q.id, cfg) : (stop(), draw()); });
   $('.rs-rp')?.addEventListener('click', () => play(q.id, cfg));
+  $('.rs-sc')?.addEventListener('click', () => { cfg.scene = cfg.scene === 'mid' ? 'last' : 'mid'; save(); chrome(); play(q.id, cfg); });
   $('.rs-pk').onclick = () => { picks[q.id] = cfg[q.id]; save(); if (qi < Q.length - 1) qi++; chrome(); };
   $('.rs-copy').onclick = () => { const t = 'Resource market studio picks: ' + Q.map(x => { const o = x.o.find(o => o[0] === picks[x.id]); return `${x.t}: ${o ? `${o[0]} ${o[1]}` : 'not picked'}`; }).join('; ');
     navigator.clipboard?.writeText(t).then(() => { $('.rs-copy').textContent = 'Copied'; }, () => prompt('Copy:', t)); }; }

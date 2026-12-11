@@ -27,10 +27,10 @@ export async function play(id, cfg) { const my = ++run, f = frame(); $('#stage')
   win.document.documentElement.classList.toggle('rsm-h8', cfg.hand === 'H8'); win.document.documentElement.classList.toggle('rsm-h4', cfg.hand === 'H4');
   win.document.documentElement.classList.add('rsm-' + (cfg.ladder || 'L0'), 'rsm-' + (cfg.marker || 'K0'));
   const mo = new win.MutationObserver(() => marks(win.document, cfg.marker || 'K0', cfg.ladder)); mo.observe(win.document.body, { childList: true, subtree: true });
-  win.GM2_RSM = { enter: cfg.build === 'E0' ? undefined : (x) => enter(x, cfg.build, my), hand: cfg.hand === 'H0' ? undefined : (x) => hand(x, cfg.hand, my), snap };
+  win.GM2_RSM = { enter: cfg.build === 'E0' ? undefined : (x) => enter(x, cfg.build, my), hand: cfg.hand === 'H0' ? undefined : (x) => hand(x, cfg.hand, my), back: cfg.hand === 'H4' ? (x) => hand(x, 'H4', my, -1) : undefined, snap };
   if (!await until(() => win?.jump && win.game?.C?.ES, 15000) || my !== run) return;
   (await director()).D.speed = V; await sleep(300); if (my !== run) return;
-  win.jump(S => S.fsm === 'PHASE_3_BUY_RESOURCES' && S.round >= 2);
+  win.jump(cfg.scene === 'mid' ? (S => S.fsm === 'PHASE_3_BUY_RESOURCES' && S.round >= 2 && S.seq.indexOf(0) < S.seq.length - 1) /* a rival buys after you */ : (S => S.fsm === 'PHASE_3_BUY_RESOURCES' && S.round >= 2));
   if (id === 'marker') { await until(() => my !== run || win.document.querySelector('.commit .btn.go.brief13'), Infinity); if (my !== run) return;
     await sleep(700); win.document.querySelector('.commit .btn.go.brief13')?.click(); await until(() => my !== run || win.document.querySelector('.ws13 .ps13 button, .ws13 .qty button[data-d="1"]'), 20000);
     for (const d of [1, 1, 1, 1, -1, -1, 1]) { await sleep(900); if (my !== run) return; win.document.querySelector(`.ws13-r:not(.off) .qty button[data-d="${d}"]`)?.click(); } return; }
@@ -210,7 +210,7 @@ function snap({ root, dec, desk }) { const { rel } = kit(root), main = dec.query
   const you = desk.querySelector('.you'), cm = desk.querySelector('.commit');
   const field = [[dec, 'dec'], [you, 'you'], [cm, 'commit']].filter(([e]) => e && e.offsetHeight).map(([e]) => { const cs = getComputedStyle(e); return { el: e.cloneNode(true), r: rel(e), disp: cs.display, cols: cs.gridTemplateColumns, rows: cs.gridTemplateRows }; });
   return { field, main: main && { el: main.cloneNode(true), r: rel(main), cls: desk.className, dcls: dec.className }, you: you && { el: you.cloneNode(true), r: rel(you), cls: desk.className, disp: getComputedStyle(you).display }, card: card && rel(card), co }; }
-async function hand({ root, dec, desk, strip, commit, snap: S }, h, my) { const { rel, mk } = kit(root); await Promise.resolve(); if (my !== run) return;
+async function hand({ root, dec, desk, strip, commit, snap: S }, h, my, dir = 1) { const { rel, mk } = kit(root); await Promise.resolve(); if (my !== run) return;
   const ws = dec.querySelector('.ws13'), main = dec.querySelector('.r14-main'), pc = dec.querySelector('.ws13-pc'), lever = dec.querySelector('.rf10-row'), go = commit.querySelector('.btn.go'), me = CO_BH.kohle;
   const keys = [...dec.querySelectorAll('.ps13 button, .rf10')].concat(go ? [go] : []);
   const ghost = () => { if (!S.main) return null; const w = mk('section', { width: S.main.r.w + 'px', height: S.main.r.h + 'px', transform: `translate(${S.main.r.x}px, ${S.main.r.y}px)`, display: 'block', overflow: 'hidden', background: PAL.paper });
@@ -232,14 +232,14 @@ async function hand({ root, dec, desk, strip, commit, snap: S }, h, my) { const 
     const box = doc.createElement('div'); box.className = 'rsm-ghost'; Object.assign(box.style, { position: 'absolute', left: left - D0.x + 'px', top: top - D0.y + 'px', width: right - left + 'px', height: bot - top + 'px', zIndex: 6, pointerEvents: 'none', background: PAL.paper });
     F.forEach(f => { Object.assign(f.el.style, { position: 'absolute', left: f.r.x - left + 'px', top: f.r.y - top + 'px', width: f.r.w + 'px', height: f.r.h + 'px', margin: 0, overflow: 'hidden', gridTemplateColumns: f.cols, gridTemplateRows: f.rows }); f.el.style.setProperty('display', f.disp, 'important'); box.appendChild(f.el); });
     desk.appendChild(box);
-    const live = [dec, commit].filter(Boolean); live.forEach(x => x.style.visibility = 'hidden');
-    await An(box, [{ transform: 'perspective(1800px) rotateX(0)' }, { transform: 'perspective(1800px) rotateX(90deg)' }], 300, { easing: 'cubic-bezier(.11,0,.5,0)', fill: 'both' }); box.remove();
+    const live = [dec, commit, desk.querySelector(':scope > .you')].filter(x => x && x.offsetHeight); /* dir -1: your shop turns back to the rivals' market (DEC-108) */ live.forEach(x => x.style.visibility = 'hidden');
+    await An(box, [{ transform: 'perspective(1800px) rotateX(0)' }, { transform: `perspective(1800px) rotateX(${90 * dir}deg)` }], 300, { easing: 'cubic-bezier(.11,0,.5,0)', fill: 'both' }); box.remove();
     live.forEach(x => x.style.visibility = ''); if (my !== run) return;
     const cy = (top + bot) / 2;
     /* quadratic in, then quadratic out of equal length: the speed at 90° is the same on both sides, so it reads as one turn */
     setTimeout(() => my === run && An(desk, [{ transform: 'none' }, { transform: 'translateY(2px)', offset: .3 }, { transform: 'none' }], 200, { easing: 'ease-out', fill: 'none' }), T(300));
     return Promise.all(live.map(x => { const R = rel(x), org = `50% ${cy - R.y}px`;
-      return An(x, [{ transform: 'perspective(1800px) rotateX(-90deg)', transformOrigin: org }, { transform: 'none', transformOrigin: org }], 300, { easing: 'cubic-bezier(.5,1,.89,1)' }); })); }
+      return An(x, [{ transform: `perspective(1800px) rotateX(${-90 * dir}deg)`, transformOrigin: org }, { transform: 'none', transformOrigin: org }], 300, { easing: 'cubic-bezier(.5,1,.89,1)' }); })); }
   if (h === 'H8') { /* market and plant band turn over on the seam between them; the rivals stand still */
     /* the old faces are copies placed inside the real desk, so the game's own styles still lay them out */
     const D0 = rel(desk), doc = root.ownerDocument;
