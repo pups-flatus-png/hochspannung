@@ -49,7 +49,10 @@ const CSS = `.rsm-fx { position: absolute; inset: 0; z-index: 60; pointer-events
 .rsm-h8 .ws13-pc > .ws13-p { margin: 0; min-width: 0; }
 .rsm-h8 .rv-strip { max-height: 446px; overflow: hidden; }
 /* H4 (DEC-104/105): while the rivals buy, your mat and plants are a minimal 46 px band (mark, cash, plant chips) so up to five rivals and all four fuel rows are in view; tap a plant to see its full card */
-.rsm-h4 .desk:not(.ws13on) { grid-template-rows: 64px minmax(0, 1fr) 46px 62px !important; }
+.rsm-h4 .desk:not(.ws13on) { grid-template-rows: 64px 62px minmax(0, 1fr) 46px !important; }
+/* DEC-106: the banner of the rival who is buying sits right under the phase rail, in place of the "X buys" heading */
+.rsm-h4 .desk:not(.ws13on) > .commit { order: 1; } .rsm-h4 .desk:not(.ws13on) > .dec { order: 2; } .rsm-h4 .desk:not(.ws13on) > .you { order: 3; }
+.rsm-h4 .desk:not(.ws13on):has(.commit .wait6) .dec .d-h { display: none; }
 :is(.rsm-h4 .desk:not(.ws13on), .rsm-h4 .rsm-ghost) .you { display: flex; align-items: stretch; gap: 8px; overflow: visible; position: relative; }
 :is(.rsm-h4 .desk:not(.ws13on), .rsm-h4 .rsm-ghost) .you .mat5 { display: flex; align-items: center; gap: 10px; margin: 0; height: 46px; padding: 0 10px 0 0; flex: 0 0 auto; }
 :is(.rsm-h4 .desk:not(.ws13on), .rsm-h4 .rsm-ghost) .you .mat-sub { display: none !important; }
