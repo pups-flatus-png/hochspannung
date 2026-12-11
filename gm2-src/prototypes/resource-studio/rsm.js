@@ -20,12 +20,13 @@ export async function play(id, cfg) { const my = ++run, f = frame(); $('#stage')
   f.src = `../../game15.html?auto=1&nogate&guide=0&seed=4242&rs=${my}`;
   await new Promise(r => { f.onload = r; }); if (my !== run) return; win = f.contentWindow;
   const css = win.document.createElement('style'); css.textContent = CSS; win.document.head.appendChild(css);
+  win.document.documentElement.classList.toggle('rsm-h8', cfg.hand === 'H8');
   win.GM2_RSM = { enter: cfg.build === 'E0' ? undefined : (x) => enter(x, cfg.build, my), hand: cfg.hand === 'H0' ? undefined : (x) => hand(x, cfg.hand, my), snap };
   if (!await until(() => win?.jump && win.game?.C?.ES, 15000) || my !== run) return;
   (await director()).D.speed = V; await sleep(300); if (my !== run) return;
   win.jump(S => S.fsm === 'PHASE_3_BUY_RESOURCES' && S.round >= 2);
   if (id !== 'hand') return;
-  await until(() => my !== run || win.document.querySelector('.commit .btn.go.brief13')); if (my !== run) return;
+  await until(() => my !== run || win.document.querySelector('.commit .btn.go.brief13'), Infinity); if (my !== run) return;
   await sleep(900); if (my !== run) return; win.document.querySelector('.commit .btn.go.brief13')?.click(); }
 
 /* ---- helpers on the frame's own screen ---- */
@@ -34,6 +35,15 @@ const CSS = `.rsm-fx { position: absolute; inset: 0; z-index: 60; pointer-events
 @property --sx { syntax: '<length>'; inherits: false; initial-value: 0px; } @property --sy { syntax: '<length>'; inherits: false; initial-value: 0px; } @property --sr { syntax: '<length>'; inherits: false; initial-value: 0px; }
 .rsm-spot { width: 100%; height: 100%; background: radial-gradient(circle at var(--sx) var(--sy), transparent calc(var(--sr) - 2px), rgba(22,22,22,.62) var(--sr)); }
 .rsm-tp { display: flex; align-items: center; gap: 10px; padding: 6px 12px 6px 6px; background: ${PAL.white}; box-shadow: inset 0 0 0 3px ${PAL.ink}; font: 700 18px/1.1 var(--f-d, sans-serif); white-space: nowrap; }
+/* H8 (DEC-103): three modules: market top left, rivals right, your plant band along the bottom, where it stood while the rivals bought */
+.rsm-h8 .r14-main, .rsm-h8 .ws13 { position: static; }
+.rsm-h8 .ws13 { display: block; }
+.rsm-h8 .ws13-ln, .rsm-h8 .ws13-pc > .cd16 { display: none; }
+.rsm-h8 .ws13-col:not(.ws13-pc) { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.rsm-h8 .ws13-col:not(.ws13-pc) > * { margin: 0; }
+.rsm-h8 .ws13-pc { position: absolute; left: 22px; top: 536px; width: 1094px; height: 176px; display: grid !important; grid-template-columns: repeat(3, 1fr); gap: 12px; z-index: 2; }
+.rsm-h8 .ws13-pc > .ws13-p { margin: 0; min-width: 0; }
+.rsm-h8 .rv-strip { max-height: 446px; overflow: hidden; }
 .rsm-tp small { display: block; font: 600 11px var(--f-t, sans-serif); letter-spacing: .08em; text-transform: uppercase; opacity: .7; }`;
 function kit(root) { const k = root.getBoundingClientRect().width / root.offsetWidth || 1, R0 = root.getBoundingClientRect();
   const rel = (el) => { const b = el.getBoundingClientRect(); return { x: (b.left - R0.left) / k, y: (b.top - R0.top) / k, w: b.width / k, h: b.height / k }; };
@@ -86,8 +96,9 @@ async function enter({ root, dec, you, strip }, b, my) { await until(() => dec.q
 /* ---- hand-over: "What the rivals took" (ladders) becomes your shop (.ws13) when you press Your turn ---- */
 function snap({ root, dec, desk }) { const { rel } = kit(root), main = dec.querySelector('.r14-main'), cards = [...root.querySelectorAll('.rs6-c')], card = cards[cards.length - 1];
   const name = card?.querySelector('.rs6-h > b')?.textContent?.trim(), co = Object.keys(CO_BH).find(k => CO_BH[k].name === name) || 'atom';
-  return { main: main && { el: main.cloneNode(true), r: rel(main), cls: desk.className, dcls: dec.className }, card: card && rel(card), co }; }
-async function hand({ root, dec, strip, commit, snap: S }, h, my) { const { rel, mk } = kit(root); await Promise.resolve(); if (my !== run) return;
+  const you = desk.querySelector('.you');
+  return { main: main && { el: main.cloneNode(true), r: rel(main), cls: desk.className, dcls: dec.className }, you: you && { el: you.cloneNode(true), r: rel(you), cls: desk.className, disp: getComputedStyle(you).display }, card: card && rel(card), co }; }
+async function hand({ root, dec, desk, strip, commit, snap: S }, h, my) { const { rel, mk } = kit(root); await Promise.resolve(); if (my !== run) return;
   const ws = dec.querySelector('.ws13'), main = dec.querySelector('.r14-main'), pc = dec.querySelector('.ws13-pc'), lever = dec.querySelector('.rf10-row'), go = commit.querySelector('.btn.go'), me = CO_BH.kohle;
   const keys = [...dec.querySelectorAll('.ps13 button, .rf10')].concat(go ? [go] : []);
   const ghost = () => { if (!S.main) return null; const w = mk('section', { width: S.main.r.w + 'px', height: S.main.r.h + 'px', transform: `translate(${S.main.r.x}px, ${S.main.r.y}px)`, display: 'block', overflow: 'hidden', background: PAL.paper });
@@ -105,6 +116,20 @@ async function hand({ root, dec, strip, commit, snap: S }, h, my) { const { rel,
   if (h === 'H4') { const g = ghost(); if (g) { g.style.transformOrigin = '50% 50%';
       await An(g, [{ transform: `translate(${S.main.r.x}px, ${S.main.r.y}px) perspective(1400px) rotateX(0)` }, { transform: `translate(${S.main.r.x}px, ${S.main.r.y}px) perspective(1400px) rotateX(90deg)` }], 240, { easing: 'cubic-bezier(.6,0,1,1)', fill: 'both' }); g.remove(); }
     if (my !== run) return; return An(main, [{ transform: 'perspective(1400px) rotateX(-90deg)' }, { transform: 'perspective(1400px) rotateX(6deg)', offset: .8 }, { transform: 'none' }], 340, { easing: 'cubic-bezier(0,0,.4,1)' }); }
+  if (h === 'H8') { /* market and plant band turn over on the seam between them; the rivals stand still */
+    /* the old faces are copies placed inside the real desk, so the game's own styles still lay them out */
+    const D0 = rel(desk), doc = root.ownerDocument;
+    const face = (o, inDec) => { if (!o) return null; const x = o.r.x - D0.x, y = o.r.y - D0.y; let w;
+      if (inDec) { w = doc.createElement('div'); w.className = S.main.dcls; Object.assign(w.style, { display: 'block', padding: 0, gridTemplateColumns: 'none' }); Object.assign(o.el.style, { width: '100%', height: '100%', margin: 0 }); w.appendChild(o.el); } else { w = o.el; w.style.setProperty('display', o.disp, 'important'); }
+      Object.assign(w.style, { position: 'absolute', left: x + 'px', top: y + 'px', width: o.r.w + 'px', height: o.r.h + 'px', margin: 0, zIndex: 5, background: PAL.paper, overflow: 'hidden', pointerEvents: 'none' });
+      desk.appendChild(w); return w; };
+    const gm = face(S.main, true), gy = face(S.you, false), mm = main, band = pc;
+    const fold = (g, o, org) => g && An(g, [{ transform: 'perspective(1600px) rotateX(0)', transformOrigin: org }, { transform: `perspective(1600px) rotateX(${org.endsWith('100%') ? 90 : -90}deg)`, transformOrigin: org }], 260, { easing: 'cubic-bezier(.6,0,1,1)', fill: 'both' }).then(() => g.remove());
+    [mm, band].forEach(x => x && (x.style.visibility = 'hidden'));
+    await Promise.all([fold(gm, S.main, '50% 100%'), fold(gy, S.you, '50% 0%')]); if (my !== run) return;
+    [mm, band].forEach(x => x && (x.style.visibility = ''));
+    const unfold = (x, org, a) => An(x, [{ transform: `perspective(1600px) rotateX(${a}deg)`, transformOrigin: org }, { transform: `perspective(1600px) rotateX(${-a * .06}deg)`, transformOrigin: org, offset: .8 }, { transform: 'none', transformOrigin: org }], 380, { easing: 'cubic-bezier(0,0,.4,1)' });
+    return Promise.all([unfold(mm, '50% 100%', 90), unfold(band, '50% 0%', -90)]); }
   if (h === 'H5') { const cash = strip.querySelector('.rf14-cash') || go, K = cash ? rel(cash) : { x: 1000, y: 600, w: 100, h: 60 }, x0 = C.x + 24, y0 = C.y + 24, x1 = K.x + K.w / 2, y1 = K.y + K.h / 2;
     const d = mk('i', { width: '3200px', height: '3200px', margin: '-1600px 0 0 -1600px', borderRadius: '50%', background: me.col });
     An(main, [{ opacity: 0 }, { opacity: 1 }], 1, { delay: 420, easing: STEP });
