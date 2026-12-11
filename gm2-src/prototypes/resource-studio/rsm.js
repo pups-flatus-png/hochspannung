@@ -25,16 +25,96 @@ export async function play(id, cfg) { const my = ++run, f = frame(); $('#stage')
     A0(c, [{ transform: 'translateY(16px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 220); });
   const css = win.document.createElement('style'); css.textContent = CSS; win.document.head.appendChild(css);
   win.document.documentElement.classList.toggle('rsm-h8', cfg.hand === 'H8'); win.document.documentElement.classList.toggle('rsm-h4', cfg.hand === 'H4');
+  win.document.documentElement.classList.add('rsm-' + (cfg.ladder || 'L0'), 'rsm-' + (cfg.marker || 'K0'));
+  const mo = new win.MutationObserver(() => marks(win.document, cfg.marker || 'K0', cfg.ladder)); mo.observe(win.document.body, { childList: true, subtree: true });
   win.GM2_RSM = { enter: cfg.build === 'E0' ? undefined : (x) => enter(x, cfg.build, my), hand: cfg.hand === 'H0' ? undefined : (x) => hand(x, cfg.hand, my), snap };
   if (!await until(() => win?.jump && win.game?.C?.ES, 15000) || my !== run) return;
   (await director()).D.speed = V; await sleep(300); if (my !== run) return;
   win.jump(S => S.fsm === 'PHASE_3_BUY_RESOURCES' && S.round >= 2);
+  if (id === 'marker') { await until(() => my !== run || win.document.querySelector('.commit .btn.go.brief13'), Infinity); if (my !== run) return;
+    await sleep(700); win.document.querySelector('.commit .btn.go.brief13')?.click(); await until(() => my !== run || win.document.querySelector('.ws13 .ps13 button, .ws13 .qty button[data-d="1"]'), 20000);
+    for (const d of [1, 1, 1, 1, -1, -1, 1]) { await sleep(900); if (my !== run) return; win.document.querySelector(`.ws13-r:not(.off) .qty button[data-d="${d}"]`)?.click(); } return; }
   if (id !== 'hand') return;
   await until(() => my !== run || win.document.querySelector('.commit .btn.go.brief13'), Infinity); if (my !== run) return;
   await sleep(900); if (my !== run) return; win.document.querySelector('.commit .btn.go.brief13')?.click(); }
 
+/* ---- price marker (K1–K3) and the next-price figure of L2/L4: after each render, the game's hop is replaced ---- */
+const mk = new WeakMap();
+function marks(doc, K, L) { const seen = mk.get(doc) || {}; mk.set(doc, seen);
+  if (L === 'L2' || L === 'L4') doc.querySelectorAll('.desk:not(.ws13on) .lr').forEach(lr => { const p = lr.querySelector('.pm15')?.closest('.lc')?.querySelector(':scope > span')?.textContent || '—';
+    let f = lr.querySelector('.rsm-nx'); if (!f) { f = doc.createElement('b'); f.className = 'rsm-nx num'; lr.querySelector('.lr-h')?.appendChild(f); } if (f.dataset.p !== p) { f.dataset.p = p; f.innerHTML = `<small>next</small>${p}`; } });
+  if (L === 'L3') { const main = doc.querySelector('.desk:not(.ws13on) .r14-main'), lad = main?.querySelector('.lad'), u = lad?.querySelector('.lr[data-r="uranium"]');
+    if (u && !main.querySelector('.rsm-ruler')) { const r = doc.createElement('div'); r.className = 'rsm-ruler'; r.innerHTML = [...u.querySelectorAll('.lc > span')].map(x => `<span>${x.textContent}</span>`).join(''); main.insertBefore(r, lad); } }
+  doc.querySelectorAll('.pm15').forEach(m => { const row = m.closest('[data-r]'); if (!row) return; const key = (m.closest('.ws13') ? 'w' : 'l') + row.dataset.r + (row.dataset.s || '');
+    const cell = m.parentElement, i = [...cell.parentElement.children].indexOf(cell), b = m.getBoundingClientRect(), k = (b.width / m.offsetWidth) || 1, was = seen[key];
+    seen[key] = { i, x: b.left / k, y: b.top / k };
+    if (K === 'K0' || !was || was.i === i) return; m.getAnimations().forEach(a => a.cancel());
+    const dx = was.x - b.left / k, dy = was.y - b.top / k, at = (f, s = '') => `translate(${dx * (1 - f)}px, ${dy * (1 - f)}px)${s}`;
+    if (K === 'K1') An(m, [{ transform: at(0) }, { transform: at(1.22), offset: .55, easing: 'cubic-bezier(.3,0,.5,1)' }, { transform: at(.96), offset: .8 }, { transform: 'none' }], 240, { easing: 'cubic-bezier(.2,.8,.3,1)' });
+    else if (K === 'K2') An(m, [{ transform: at(0) }, { transform: at(.5) + ' translateY(-16px)', offset: .3, easing: 'cubic-bezier(.4,0,1,.6)' }, { transform: 'scale(1.3,.7)', offset: .55, easing: 'cubic-bezier(0,.4,.6,1)' }, { transform: 'translateY(-6px)', offset: .72, easing: 'cubic-bezier(.4,0,1,.6)' }, { transform: 'scale(1.1,.9)', offset: .86 }, { transform: 'translateY(-1.5px)', offset: .93 }, { transform: 'none' }], 520, { easing: 'linear' });
+    else { An(m, [{ transform: at(0) }, { transform: at(1.3), offset: .4 }, { transform: at(.88), offset: .62 }, { transform: at(1.05), offset: .8 }, { transform: 'none' }], 520, { easing: 'cubic-bezier(.3,.7,.4,1)' });
+      const c = cell.closest('.lc') || cell; An(c, [{ boxShadow: 'inset 0 0 0 0 transparent' }, { boxShadow: `inset 0 0 0 3px ${PAL.red}`, offset: .45 }, { boxShadow: 'inset 0 0 0 0 transparent' }], 700, { delay: 180 }); } }); }
+
 /* ---- helpers on the frame's own screen ---- */
-const CSS = `.rsm-fx { position: absolute; inset: 0; z-index: 60; pointer-events: none; overflow: hidden; }
+const CSS = `/* K3: the price marker as a needle across the cell */
+.rsm-K3 .pm15 { border: 0 !important; width: 3px !important; height: calc(100% + 6px) !important; top: -3px !important; bottom: auto !important; left: 50%; margin-left: -1.5px !important; background: var(--red, #D7301F) !important; z-index: 3; }
+.rsm-K3.rsm-L4 .desk:not(.ws13on) .lad .pm15 { width: auto !important; height: 4px !important; left: 0 !important; margin: 0 !important; }
+/* DEC-107 study: ladder layouts while the rivals buy (L1–L4) */
+:is(.rsm-L1, .rsm-L2, .rsm-L3, .rsm-L4) .desk:not(.ws13on) .dec { grid-template-rows: minmax(0, 1fr) !important; }
+:is(.rsm-L1, .rsm-L2, .rsm-L3, .rsm-L4) .desk:not(.ws13on) .rv-strip { min-height: 0; }
+:is(.rsm-L1, .rsm-L2, .rsm-L3, .rsm-L4) .desk:not(.ws13on) .r14-main { display: flex !important; flex-direction: column; align-self: stretch; height: 100%; min-height: 0; }
+:is(.rsm-L1, .rsm-L2, .rsm-L3) .desk:not(.ws13on) .lad { flex: 1 1 0; min-height: 0; display: grid !important; grid-template-rows: repeat(4, minmax(0, 1fr)) !important; grid-template-columns: minmax(0, 1fr) !important; gap: 6px !important; overflow: hidden !important; }
+:is(.rsm-L1, .rsm-L2, .rsm-L3, .rsm-L4) .desk:not(.ws13on) .lad .lr { grid-template-columns: minmax(0, 1fr) !important; grid-template-rows: auto minmax(0, 1fr) !important; min-height: 0; height: 100%; padding: 0 !important; }
+:is(.rsm-L1, .rsm-L2, .rsm-L3, .rsm-L4) .desk:not(.ws13on) .lad .lr-l { grid-template-columns: repeat(var(--cols), minmax(0, 1fr)) !important; height: 100%; min-height: 0; align-items: stretch; }
+:is(.rsm-L1, .rsm-L2, .rsm-L3, .rsm-L4) .desk:not(.ws13on) .lad .lc { display: flex !important; flex-direction: column; justify-content: center; align-items: center; gap: 6px !important; position: relative; }
+:is(.rsm-L1, .rsm-L2, .rsm-L3, .rsm-L4) .desk:not(.ws13on) .lad .lc > div { display: flex; gap: 3px !important; }
+:is(.rsm-L1, .rsm-L2, .rsm-L3, .rsm-L4) .desk:not(.ws13on) .lad .lc i { width: 24px !important; height: 28px !important; display: grid; place-items: center; }
+:is(.rsm-L1, .rsm-L2, .rsm-L3, .rsm-L4) .desk:not(.ws13on) .lad .lc i svg, :is(.rsm-L1, .rsm-L2, .rsm-L3, .rsm-L4) .desk:not(.ws13on) .lad .lc i .fuel { width: 20px !important; height: 20px !important; }
+:is(.rsm-L1, .rsm-L2, .rsm-L3, .rsm-L4) .desk:not(.ws13on) .lad .lc > span { font-size: 15px !important; font-weight: 700 !important; color: var(--ink) !important; opacity: 1 !important; }
+:is(.rsm-L1, .rsm-L2, .rsm-L3, .rsm-L4) .desk:not(.ws13on) .lad .lr-h { min-height: 30px !important; }
+:is(.rsm-L1, .rsm-L2, .rsm-L3, .rsm-L4) .desk:not(.ws13on) .lad .lr-n { font-size: 19px !important; }
+:is(.rsm-L1, .rsm-L2, .rsm-L3, .rsm-L4) .desk:not(.ws13on) .lad .pm15 { bottom: 2px; }
+/* L2: facts in a fixed column on the left, next price as one large figure */
+.rsm-L2 .desk:not(.ws13on) .lad .lr { grid-template-columns: 150px minmax(0, 1fr) !important; grid-template-rows: minmax(0, 1fr) !important; column-gap: 10px !important; }
+.rsm-L2 .desk:not(.ws13on) .lad .lr-h { grid-column: 1 !important; grid-row: 1 !important; display: grid !important; grid-template-columns: 24px 1fr; align-content: center; column-gap: 8px; row-gap: 2px; height: 100%; padding: 0 0 0 4px; border-left: 4px solid var(--ink); }
+.rsm-L2 .desk:not(.ws13on) .lad .lr-h > * { grid-column: 2; } .rsm-L2 .desk:not(.ws13on) .lad .lr-h > svg, .rsm-L2 .desk:not(.ws13on) .lad .lr-h > .fuel { grid-column: 1; grid-row: 1; width: 22px; height: 22px; }
+.rsm-L2 .desk:not(.ws13on) .lad .lr-n { grid-row: 1; grid-column: 2; }
+.rsm-L2 .desk:not(.ws13on) .lad .lr-left { grid-row: 3; } .rsm-L2 .desk:not(.ws13on) .lad .lr-up { grid-row: 4; } .rsm-L2 .desk:not(.ws13on) .lad .tk15w { grid-row: 5; }
+.rsm-L2 .desk:not(.ws13on) .lad .lr-left, .rsm-L2 .desk:not(.ws13on) .lad .lr-up, .rsm-L2 .desk:not(.ws13on) .lad .lr-n { position: static !important; margin: 0 !important; }
+.rsm-L2 .desk:not(.ws13on) .lad .lc > div { flex-direction: column-reverse; }
+.rsm-L2 .desk:not(.ws13on) .lad .rsm-nx { grid-column: 1 / -1; grid-row: 2; font-size: 40px; line-height: 1; font-weight: 700; display: flex; align-items: baseline; gap: 6px; }
+.rsm-L2 .desk:not(.ws13on) .lad .rsm-nx small { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--grey); }
+.rsm-L2 .desk:not(.ws13on) .lad .lr-left, .rsm-L2 .desk:not(.ws13on) .lad .lr-up { grid-column: 1 / -1; font-size: 12px !important; justify-self: start; }
+.rsm-L2 .desk:not(.ws13on) .lad .lr-sp, .rsm-L2 .desk:not(.ws13on) .lad .lr-x:empty { display: none; }
+.rsm-L2 .desk:not(.ws13on) .lad .tk15w { grid-column: 1 / -1; }
+.rsm-L2 .desk:not(.ws13on) .lad .lr-l { grid-column: 2 !important; grid-row: 1 !important; }
+/* L3: one price axis for all fuels (12 columns, ruler on top); a price's units stand as a tower; coal, oil and garbage end at €8, the four columns beyond are hatched */
+.rsm-L3 .desk:not(.ws13on) .rsm-ruler { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 2px; padding: 0 3px; flex: 0 0 26px; font: 700 15px/26px var(--f-n, 'IBM Plex Mono', monospace); text-align: center; border-bottom: 3px solid var(--ink); margin-bottom: 8px; }
+.rsm-L3 .desk:not(.ws13on) .lad .lr-l { grid-template-columns: repeat(12, minmax(0, 1fr)) !important; }
+.rsm-L3 .desk:not(.ws13on) .lad .lr-l::after { content: ''; grid-column: 9 / 13; background: repeating-linear-gradient(-45deg, transparent 0 7px, #3A3A3E 7px 9px); }
+.rsm-L3 .desk:not(.ws13on) .lad .lr[data-r="uranium"] .lr-l::after { display: none; }
+.rsm-L3 .desk:not(.ws13on) .lad .lc > div { flex-direction: column-reverse; }
+.rsm-L3 .desk:not(.ws13on) .lad .lc > span { display: none !important; }
+.rsm-L3 .desk:not(.ws13on) .lad .lc i { width: 32px !important; height: 24px !important; }
+/* L4: four reservoirs side by side; cheapest price on top, so buying lowers the fill level; the marker is a red line on the surface */
+.rsm-L4 .desk:not(.ws13on) .lad { flex: 1 1 0; min-height: 0; display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; grid-template-rows: minmax(0, 1fr) !important; gap: 12px !important; overflow: hidden !important; }
+.rsm-L4 .desk:not(.ws13on) .lad .lr-h { align-self: start !important; display: flex !important; flex-wrap: wrap; align-content: flex-start; row-gap: 4px; min-height: 96px !important; }
+.rsm-L4 .desk:not(.ws13on) .lad .lr-sp, .rsm-L4 .desk:not(.ws13on) .lad .lr-x:empty { display: none; }
+.rsm-L4 .desk:not(.ws13on) .lad .rsm-nx { flex: 1 0 100%; font-size: 34px; line-height: 1; font-weight: 700; display: flex; align-items: baseline; gap: 6px; }
+.rsm-L4 .desk:not(.ws13on) .lad .rsm-nx small { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--grey); }
+.rsm-L4 .desk:not(.ws13on) .lad .lr-left, .rsm-L4 .desk:not(.ws13on) .lad .lr-up { font-size: 12px !important; }
+.rsm-L4 .desk:not(.ws13on) .lad .tk15w { flex: 1 0 100%; font-size: 12px; }
+.rsm-L4 .desk:not(.ws13on) .lad .lr-l { grid-template-columns: minmax(0, 1fr) !important; grid-template-rows: repeat(var(--cols), minmax(0, 1fr)) !important; }
+.rsm-L4 .desk:not(.ws13on) .lad .lc { flex-direction: row !important; justify-content: space-between !important; padding: 0 10px !important; }
+.rsm-L4 .desk:not(.ws13on) .lad .lc > span { order: -1; }
+.rsm-L4 .desk:not(.ws13on) .lad .lr-l, .rsm-L4 .desk:not(.ws13on) .lad .lc { min-height: 0 !important; overflow: hidden; }
+.rsm-L4 .desk:not(.ws13on) .lad .lr { align-items: stretch !important; align-content: stretch !important; }
+.rsm-L4 .desk:not(.ws13on) .lad .lr-l { align-self: stretch !important; height: auto !important; }
+.rsm-L4 .desk:not(.ws13on) .lad .lc { padding-top: 0 !important; padding-bottom: 0 !important; }
+.rsm-L4 .desk:not(.ws13on) .lad .lr[data-r="uranium"] .lc i { height: 22px !important; }
+.rsm-L4 .desk:not(.ws13on) .lad .lr { overflow: hidden; }
+.rsm-L4 .desk:not(.ws13on) .lad .pm15 { left: 0; right: 0; top: -2px; bottom: auto; width: auto; height: 4px; margin: 0; border: 0; background: var(--red, #D7301F); z-index: 2; }
+.rsm-fx { position: absolute; inset: 0; z-index: 60; pointer-events: none; overflow: hidden; }
 .rsm-fx > * { position: absolute; left: 0; top: 0; }
 @property --sx { syntax: '<length>'; inherits: false; initial-value: 0px; } @property --sy { syntax: '<length>'; inherits: false; initial-value: 0px; } @property --sr { syntax: '<length>'; inherits: false; initial-value: 0px; }
 .rsm-spot { width: 100%; height: 100%; background: radial-gradient(circle at var(--sx) var(--sy), transparent calc(var(--sr) - 2px), rgba(22,22,22,.62) var(--sr)); }

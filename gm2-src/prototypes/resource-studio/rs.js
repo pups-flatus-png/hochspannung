@@ -61,8 +61,21 @@ const Q = [
     ['H7', 'Bold · The spotlight moves', 'The screen dims; a pool of light rests on the rival who bought last, travels to your plants and widens until the desk is lit. Light marks whose turn it is, nothing else. Refs: P10, P11, P-M23, DEC-039, F5.'],
     ['H8', 'Two modules turn over (DEC-103)', 'The desk is three modules: the fuel market top left, the rivals on the right, your plant band along the bottom. On your turn only the market and your band turn over, hinged on the seam between them, and your plants come round facing the market they buy from; the rivals stand still. The plants stay in the band where they stood while the rivals bought. Refs: DEC-103, P-M26, F1, F6.'],
   ] },
+  { id: 'ladder', t: 'Ladders', motion: true, ask: 'How do the four price ladders fill the left side while the rivals buy? (Plays the real game with your hand-over pick.)', o: [
+    ['L0', 'Today', 'The real game today: each ladder is as tall as its content, so uranium (one unit per price) is shorter than the others and the column ends with empty space below. Price labels are 12 px grey under every cell.'],
+    ['L1', 'Equal bands', 'Four bands of exactly equal height share the whole column. Each band: one line of facts, then the price rail filling the rest; units grow to fill their cell and every price reads in 15 px ink. Uranium keeps its 12 cells in the same width. Refs: P9 (proportion), F2.'],
+    ['L2', 'Name column', 'Equal bands with the facts moved into a fixed column on the left: fuel, name, and the next price as one large figure (what the next unit costs), with stock and refill beneath. The rails start on one shared edge. Refs: F1, F4, LS10 (figure and pointer as one value).'],
+    ['L3', 'Price grid', 'All four ladders share one price axis: €1 to €8 line up in the same columns for every fuel, so you compare fuels straight down a column; the 3 units of a price stand as a little tower. Uranium also uses the four columns on the right (€10 to €16); for the other fuels that space holds their stock and refill. One price ruler on top, no repeated labels. Refs: F2, P9, REF-032 L10.'],
+    ['L4', 'Bold · Reservoirs', 'Four equal towers side by side, one per fuel. The market is a fill level: the dearest units sit at the bottom, the cheapest on top, so buying takes from the surface and the level visibly drops; the red marker rides on the surface and the price beside it is what the next unit costs. Refs: F3, F6 (cause and effect), REF-032 L05.'],
+  ] },
+  { id: 'marker', t: 'Price marker', motion: true, ask: 'How does the red price marker move when units leave the market? (Plays the real game: rivals buy, then press + and − in your shop.)', o: [
+    ['K0', 'Arc hop (today)', 'The real game today: the marker jumps to the next price in a 400 ms arc and lands without a stop.'],
+    ['K1', 'Detent', 'From the Luce drive-mode rotary: the marker slides to the next price in about 200 ms, runs a little past it and clicks back into place, like a knob finding its detent. Quick, mechanical, exact. Refs: REF-032 L09, Luce study "Detents that click".'],
+    ['K2', 'Drop and bounce', 'The marker lifts, travels and lands on the new price with two small, quickly dying bounces and a squash on contact. Weighty and playful. Refs: P-M13, P16.'],
+    ['K3', 'Needle', 'The marker becomes a red needle across the whole cell; it swings to the next price on a spring (one overshoot, one smaller one) and the new price lights as it arrives. Reads like an instrument pointer. Refs: REF-032 L05, L13, P-M27.'],
+  ] },
 ];
-const DEF = { layout: 'A', buy: 'M1', cost: 'P3', store: 'S1', build: 'E3', hand: 'H4' }; /* DEC-104 picks */
+const DEF = { layout: 'A', buy: 'M1', cost: 'P3', store: 'S1', build: 'E3', hand: 'H4', ladder: 'L0', marker: 'K0' }; /* DEC-104 picks */
 let cfg = { ...DEF, ...JSON.parse(localStorage.getItem('gm2-rs-view') || '{}') };
 let picks = JSON.parse(localStorage.getItem('gm2-rs-picks') || '{}');
 let qi = 0;
