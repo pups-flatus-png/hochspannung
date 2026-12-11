@@ -103,7 +103,7 @@ const CSS = `/* K3: the price marker as a needle across the cell */
 .rsm-L4 .desk:not(.ws13on) .lad .rsm-nx { flex: 1 0 100%; font-size: 34px; line-height: 1; font-weight: 700; display: flex; align-items: baseline; gap: 6px; }
 .rsm-L4 .desk:not(.ws13on) .lad .rsm-nx small { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--grey); }
 .rsm-L4 .desk:not(.ws13on) .lad .lr-left, .rsm-L4 .desk:not(.ws13on) .lad .lr-up { font-size: 12px !important; }
-.rsm-L4 .desk:not(.ws13on) .lad .tk15w { flex: 1 0 100%; font-size: 12px; }
+.rsm-L4 .desk:not(.ws13on) .lad .tk15w { display: none !important; } /* DEC-107: who takes what is told by the top banner only; the reservoirs stay calm */
 .rsm-L4 .desk:not(.ws13on) .lad .lr-l { grid-template-columns: minmax(0, 1fr) !important; grid-template-rows: repeat(var(--cols), minmax(0, 1fr)) !important; }
 .rsm-L4 .desk:not(.ws13on) .lad .lc { flex-direction: row !important; justify-content: space-between !important; padding: 0 10px !important; }
 .rsm-L4 .desk:not(.ws13on) .lad .lc > span { order: -1; }
@@ -133,6 +133,14 @@ const CSS = `/* K3: the price marker as a needle across the cell */
 /* DEC-106: the banner of the rival who is buying sits right under the phase rail, in place of the "X buys" heading */
 .rsm-h4 .desk:not(.ws13on) > .commit { order: 1; } .rsm-h4 .desk:not(.ws13on) > .dec { order: 2; } .rsm-h4 .desk:not(.ws13on) > .you { order: 3; }
 .rsm-h4 .desk:not(.ws13on):has(.commit .wait6) .dec .d-h { display: none; }
+/* DEC-107: once the rivals are done, "Your turn" leaves the top and sits at the bottom right beside your mat */
+.rsm-h4 .desk:not(.ws13on):has(.commit .brief13) { grid-template-rows: 64px minmax(0, 1fr) 46px !important; }
+.rsm-h4 .desk:not(.ws13on):has(.commit .brief13) > * { grid-column: 1 / -1; }
+.rsm-h4 .desk:not(.ws13on):has(.commit .brief13) > .d-head { grid-row: 1; }
+.rsm-h4 .desk:not(.ws13on):has(.commit .brief13) > .dec { grid-row: 2; }
+.rsm-h4 .desk:not(.ws13on):has(.commit .brief13) > .you { grid-row: 3; padding-right: 392px; }
+.rsm-h4 .desk:not(.ws13on):has(.commit .brief13) > .commit { grid-row: 3; justify-self: end; width: 380px; height: 46px; min-height: 0; padding: 0; z-index: 2; }
+.rsm-h4 .desk:not(.ws13on):has(.commit .brief13) > .commit .brief13 { height: 46px; min-height: 0; width: 100%; font-size: 18px; }
 :is(.rsm-h4 .desk:not(.ws13on), .rsm-h4 .rsm-ghost) .you { display: flex; align-items: stretch; gap: 8px; overflow: visible; position: relative; }
 :is(.rsm-h4 .desk:not(.ws13on), .rsm-h4 .rsm-ghost) .you .mat5 { display: flex; align-items: center; gap: 10px; margin: 0; height: 46px; padding: 0 10px 0 0; flex: 0 0 auto; }
 :is(.rsm-h4 .desk:not(.ws13on), .rsm-h4 .rsm-ghost) .you .mat-sub { display: none !important; }
@@ -217,20 +225,21 @@ async function hand({ root, dec, desk, strip, commit, snap: S }, h, my) { const 
   if (h === 'H3') { An(lever, [{ transform: 'translateY(-60px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 360, { easing: OUT });
     An(commit, [{ transform: 'translateY(120px)' }, { transform: 'translateY(-4px)', offset: .78 }, { transform: 'none' }], 480, { delay: 60 });
     return An(pc, [{ transform: 'translateY(420px)', filter: 'drop-shadow(0 26px 0 rgba(0,0,0,.10))' }, { transform: 'translateY(-6px)', filter: 'drop-shadow(0 3px 0 rgba(0,0,0,.14))', offset: .78 }, { transform: 'none', filter: 'drop-shadow(0 0 0 rgba(0,0,0,0))' }], 520); }
-  if (h === 'H4') { /* DEC-104: the whole field below the phase rail turns over on its middle axis, at 0.4× */
-    const slow = (ms) => ms / .4, D0 = rel(desk), F = S.field || [], doc = root.ownerDocument;
+  if (h === 'H4') { /* DEC-104/107: the whole field below the phase rail turns over on its middle axis in one continuous motion (600 ms) */
+    const D0 = rel(desk), F = S.field || [], doc = root.ownerDocument;
     if (!F.length) return;
     const top = Math.min(...F.map(f => f.r.y)), bot = Math.max(...F.map(f => f.r.y + f.r.h)), left = Math.min(...F.map(f => f.r.x)), right = Math.max(...F.map(f => f.r.x + f.r.w));
     const box = doc.createElement('div'); box.className = 'rsm-ghost'; Object.assign(box.style, { position: 'absolute', left: left - D0.x + 'px', top: top - D0.y + 'px', width: right - left + 'px', height: bot - top + 'px', zIndex: 6, pointerEvents: 'none', background: PAL.paper });
     F.forEach(f => { Object.assign(f.el.style, { position: 'absolute', left: f.r.x - left + 'px', top: f.r.y - top + 'px', width: f.r.w + 'px', height: f.r.h + 'px', margin: 0, overflow: 'hidden', gridTemplateColumns: f.cols, gridTemplateRows: f.rows }); f.el.style.setProperty('display', f.disp, 'important'); box.appendChild(f.el); });
     desk.appendChild(box);
     const live = [dec, commit].filter(Boolean); live.forEach(x => x.style.visibility = 'hidden');
-    await An(box, [{ transform: 'perspective(1800px) rotateX(0)' }, { transform: 'perspective(1800px) rotateX(90deg)' }], slow(300), { easing: 'cubic-bezier(.55,0,.9,.5)', fill: 'both' }); box.remove();
+    await An(box, [{ transform: 'perspective(1800px) rotateX(0)' }, { transform: 'perspective(1800px) rotateX(90deg)' }], 300, { easing: 'cubic-bezier(.11,0,.5,0)', fill: 'both' }); box.remove();
     live.forEach(x => x.style.visibility = ''); if (my !== run) return;
     const cy = (top + bot) / 2;
-    const land = slow(420) * .7; setTimeout(() => my === run && An(desk, [{ transform: 'none' }, { transform: 'translateY(3px)', offset: .3 }, { transform: 'none' }], 220, { easing: 'ease-out', fill: 'none' }), T(land));
+    /* quadratic in, then quadratic out of equal length: the speed at 90° is the same on both sides, so it reads as one turn */
+    setTimeout(() => my === run && An(desk, [{ transform: 'none' }, { transform: 'translateY(2px)', offset: .3 }, { transform: 'none' }], 200, { easing: 'ease-out', fill: 'none' }), T(300));
     return Promise.all(live.map(x => { const R = rel(x), org = `50% ${cy - R.y}px`;
-      return An(x, [{ transform: 'perspective(1800px) rotateX(-90deg)', transformOrigin: org, easing: 'cubic-bezier(.45,0,.95,.55)' }, { transform: 'perspective(1800px) rotateX(0deg)', transformOrigin: org, offset: .7, easing: 'cubic-bezier(.2,.6,.4,1)' }, { transform: 'perspective(1800px) rotateX(2.2deg)', transformOrigin: org, offset: .84, easing: 'cubic-bezier(.4,0,.6,1)' }, { transform: 'perspective(1800px) rotateX(-.5deg)', transformOrigin: org, offset: .94 }, { transform: 'none', transformOrigin: org }], slow(420), { easing: 'linear' }); })); }
+      return An(x, [{ transform: 'perspective(1800px) rotateX(-90deg)', transformOrigin: org }, { transform: 'none', transformOrigin: org }], 300, { easing: 'cubic-bezier(.5,1,.89,1)' }); })); }
   if (h === 'H8') { /* market and plant band turn over on the seam between them; the rivals stand still */
     /* the old faces are copies placed inside the real desk, so the game's own styles still lay them out */
     const D0 = rel(desk), doc = root.ownerDocument;
