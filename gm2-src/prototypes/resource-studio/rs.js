@@ -4,7 +4,7 @@
 import { ENGINE as E } from '../../studio/play.js';
 import { poster } from '../../bauhaus/r15/screen.js';
 import { fuel, coMark, PAL, RES_BH, CO_BH } from '../../bauhaus/r15/tokens.js';
-import { play, stop, speed, setSpeed } from './rsm.js'; /* the motion questions run on the real game */
+import { play, stop, speed, setSpeed } from './rsm.js?v=108'; /* the motion questions run on the real game */
 
 const $ = (s, r = document) => r.querySelector(s);
 const RS = ['coal', 'oil', 'garbage', 'uranium'];
@@ -76,8 +76,11 @@ const Q = [
   ] },
 ];
 const DEF = { layout: 'A', buy: 'M1', cost: 'P3', store: 'S1', build: 'E3', hand: 'H4', ladder: 'L4', marker: 'K0' }; /* DEC-107 picks */
-let cfg = { ...DEF, ...JSON.parse(localStorage.getItem('gm2-rs-view') || '{}') };
-let picks = JSON.parse(localStorage.getItem('gm2-rs-picks') || '{}');
+/* a browser that opened the studio before (the iPad) kept its old view; a view from an older pick round is dropped so the current picks show */
+const VIEW = 108, saved = JSON.parse(localStorage.getItem('gm2-rs-view') || '{}'), fresh = saved.v !== VIEW;
+let cfg = fresh ? { ...DEF, v: VIEW } : { ...DEF, ...saved };
+let picks = fresh ? { ...DEF } : JSON.parse(localStorage.getItem('gm2-rs-picks') || '{}');
+if (fresh) localStorage.setItem('gm2-rs-view', JSON.stringify(cfg)), localStorage.setItem('gm2-rs-picks', JSON.stringify(picks));
 let qi = 0;
 
 /* ---- the purchase model ---- */
