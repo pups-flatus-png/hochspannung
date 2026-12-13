@@ -293,8 +293,11 @@ const chanData = () => memo.chan ??= (() => { const EB = {}, shapes = [], chanG 
       const t = cl(((px - A[0]) * dx + (pz - A[1]) * dz) / ll), d = Math.hypot(px - A[0] - dx * t, pz - A[1] - dz * t) - s.r, o = j * W + i; if (d < f[o]) f[o] = d; } }
   return { EB, out: chanG.out(), groove: [f, W, H, [x0, z0, x0 + W * sx, z0 + H * sz]] }; })();
 const typeOuts = () => memo.types ??= [annexG(), hallG(), factoryG()].map(g => g.out()); /* the AO bake is the costly part */
-/* the three costly builds (~0.7 s, 0.1 s, 0.7 s on a Mac), run one by one while the home menu idles, so the first table opens fast */
-export const warmBoard = [boardOut, chanData, typeOuts];
+/* the three costly builds (~0.7 s, 0.1 s, 0.7 s on a Mac, seconds on an iPad) run in a worker (warm15.js); without one, or if it
+   fails, the first table builds them itself as before */
+export const buildMemo = () => { boardOut(); chanData(); typeOuts(); return memo; };
+export const warmBoard = () => new Promise(res => { if (memo.types) return res(); let w; const end = (m) => { if (m && !m.error) for (const k in m) memo[k] ??= m[k]; else console.warn('board worker:', m?.error); w?.terminate(); res(); };
+  try { w = new Worker(new URL('./warm15.js', import.meta.url), { type: 'module' }); w.onmessage = (e) => end(e.data); w.onerror = (e) => end({ error: e.message }); w.postMessage(JSON.parse(JSON.stringify(DE))); } catch (e) { end({ error: String(e) }); } });
 /* camera framing at this board's scale: r15's old board was ~1.9x larger, so its lengths are scaled by K */
 const K = .52, FOV = .32;
 const box2 = (pts, m) => { const xs = pts.map(p => p[0]), zs = pts.map(p => p[1]); return { x0: Math.min(...xs) - m, x1: Math.max(...xs) + m, z0: Math.min(...zs) - m, z1: Math.max(...zs) + m }; };
@@ -302,7 +305,7 @@ const LIM = box2(DE.cities.map(c => P[c.id]), 1.2), DMAX = Math.max(LIM.x1 - LIM
 const fit = (pts, aspect, pitch, pad, minSpan) => { const b = box2(pts, pad), span = Math.max(minSpan, (b.x1 - b.x0) / aspect, (b.z1 - b.z0) * Math.sin(pitch) + .9 * K);
   return { tx: (b.x0 + b.x1) / 2, tz: (b.z0 + b.z1) / 2 + .7 * K, ty: 0, fov: FOV, pitch, yaw: 0, dist: 1.05 * span / (2 * Math.tan(FOV / 2)) }; };
 export function createBoard(canvas, view, opt = {}) {
-const R = createRenderer(canvas, { shadowSize: 4096, maxDpr: 1.5, preserve: !!opt.preserve }); R.look = LOOK; R.cam.fov = FOV;
+const R = createRenderer(canvas, { shadowSize: matchMedia('(pointer: coarse)').matches ? 2048 : 4096, /* 16 MB instead of 64 on an iPad, and a quarter of the fill */ maxDpr: 1.5, preserve: !!opt.preserve }); R.look = LOOK; R.cam.fov = FOV;
 CHROM = CHROMS[opt.chroma?.()] || CHROMS.A;
 /* round 16 (DEC-034): daylight by round. The studio key travels over a short day: low and a touch warm from one side in the
    early rounds, higher and neutral mid-game, low and warm from the other side late; a cycle of seven rounds */

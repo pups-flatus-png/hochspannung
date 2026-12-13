@@ -5,6 +5,8 @@ import { gameRecord } from './stats13.js';
 import { createController } from '../../studio/play.js';
 import { mountScreen, phaseOf } from './screen.js';
 import { warmBoard } from './board15.js';
+import { place } from './stores15.js';
+import { createAI } from './ai15.js';
 import { mountStart } from './start.js';
 import { mountMoment } from './moments.js';
 import { CO_BH, MODE, MAP, RES_BH, PLANT_BH } from './tokens.js';
@@ -20,21 +22,10 @@ if (MAPS.find(m => m.id === MAP_ID)?.rules?.some(r => /natural gas/i.test(r.t)))
 /* Round 9: one saved game (gm2-save), settings (gm2-prefs) and lifetime records (gm2-stats) live in localStorage. */
 const LS = { get(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }, del(k) { try { localStorage.removeItem(k); } catch {} } };
 
-/* round 11: plants you picked in Resources get their fuel first in how your stores are shown (the engine keeps one pool).
-   The split shown last is kept (C.split) and only changed by what the pool forces: fuel burnt or dropped leaves the fullest
-   plant, new fuel fills picked plants first. So stores never reshuffle between phases (review: "coal was on both, now on one") */
-function prioView(C) { if (C.view.p11) return C; const v0 = C.view; const RS = ['coal', 'oil', 'garbage', 'uranium'];
-  C.view = () => { const V = v0(); const pr = C.prio || []; const P = V.players[0]; const S = C.ES.players[0];
-    const burns = (n) => { const t = C.E.PLANTS[n].type; return RS.includes(t) ? [t] : t === 'hybrid' ? ['coal', 'oil'] : t === 'flux' ? RS : []; };
-    const room = (n, st) => (C.E.PLANTS[n].store ?? C.E.PLANTS[n].need * 2) - RS.reduce((a, r) => a + (st[r] || 0), 0);
-    const out = Object.fromEntries(S.plants.map(n => [n, { n, store: Object.fromEntries(burns(n).map(r => [r, C.split?.[n]?.[r] || 0])) }]));
-    for (const n of S.plants) { let x = -room(n, out[n].store); for (const r of burns(n)) while (x > 0 && out[n].store[r] > 0) { out[n].store[r]--; x--; } } /* the cap shrank */
-    for (const r of RS) { const has = () => S.plants.reduce((a, n) => a + (out[n].store[r] || 0), 0);
-      while (has() > S.pool[r]) { const n = S.plants.filter(n => out[n].store[r] > 0).sort((a, b) => out[b].store[r] - out[a].store[r])[0]; out[n].store[r]--; }
-      const order = [...S.plants].sort((x, y) => (pr.includes(y) - pr.includes(x)) || (burns(x).length - burns(y).length)); /* picked first, hybrids last */
-      for (const n of order) { if (!burns(n).includes(r)) continue; const k = Math.max(0, Math.min(room(n, out[n].store), S.pool[r] - has())); out[n].store[r] += k; } }
-    C.split = Object.fromEntries(S.plants.map(n => [n, { ...out[n].store }]));
-    P.plants = S.plants.map(n => out[n]); return V; }; C.view.p11 = true; return C; }
+/* the stores every screen shows come from stores15.js: a company's fuel stays on the plant it was bought for (C.split, saved with
+   the game) and changes only by what the pool forces, so stores never reshuffle between phases and no unit is missing */
+function storeView(C, split = {}) { const v0 = C.view; C.split = split;
+  C.view = () => { const V = v0(); V.players.forEach((P, i) => { const p = C.ES.players[i], o = C.split[i] = place(C.E.PLANTS, p, p.pool, [C.split[i]]); P.plants = p.plants.map(n => ({ n, store: o[n] })); P.wh = o.w || null; }); return V; }; return C; }
 export function mountGame(host, o = {}) {
   let cur = null, C = null, cfg = null;
   const prefs = { rivals: 'watch', ...(LS.get('gm2-14-prefs') || {}), ...(o.rivals ? { rivals: o.rivals } : {}), ...(o.opening != null ? { opening: o.opening } : {}) };
@@ -43,9 +34,9 @@ export function mountGame(host, o = {}) {
   if (prefs.motion === 'reduced') D.reduced = true;
   setLang(prefs.lang);
   if (['cream', 'tone', 'color'].includes(prefs.map)) MAP.style = prefs.map; /* round 13 (q06): map style lives in Settings */
-  const save = () => { if (C && cfg && phaseOf(C.ES) !== 'over') LS.set('gm2-14-save', { v: 1, cfg, ES: C.ES }); };
+  const save = () => { if (C && cfg && phaseOf(C.ES) !== 'over') LS.set('gm2-14-save', { v: 1, cfg, ES: C.ES, split: C.split }); };
   const load = () => { const s = LS.get('gm2-14-save'); if (!s?.ES || !s.cfg || s.v !== 1) return false;
-    try { cfg = s.cfg; C = createController({ players: s.ES.players.length, humans: s.ES.players.filter(p => !p.ai).map(p => p.id), seed: s.ES.seed, level: cfg.level }); prioView(C); C.ES = s.ES; C.lastSeen = { ...C.ES.resMarket }; T.mode = cfg.mode; MODE.classic = cfg.mode !== 'founders'; return phaseOf(C.ES) !== 'over'; }
+    try { cfg = s.cfg; C = createController({ players: s.ES.players.length, humans: s.ES.players.filter(p => !p.ai).map(p => p.id), seed: s.ES.seed, level: cfg.level }); C.ES = s.ES; storeView(C, s.split || {}); C.lastSeen = { ...C.ES.resMarket }; T.mode = cfg.mode; MODE.classic = cfg.mode !== 'founders'; return phaseOf(C.ES) !== 'over'; }
     catch { C = null; LS.del('gm2-14-save'); return false; } };
   const resumeInfo = () => { let ES = C && phaseOf(C.ES) !== 'over' ? C.ES : LS.get('gm2-14-save')?.ES; if (!ES) return null;
     const me = ES.players[0], rk = C ? C.E.queries.rankPlayers(ES) : ES.players.map(p => p.id).sort((a, b) => ES.players[b].cities.length - ES.players[a].cities.length || ES.players[b].money - ES.players[a].money);
@@ -62,28 +53,29 @@ export function mountGame(host, o = {}) {
     const next = make === 'pre' ? pre : null; if (pre && !next) pre.destroy?.();
     if (!olds) { prev?.destroy?.(); [...host.children].forEach(e => e !== next?.root && e.remove()); }
     else { olds = olds.filter(e => e !== next?.root); olds.forEach(e => Object.assign(e.style, { position: 'absolute', left: '0', top: '0', zIndex: push === 'out' ? '3' : '1' })); }
-    T.kind = kind; cur = next || make(); if (next) Object.assign(next.root.style, { visibility: '', zIndex: '' }); o.onMount?.(T);
+    if (olds) prev?.R?.still?.(); T.kind = kind; cur = next || make(); if (next) Object.assign(next.root.style, { visibility: '', zIndex: '' }); o.onMount?.(T);
     if (olds) { const nEl = cur.root || host.lastElementChild; nEl.style.position = 'absolute'; nEl.style.left = '0'; nEl.style.top = '0'; nEl.style.zIndex = '2'; const ez = 'cubic-bezier(.7, 0, .2, 1)', ms = 760;
-      const an = push === 'gate' ? [nEl.animate([{ translate: '-100% 0' }, { translate: '0 0' }], { duration: ms, easing: ez }), ...olds.map(e => e.animate([{ translate: '0 0', filter: 'none' }, { translate: '22% 0', filter: 'brightness(.6)' }], { duration: ms, easing: ez, fill: 'forwards' }))]
-        : push === 'in' ? [nEl.animate([{ translate: '100% 0' }, { translate: '0 0' }], { duration: ms, easing: ez }), ...olds.map(e => e.animate([{ translate: '0 0', filter: 'none' }, { translate: '-28% 0', filter: 'brightness(.6)' }], { duration: ms, easing: ez, fill: 'forwards' }))]
+      const an = push === 'gate' ? [nEl.animate([{ translate: '-100% 0' }, { translate: '0 0' }], { duration: ms, easing: ez }), ] /* DEC-111: only the poster moves; the table under it stays where it is */
+        : push === 'in' ? [nEl.animate([{ translate: '100% 0' }, { translate: '0 0' }], { duration: ms, easing: ez }), ]
         : [nEl.animate([{ translate: '28% 0' }, { translate: '0 0' }], { duration: ms, easing: ez }), ...olds.map(e => e.animate([{ translate: '0 0' }, { translate: '-100% 0' }], { duration: ms, easing: ez, fill: 'forwards' }))];
       Promise.all(an.map(x => x.finished.catch(() => {}))).then(() => { prev?.destroy?.(); olds.forEach(e => e.remove()); nEl.style.zIndex = ''; }); }
     cur.begin?.(); return cur; };
   const screenOpts = (r0, hold, gate) => ({ C, prefs, mode: cfg.mode, preserve: o.preserve, gate: gate === false ? false : o.gate, hold,
-      onLeave: () => start(), onQuit: () => quit(), onUndo: () => phase(true), onReady: () => prebuild(), onDone: (nx) => { if (nx === 'over') win(); else if (C.ES.round !== r0) round(); else phase(); } });
+      onLeave: () => start(), onQuit: () => quit(), onUndo: () => phase(true), onFail: fail, onReady: () => prebuild(), onDone: (nx) => { if (nx === 'over') win(); else if (C.ES.round !== r0) round(); else phase(); } });
   /* build the coming phase's screen hidden behind what is on screen; the round poster already names the phase, so the screen after it has no gate */
   function prebuild(afterPoster) { if (o.preserve || !C || T.pre || phaseOf(C.ES) === 'over') return; if (!afterPoster && C.ES.round !== T.r0) return;
-    const sc = mountScreen(host, screenOpts(C.ES.round, true, afterPoster ? false : undefined)); Object.assign(sc.root.style, { position: 'absolute', left: '0', top: '0', zIndex: '0', visibility: 'hidden' }); host.prepend(sc.root); T.pre = sc; T.preFor = phaseOf(C.ES); }
+    cur?.R?.still?.(); /* one live 3D board at a time: two of them made the iPad drop the page */
+    let sc; try { sc = mountScreen(host, screenOpts(C.ES.round, true, afterPoster ? false : undefined)); } catch (e) { console.error(e); return; } /* phase() tries again and can tell the player */
+    Object.assign(sc.root.style, { position: 'absolute', left: '0', top: '0', zIndex: '0', visibility: 'hidden' }); host.prepend(sc.root); T.pre = sc; T.preFor = phaseOf(C.ES); }
   function start() { MODE.classic = (C && cfg ? cfg.mode : LS.get('gm2-14-save')?.cfg?.mode) === 'classic'; swap('start', () => mountStart(host, { still: o.still, prefs, menu: T.played, poster: T.opening, setup: undefined, /* user, 10 Dec: New game always starts at step 1, nothing carried over from the last game */ resume: resumeInfo(), onQuit: () => quit(), onResume: () => { if (C && phaseOf(C.ES) !== 'over' || load()) resume(); }, onPrefs: () => LS.set('gm2-14-prefs', prefs), onPlay: (s) => newGame(s) })); warm(); }
-  /* the board's shared geometry is built once the home menu has settled, one piece per task, so Continue and New game don't freeze */
-  let warmed = false; function warm() { if (warmed) return; warmed = true; const go = (i) => { if (i < warmBoard.length) setTimeout(() => { warmBoard[i](); go(i + 1); }, 120); };
-    const settle = () => host.querySelector('.h9-menu') ? setTimeout(() => go(0), 900) : setTimeout(settle, 300); settle(); }
+  /* the board's shared geometry is built off the main thread, so the home menu answers from the first tap */
+  const warm = () => T.warm ??= warmBoard();
   /* Continue goes through the round poster, as a new round does: it answers the tap at once and the table is built behind it */
   function resume() { if (phaseOf(C.ES) === 'over') win(); else round(phaseOf(C.ES)); }
   function newGame(s) { if (s.map && s.map !== MAP_ID) { LS.set('gm2-15-next', s); location.reload(); return; } /* round 15: another map needs its data loaded first */
     cfg = s; MODE.classic = s.mode !== 'founders'; const cos = [s.me, ...s.rivals].slice(0, s.players); const seed = s.seed ?? o.seed ?? (Date.now() >>> 0);
     const H = Math.max(1, Math.min(cos.length, s.humans || 1)); /* DEC-086 hot-seat: the first H seats are people */
-    C = prioView(createController({ players: cos.length, humans: Array.from({ length: H }, (_, i) => i), seed, level: s.level })); T.recorded = false;
+    C = storeView(createController({ players: cos.length, humans: Array.from({ length: H }, (_, i) => i), seed, level: s.level })); T.recorded = false;
     C.ES = C.E.newGame({ seed, promos: Array.isArray(s.promos) ? s.promos : s.promos ? Object.keys(PROMOS) : undefined /* DEC-074: a chosen subset; true from older saves means all */, regions: s.regions?.length ? s.regions.slice() : undefined, players: cos.map((co, i) => ({ name: CO_BH[co].name, co, ai: i >= H ? s.level : null })) });
     { const x = scenOf(s.scenario); if (x?.setup) C.ES = x.setup(C.ES); } /* DEC-086: a scenario may change the start */
     T.mode = s.mode; save(); round(); }
@@ -91,11 +83,16 @@ export function mountGame(host, o = {}) {
     swap('round', () => mountMoment(host, 'round', { C, at, auto: !!prefs.auto, ready: built, onDone: () => phase(true) }), fromTable ? 'in' : null);
     /* the next 3D scene is built while the poster comes in, and Start appears only once it is ready: a tap during the
        build used to land on a frozen page and seemed lost (user, 30 Nov: "buttons react only after repeated presses") */
-    /* round 16 (DEC-032): in round 1 the turn order is drawn on a split-flap board; building the 3D table blocks the page for a
-       second on iPad and made the flaps stutter, so the table is built only once the last name has landed */
-    setTimeout(() => { if (T.kind === 'round') prebuild(true); ready(); }, D.reduced ? 0 : C.ES.round === 1 && !at ? 1100 + (C.ES.players.length - 1) * 380 + 16 * 70 + 400 : 950); }
+    /* DEC-110: in round 1 too the table is built first, behind the resting poster; only then the names are drawn (DEC-032: building
+       during the draw made the flaps stutter), so Start can stand there the moment the last name has landed */
+    const r1 = C.ES.round === 1 && !at; Promise.all([warm(), new Promise(r => setTimeout(r, D.reduced ? 0 : r1 ? 700 : 950))]).then(() => { if (T.kind === 'round') prebuild(true); ready(); }); }
   function phase(fromPoster) { const r0 = C.ES.round; T.r0 = r0; save(); T.played = true; const usePre = T.pre && T.preFor === phaseOf(C.ES);
-    swap(phaseOf(C.ES), usePre ? 'pre' : () => mountScreen(host, screenOpts(r0, false, fromPoster ? false : undefined)), fromPoster ? 'out' : T.kind && T.kind !== 'start' && T.kind !== 'round' ? 'gate' : null); }
+    try { swap(phaseOf(C.ES), usePre ? 'pre' : () => mountScreen(host, screenOpts(r0, false, fromPoster ? false : undefined)), fromPoster ? 'out' : T.kind && T.kind !== 'start' && T.kind !== 'round' ? 'gate' : null); } catch (e) { console.error(e); fail(); } }
+  /* a screen that cannot go on says so instead of standing still; the game itself is safe in the engine's state */
+  function fail() { if (!C || host.querySelector('.fl20')) return; save(); const g = document.createElement('div'); g.className = 'bh3 bh4 fl20'; g.setAttribute('role', 'alertdialog'); g.setAttribute('aria-label', 'The table stopped');
+    g.innerHTML = `<div><span class="lbl">Round ${C.ES.round}</span><h2>The table stopped</h2><p>Your game is saved. Try again, or let the computer make this one move.</p><button class="btn go">Try again</button><button class="btn ghost">Make this move for me</button></div>`;
+    const [again, move] = g.querySelectorAll('button'); again.onclick = () => { g.remove(); phase(true); };
+    move.onclick = () => { g.remove(); C.ES = C.E.apply(C.ES, createAI(C.E).decide(C.ES, C.E.actor(C.ES))).state; C.ES.round !== T.r0 && phaseOf(C.ES) !== 'over' ? round() : next(); }; host.appendChild(g); again.focus({ preventScroll: true }); }
   function quit() { C = null; LS.del('gm2-14-save'); T.played = true; start(); }
   function next() { if (phaseOf(C.ES) === 'over') win(); else phase(); }
   function win() { if (!T.recorded) { T.recorded = true; record(); } swap('win', () => mountMoment(host, 'win', { C, level: cfg?.level, scen: cfg?.scenario ? T.scenRes : null, onAgain: () => { C = null; T.recorded = false; start(); } })); }

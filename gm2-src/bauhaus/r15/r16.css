@@ -381,3 +381,59 @@
 
 /* DEC-098: equal seats; the YOU / Your turn tag sits beside the order number instead of over it */
 .bh9 .order li.me .pl-you { top: 3px; left: 24px; padding: 0 5px; line-height: 16px; }
+
+/* ---------- round 20: iPad feedback, 13 Dec (DEC-110 to DEC-113) ---------- */
+/* DEC-112: the auction desk always shows all of itself. The cards on sale take the room that is left; the future row and your own
+   plants keep their full height. The chosen card is marked by frame and lift, not by size, so it never covers the title */
+.screen.ph-auction .dec { gap: 10px; padding-top: 2px; }
+.screen.ph-auction .dec > .mk-fut { flex: none; overflow: visible; }
+.screen.ph-auction .dec > .mk-now { flex: 1 1 156px; min-height: 104px; max-height: 160px; align-items: stretch; padding-top: 8px; box-sizing: border-box; }
+.screen.ph-auction .dec > .mk-now .mk { height: 100%; min-height: 0; }
+.screen.ph-auction .dec > .mk-now .mk .po.md, .screen.ph-auction .dec > .mk-now .mk.sel .po.md { height: 100% !important; grid-template-rows: minmax(0, 1fr) 36px; }
+.screen.ph-auction .mk .po-n, .screen.ph-auction .mk.sel .po-n { font-size: 42px; top: 4px; }
+.screen.ph-auction .mk.sel { transform: none; box-shadow: 0 0 0 4px var(--red), 0 8px 0 var(--ink); } .screen.ph-auction .mk.sel::after { content: none; }
+.screen.ph-auction .mk .po-t { max-width: 66px; line-height: 1.1; } .screen.ph-auction .mk .po-foot { gap: 0; } .screen.ph-auction .mk .po-in, .screen.ph-auction .mk .po-out { gap: 3px; } .screen.ph-auction .mk .po-in i { font-size: 11px; }
+.screen.ph-auction .mk .disc7 { top: 3px; right: 3px; padding: 2px 4px; } .screen.ph-auction .mk .disc7 > b { font-size: 9px; letter-spacing: 0; } .screen.ph-auction .mk .disc7 > span { font-size: 9px; } .screen.ph-auction .mk .disc7 > span b { font-size: 13px; }
+.screen.ph-auction .mk-dk-s { width: 32px; height: 40px; }
+.screen.ph-auction .mine-r .po.sm { height: 106px; } .screen.ph-auction .mine-r .po-n { font-size: 30px; top: 3px; }
+.any20 { display: inline-grid; grid-template-columns: repeat(2, 12px); gap: 1px; } .screen .any20 .fuel { width: 12px !important; height: 12px !important; }
+/* the Market sign is square */
+.fuel11:not(.race16):not(.rules17) .f11-art { width: 44px; }
+/* DEC-111: the stage under the round number in two lines, well inside the black disc */
+.m-round .mr11-st { align-items: flex-start; } .m-round .mr11-st .mr10-sb { margin-top: 8px; } .m-round .mr11-st b, .m-round .mr11-st small { display: block; } .m-round .mr11-st small { margin-top: 4px; font: 500 16px/1.3 var(--f-t); letter-spacing: 0; opacity: .8; }
+/* DEC-113: one money plate */
+.bh6 .mat-cash.inc16 { position: relative; min-width: 150px; } .mat-cash .inc20 { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: var(--red); transform: scaleX(0); transform-origin: left; }
+.desk .mat-sub, .desk .commit { transition: opacity .24s; } .desk.pay20 .mat-sub, .desk.pay20 .commit { opacity: .25; }
+/* the stopped-table plate (game.js fail) */
+.fl20 { position: absolute; inset: 0; z-index: 90; display: grid; place-items: center; background: var(--paper); } .fl20 > div { width: 520px; display: grid; gap: 14px; } .fl20 h2 { margin: 0; font: 700 44px/1.05 var(--f-d); } .fl20 p { margin: 0 0 10px; font-size: 18px; line-height: 1.4; } .fl20 .btn { min-height: 64px; font-size: 20px; }
+/* DEC-112: the shop's plant cards: the state sits beside the name; four fuels (flux generator, warehouse) get two full rows of keys */
+.ws13-p { position: relative; } .ws13-p .ws13-st { position: absolute; right: 8px; top: 31px; }
+.ws13-p .ps17:has(.ps17-r:nth-child(3)) { height: 72px; grid-template-rows: 1fr 1fr; } .ps17:has(.ps17-r:nth-child(3)) .ps17-r { height: auto; grid-template-columns: 36px 20px minmax(0, 1fr) 36px; } .ps17-r:nth-child(odd) { border-left: 0; } .ps17-r:nth-child(n + 3) { border-top: 2px solid var(--ink); }
+.ws13-p[data-n="w"] .ws13-pa { border-right: 2px solid var(--ink); display: grid; place-items: center; }
+.ws13-pc:has(.ws13-p:nth-child(4)) { gap: 8px; } .ws13-pc:has(.ws13-p:nth-child(4)) .ws13-pb { padding: 5px 10px; gap: 3px; } .ph-resources .ws13-pc:has(.ws13-p:nth-child(4)) .ws13-sl i { width: 22px; height: 22px; } .ws13-pc:has(.ws13-p:nth-child(4)) .ws13-st { top: 26px; } .ws13-pc:has(.ws13-p:nth-child(4)) .ws13-p[data-n="w"] .ws13-io { display: none; }
+.ws13-pc:has(.ws13-p:nth-child(4)) .ps13 { height: 30px; } .ws13-pc:has(.ws13-p:nth-child(4)) .ps17:has(.ps17-r:nth-child(3)) { height: 60px; }
+.rf10-t { line-height: 1.1; align-content: center; }
+.screen.ph-auction .mk.sel { box-shadow: 0 8px 0 var(--ink); } .screen.ph-auction .mk.sel::after { content: ''; inset: 0; box-shadow: inset 0 0 0 5px var(--red); }
+.rf10 { padding-top: 7px; padding-bottom: 2px; } .rf10-t { min-width: 0; } .rf10-t span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.desk.pay20 .pw15-i { background: var(--ink); color: transparent; } .desk.pay20 .pw15-i * { color: transparent; } .desk.pay20 .mat-cash { min-width: 150px; } .desk.pay20 .mat-cash .lbl .eur, .desk.pay20 .mat-cash .lbl { font-size: 15px; }
+.bh7 .mine-r .po-foot:has(.po-in i) .po-in { gap: 2px; } .bh7 .mine-r .po-foot:has(.po-in i) .po-in i { font-size: 10px; } .bh7:not(.ph-resources) .mine-r .po-foot:has(.po-in i) svg.fuel { width: 16px; height: 16px; } .bh7 .mine-r .po-foot:has(.po-in i) { gap: 2px; padding-left: 5px; padding-right: 5px; }
+:lang(de) .world:has(.rules17) .fuel11 { gap: 7px; padding-right: 6px !important; } :lang(de) .world:has(.rules17) .fuel11 .f11-t b { font-size: 16px; letter-spacing: 0; }
+.screen.ph-auction .mk .po-foot:has(.po-in i) { padding-left: 4px; padding-right: 4px; } .screen.ph-auction .mk .po-foot:has(.po-in i) .fuel { max-width: 15px; max-height: 15px; } .screen.ph-auction .mk .po-foot:has(.po-in i) .po-in { gap: 2px; } .screen.ph-auction .mk .po-foot:has(.po-in i) .po-in i { font-size: 9px; }
+/* round 21: checked against the iPad photos of 12 Dec (DEC-114) */
+.rl19-pc { margin-top: 0; padding: 14px 20px 12px; } .rl17-l:empty + .rl19-pc { border-top: 0; }
+/* keep three plants: the marks stand under the cards, so number, fuel and cities stay readable */
+.dsc { align-items: start; } .dsc-b { min-width: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 150px 30px; gap: 6px; } .dsc-b .po { min-width: 0; overflow: hidden; }
+.nw14, .dsc14 { position: static; transform: none; grid-area: 2 / 1; display: grid; place-items: center; padding: 0; font-size: 15px; letter-spacing: .06em; white-space: nowrap; box-shadow: none; } .dsc-b.on14 .nw14 { display: none; }
+.dsc-b .po-foot { padding: 8px 6px; gap: 2px; grid-template-columns: auto minmax(6px, 1fr) auto; } .dsc-b .po-in, .dsc-b .po-out { gap: 3px; } .dsc-b .po-in b, .dsc-b .po-out b { font-size: 22px; } .dsc-b .po-ar { min-width: 0; }
+.dsc-b .po-foot:has(.po-in i) .fuel { width: 15px; height: 15px; } .dsc-b .po-foot:has(.po-in i) .po-in { gap: 2px; } .dsc-b .po-foot:has(.po-in i) .po-in i { font-size: 10px; }
+/* power: three or four plants and the income plate fit without a cut */
+.screen.ph-power .dec:has(.pw-r:nth-child(3)) .pw { gap: 6px; } .screen.ph-power .dec:has(.pw-r:nth-child(3)) .pw-r { min-height: 60px; } .screen.ph-power .dec:has(.pw-r:nth-child(3)) .pw-r .po.sm { height: 60px; } .screen.ph-power .dec:has(.pw-r:nth-child(3)) .pw15-sw { width: 48px; height: 48px; }
+.screen.ph-power .dec:has(.pw-r:nth-child(3)) .pw15-foot { margin-top: 8px; } .screen.ph-power .dec:has(.pw-r:nth-child(3)) .pw14-all { width: 50px; height: 50px; } .screen.ph-power .dec:has(.pw-r:nth-child(3)) .pay.pw16 { min-height: 104px; } .screen.ph-power .dec:has(.pw-r:nth-child(3)) .pw15-i b { font-size: 42px; }
+.screen.ph-power .dec:has(.pw-r:nth-child(4)) .pw { gap: 4px; } .screen.ph-power .dec:has(.pw-r:nth-child(4)) .pw-r, .screen.ph-power .dec:has(.pw-r:nth-child(4)) .pw-r .po.sm { min-height: 0; height: 47px; } .screen.ph-power .dec:has(.pw-r:nth-child(4)) .pw15-sw { width: 40px; height: 40px; } .screen.ph-power .dec:has(.pw-r:nth-child(3)) .po-t { display: none; } /* the fuel stands beside it */
+/* shop: two keys share a narrow card without spilling; the lever fits its row */
+.ws13-p .ps13.ps17 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .ps17-r { grid-template-columns: minmax(28px, 40px) 22px minmax(14px, 1fr) minmax(28px, 40px); }
+.lv16-s { height: 32px; } .lv16-s i { height: 12px; } .rf10.on .lv16-s i { transform: translateY(-14px); }
+/* a rival who bought three or four kinds of fuel: the figures speak, the word gives way */
+.rs19 .rs14 .rs6-b:has(> span:nth-of-type(4)) .lbl { display: none; }
+.dsc-b .po-t { max-width: 66px; line-height: 1.1; }
+.rf10.lv16 { padding-left: 10px; } :lang(de) .ws13-io { font-size: 12px; } :lang(de) .ws13-p .ws13-st { font-size: 10px; padding-left: 5px; padding-right: 5px; }

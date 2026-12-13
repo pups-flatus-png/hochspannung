@@ -150,6 +150,9 @@ export function createEngine(MAP) {
     for (const r of RES) { if (!hf) break; if (r === 'uranium' && !fluxU(p)) continue; const k = Math.min(hf, pool[r] - use[r]); use[r] += k; hf -= k; } if (hf) return null; // flux: any mix, cheapest kinds first
     return { use, cities, powered: Math.min(cities, cityCount(p)) };
   }
+  /* `use` (optional on POWER): the exact units to burn, so a plant can burn its own oil instead of a neighbour's coal */
+  function usePlan(S, p, nums, use) { if (!use) return powerOptions(S, p, nums); const u = Object.fromEntries(RES.map(r => [r, use[r] || 0]));
+    if (RES.some(r => !Number.isInteger(u[r]) || u[r] < 0 || u[r] > p.pool[r])) return null; const o = powerOptions(S, p, nums, u); return o && RES.every(r => o.use[r] === u[r]) ? o : null; }
   function bestPower(S, p) { let best = { nums: [], powered: 0, used: 0 }; const pl = p.plants;
     for (let m = 1; m < (1 << pl.length); m++) { const nums = pl.filter((_, i) => m & (1 << i)); const o = powerOptions(S, p, nums); if (!o) continue; const used = RES.reduce((s, r) => s + o.use[r], 0);
       if (o.powered > best.powered || (o.powered === best.powered && used < best.used)) best = { nums, powered: o.powered, used }; }
@@ -201,7 +204,7 @@ export function createEngine(MAP) {
           cost += o.cost; q.cities.push(c); (T.owners[c] ??= []).push(pid); if (o.jump) q.jumpUsed = true; }
         return yes({ cost }); }
       case 'POWER': { if (S.fsm !== ST.BUREAU) return no('not the bureaucracy'); const nums = a.plants || []; if (new Set(nums).size !== nums.length) return no('plant listed twice');
-        const o = nums.length ? powerOptions(S, p, nums) : { powered: 0 }; if (!o) return no('not enough fuel for that selection');
+        const o = nums.length ? usePlan(S, p, nums, a.use) : { powered: 0 }; if (!o) return no('not enough fuel for that selection');
         if (X.india) { const b = powerOptions(S, p, bestPower(S, p)); if (b && o.powered < b.powered) return no('India: power as many cities as you can'); }
         if (mineOffer(S, p) && typeof a.sell !== 'boolean') return no('decide whether your mines sell uranium'); return yes(); }
       default: return no('unknown action ' + a.type);
@@ -240,7 +243,7 @@ export function createEngine(MAP) {
           p.money -= o.cost; p.cities.push(c); (S.owners[c] ??= []).push(p.id); p.links.push(...path); S.builtRound++; if (o.jump) p.jumpUsed = true;
           E('CityConnected', { pid: p.id, city: c, cost: o.cost, slot: o.slot, conn: o.conn, path, ...(o.jump ? { jump: true } : {}) }); }
         nextSeq(S, E); break; }
-      case 'POWER': { const nums = a.plants || []; const o = nums.length ? powerOptions(S, p, nums) : { use: { coal: 0, oil: 0, garbage: 0, uranium: 0 }, powered: 0 };
+      case 'POWER': { const nums = a.plants || []; const o = nums.length ? usePlan(S, p, nums, a.use) : { use: { coal: 0, oil: 0, garbage: 0, uranium: 0 }, powered: 0 };
         RES.forEach(r => p.pool[r] -= o.use[r]); let inc = PAY[Math.min(o.powered, 20)]; if (S.outage) inc = Math.max(0, inc - 3 * p.cities.length); p.money += inc; p.lastPowered = o.powered; S.powered.push(p.id); if (S.umk) p.sellU = a.sell === true; // Australia: sell or hold, chosen with Power
         if (nums.length) E('PlantFired', { pid: p.id, plants: nums.slice(), used: o.use, powered: o.powered }); E('IncomePaid', { pid: p.id, powered: o.powered, income: inc });
         if (S.powered.length === S.n) finishBureau(S, E); break; }

@@ -3,6 +3,10 @@
    original so switching back restores it. Exact strings first, then patterns for strings with numbers or names.
    shortcut: strings missing from WORDS stay English; add them here when they turn up. */
 const WORDS = {
+  'The table stopped': 'Der Tisch hängt', 'Your game is saved. Try again, or let the computer make this one move.': 'Dein Spiel ist gespeichert. Versuch es noch einmal oder lass den Computer diesen einen Zug machen.', 'Try again': 'Noch einmal versuchen', 'Make this move for me': 'Diesen Zug für mich machen',
+  'Tap the plant you give up, then confirm. Its fuel moves to your other plants if they have room.': 'Tippe auf das Kraftwerk, das du abgibst, dann bestätige. Sein Brennstoff geht auf deine anderen Kraftwerke, wenn dort Platz ist.',
+  'Moves to your other plants:': 'Geht auf deine anderen Kraftwerke:', 'No room, goes back:': 'Kein Platz, geht zurück:', 'Promo cards in this game': 'Promokarten in diesem Spiel', 'Tap one to read it.': 'Tippe eine an, um sie zu lesen.', 'Coal or oil plant': 'Kohle-Öl-Kraftwerk', 'Any fuel plant': 'Flux-Generator', 'Every plant can run': 'Jedes Kraftwerk kann laufen', 'Within your cash': 'Dein Geld reicht',
+  'Off: switch on to fill your cart with the cheapest mix for one round': 'Aus: einschalten füllt den Korb mit der günstigsten Mischung', 'Auctioned, yours to keep': 'Ersteigert, bleibt bei dir', 'Event, once': 'Ereignis, einmalig', 'Standing rule': 'Dauerregel', 'Drops out': 'Steigt aus', 'Passes this round': 'Passt diese Runde', 'stores any fuel': 'lagert jeden Brennstoff', 'any fuel': 'jeder Brennstoff', 'empty': 'leer',
   // menu and setup
   'Play': 'Spielen', 'PLAY': 'SPIELEN', 'New game': 'Neues Spiel', 'New': 'Neu', 'Continue': 'Weiter', 'Menu': 'Menü', 'Back': 'Zurück', 'Close': 'Schließen', 'Cancel': 'Abbrechen', 'Done': 'Fertig', 'Change': 'Ändern', 'Ready': 'Bereit', 'Skip': 'Überspringen',
   'Settings': 'Einstellungen', 'Statistics': 'Statistik', 'How to play': 'Spielanleitung', 'The five steps of a round': 'Die fünf Schritte einer Runde', 'Your games and records': 'Deine Spiele und Rekorde', 'Rivals, pace, names, motion': 'Rivalen, Tempo, Namen, Bewegung',
@@ -47,7 +51,7 @@ const WORDS = {
   'Cheapest mix to run every plant once': 'Günstigste Mischung, um jedes Kraftwerk einmal zu betreiben', 'Cheapest units first · refills after Power': 'Günstigste Einheiten zuerst · Nachschub nach der Stromphase', 'Your plants are full': 'Deine Kraftwerke sind voll',
   'Buy': 'Kaufen', 'You buy': 'Du kaufst', 'Buy nothing': 'Nichts kaufen', 'Confirm purchase': 'Kauf bestätigen', 'Bought': 'Gekauft', 'nothing': 'nichts', 'Your cash': 'Dein Geld', 'YOUR CASH': 'DEIN GELD', 'nothing in the cart': 'nichts im Korb', 'Not enough fuel for that': 'Dafür reicht der Brennstoff nicht',
   'Refill next round': 'Nachschub nächste Runde', 'next round': 'nächste Runde', 'in the market': 'im Markt', 'not burned': 'nicht verbrannt', 'burned': 'verbrannt', 'Your plants don’t burn it': 'Deine Kraftwerke verbrennen das nicht', 'No plants yet: nothing to fuel.': 'Noch keine Kraftwerke: nichts zu befüllen.',
-  'Fuel complete': 'Brennstoff erledigt', 'Everyone has bought fuel': 'Alle haben Brennstoff gekauft', 'Per unit': 'Pro Einheit', 'Next unit': 'Nächste Einheit', 'Units': 'Einheiten', 'Resource': 'Rohstoff', 'Needs fuel': 'Braucht Brennstoff', 'READY': 'BEREIT', 'free': 'frei',
+  'Fuel complete': 'Brennstoff erledigt', 'Everyone has bought fuel': 'Alle haben Brennstoff gekauft', 'Per unit': 'Pro Einheit', 'Next unit': 'Nächste Einheit', 'Units': 'Einheiten', 'Resource': 'Rohstoff', 'Needs fuel': 'Zu wenig', 'READY': 'BEREIT', 'free': 'frei',
   // build
   'Where do you build?': 'Wo baust du?', 'Choose a city': 'Wähle eine Stadt', 'Tap cities on the map or in the list. You can choose several.': 'Tippe Städte auf der Karte oder in der Liste an. Du kannst mehrere wählen.', 'Not enough money for that city': 'Nicht genug Geld für diese Stadt',
   'Everyone has built': 'Alle haben gebaut', 'Your network': 'Dein Netz', 'Network': 'Netz', 'Cities': 'Städte', 'cities': 'Städte', 'CITIES': 'STÄDTE', 'Show map': 'Karte zeigen', 'Hide map': 'Karte verbergen', 'Grow your grid': 'Bau dein Netz aus', 'built this turn': 'in diesem Zug gebaut',
@@ -151,6 +155,7 @@ const PAT = [
   [/^(.+) revealed: extra auction from €10$/, (m, a) => `${w(a)} aufgedeckt: Zusatzversteigerung ab 10 €`],
   [/^(.+) wins the (.+) for €(\d+)$/, (m, a, b, c) => `${w(a)} ersteigert ${w(b)} für ${c} €`],
   [/^Nobody takes the (.+)$/, (m, a) => `Niemand nimmt ${w(a)}`],
+  [/^Confirm · give up plant (.+)$/, (m, a) => `Bestätigen · Kraftwerk ${a} abgeben`],
   [/^Flux generator revealed: plant (.+) leaves the market$/, (m, a) => `Flux-Generator aufgedeckt: Kraftwerk ${a} fällt aus dem Markt`],
   [/^(.+): (\d+) (\w+) (leave|join) the market$/, (m, a, n, r, d) => `${w(a)}: ${n} ${FUEL[r] || r} ${d === 'leave' ? 'verlassen' : 'kommen in'} den Markt`],
   [/^(.+) holds the espionage$/, (m, a) => `${w(a)} hat die Industriespionage`],
@@ -185,6 +190,7 @@ const PAT = [
   [/^(\w+) chooses$/, (m, c) => `${w(c)} wählt`],
   [/^Power (\d+) for$/, (m, a) => `Versorge ${a} für`],
   [/^(\d) (Sun|Network|Fuels|Monument|Market)$/, (m, n, k) => `${n} ${{ Sun: 'Sonne', Network: 'Netz', Fuels: 'Brennstoffe', Monument: 'Monument', Market: 'Markt' }[k]}`],
+  [/^Stage (\d) of 3$/, (m, n) => `Stufe ${n} von 3`], [/^Taxes: you pay €(\d+)$/, (m, n) => `Steuern: du zahlst €${n}`],
   [/^Stage (\d) of 3 · (.+)$/, (m, n, r) => `Stufe ${n} von 3 · ${w(r)}`],
   [/^(\w+) (builds|buys|bids|passes|wins)$/, (m, c, v) => `${w(c)} ${{ builds: 'baut', buys: 'kauft', bids: 'bietet', passes: 'passt', wins: 'gewinnt' }[v]}`],
   [/^(\w+): company card$/, (m, c) => `${w(c)}: Firmenkarte`],

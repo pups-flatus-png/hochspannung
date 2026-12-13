@@ -4,7 +4,7 @@
    The engine holds the rules (engine.js PROMOS); this module only draws the extra auction, the substation pick, the
    chips that say what a company owns, and the one-line notices when a card is revealed. */
 import { PROMOS, PROMO_BY_ID, FLUX } from '../../engine/engine.js';
-import { PAL, CO_BH, coMark, fuel } from './tokens.js';
+import { PAL, RES, CO_BH, coMark, fuel } from './tokens.js';
 
 /* one sign per card, drawn in a 100-unit square: + for one more city, a house for the park, a step back for the contract */
 const SIGN = {
@@ -21,17 +21,17 @@ const SIGN = {
 /* round 19: the card says what kind of card it is (user: the signs alone seemed random) */
 export const KIND = { plant: 'Power plant', auc: 'Auctioned, yours to keep', ev: 'Event, once', perm: 'Standing rule' };
 export const pn = (n) => n === FLUX ? '33⅓' : n; /* the flux generator's number */
-const sign = (k, s) => `<svg class="px-sg" viewBox="0 0 100 100" width="${s}" height="${s}" aria-hidden="true">${SIGN[k]}</svg>`;
+export const sign = (k, s) => `<svg class="px-sg" viewBox="0 0 100 100" width="${s}" height="${s}" aria-hidden="true">${SIGN[k]}</svg>`;
 /* the certificate: same frame and type as the plant poster (.po), paper ground */
 export function promoCard(k, o = {}) { const P = PROMOS[k];
   return `<div class="px16 ${o.size || 'md'}" data-k="${k}"><div class="px-top">${sign(k, o.size === 'sm' ? 34 : 56)}<span class="px-y lbl">${KIND[P.kind]}</span></div>
     <b class="px-n">${P.name}</b><p class="px-t">${P.text}</p></div>`; }
 /* what a company owns: one small chip each */
-export function promoChips(S, p, E) { const c = [];
+export function promoChips(S, p, E, wh) { const c = [];
   if (p.sub != null) c.push(['sub', `Substation on ${pn(p.sub)}`]); else if (p.subPend) c.push(['sub', 'Substation, next plant']);
-  if (p.park) c.push(['park', 'Amusement park']); if (p.contract) c.push(['contract', 'Supply contract']); if (p.store) c.push(['store', 'Warehouse']);
+  if (p.park) c.push(['park', 'Amusement park']); if (p.contract) c.push(['contract', 'Supply contract']); if (p.store) c.push(['store', 'Warehouse', RES.flatMap(r => Array(wh?.[r] || 0).fill(fuel(r, 16))).join('') || '<em>empty</em>']);
   if (S.spy === p.id) c.push(['spy', S.deck.length ? `Next card: ${S.deck[0] === 99 ? 'Step 3' : PROMO_BY_ID[S.deck[0]] && S.deck[0] !== FLUX ? PROMOS[PROMO_BY_ID[S.deck[0]]].name : pn(S.deck[0])}` : 'Espionage']);
-  return c.length ? `<ul class="pxc16">${c.map(([k, t]) => `<li><button data-pk="${k}" aria-label="${t}: what it does">${sign(k, 18)}<span>${t}</span></button></li>`).join('')}</ul>` : ''; }
+  return c.length ? `<ul class="pxc16">${c.map(([k, t, x = '']) => `<li><button data-pk="${k}" aria-label="${t}: what it does">${sign(k, 18)}<span>${t}</span>${x}</button></li>`).join('')}</ul>` : ''; }
 /* round 19: every promo chip in the game opens its card, so the rule is never more than a tap away */
 export const promoList = (keys) => `<ul class="pxc16 pxl19">${keys.map(k => `<li><button data-pk="${k}" aria-label="${PROMOS[k].name}: what it does">${sign(k, 18)}<span>${PROMOS[k].name}</span></button></li>`).join('')}</ul>`;
 export function promoInfo(host, k, at) { host.querySelector('.pi19')?.remove(); const hr = host.getBoundingClientRect(), z = hr.width / host.offsetWidth || 1, r = at.getBoundingClientRect();
@@ -57,10 +57,10 @@ export function promoNote(e, S) { const who = (pid) => CO_BH[S.players[pid].co].
 
 /* the extra auction and the substation pick: a panel over the table while the card is open.
    draw() returns true while a promo decision is pending (so the phase screen does not draw its own controls). */
-export function promoPanel({ root, C, ME, human, poster }) { let el = null, bid = 10, card = null;
+export function promoPanel({ root, C, me, human, poster }) { let el = null, bid = 10, card = null;
   const h = (cls, html) => { const e = document.createElement('div'); e.className = cls; e.innerHTML = html; return e; };
   function close() { if (!el) return; const x = el; el = null; card = null; x.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'both' }).finished.then(() => x.remove()); }
-  function draw() { const S = C.ES; const x = S.xauc, pick = S.subPick;
+  function draw() { const S = C.ES, ME = me(); /* hot-seat: whoever holds the iPad now */ const x = S.xauc, pick = S.subPick;
     if (!x && pick == null) { close(); return false; }
     const mine = (x ? x.bidders[x.turn] : pick) === ME, k = x ? PROMO_BY_ID[x.card] : 'sub';
     if (!el) { el = h('xa16', ''); el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); root.appendChild(el); el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, fill: 'both' }); }
@@ -80,7 +80,7 @@ export function promoPanel({ root, C, ME, human, poster }) { let el = null, bid 
     el.innerHTML = `<div class="xa-card">${body}</div>`;
     if (mine) { const q = (s) => el.querySelector(s);
       if (x) { q('.xa-m').onclick = () => { bid--; draw(); }; q('.xa-p').onclick = () => { bid++; draw(); };
-        q('.xa-raise').onclick = () => human({ type: 'XRAISE', bid }); q('.xa-drop').onclick = () => human({ type: 'XDROP' }); setTimeout(() => q('.xa-raise')?.focus({ preventScroll: true }), 30); }
+        q('.xa-raise').onclick = () => human({ type: 'XRAISE', bid }); q('.xa-drop').onclick = () => human({ type: 'XDROP' }); setTimeout(() => el?.querySelector('.xa-raise')?.focus({ preventScroll: true }), 30); }
       else el.querySelectorAll('.xa-pk').forEach(b => b.onclick = () => human({ type: 'SUBPICK', plant: Number(b.dataset.n) })); }
     return true; }
   return { draw, close };

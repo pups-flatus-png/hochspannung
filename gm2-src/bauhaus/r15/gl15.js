@@ -297,8 +297,15 @@ function prog(gl, vs, fs) {
   return { p, u };
 }
 
+let learned = 2;
 export function createRenderer(canvas, opt = {}) {
-  const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!opt.preserve });
+  if (!opt.none) try { return renderer(canvas, opt, canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!opt.preserve })); } catch (e) { console.warn('no 3D board:', e.message); }
+  return renderer(canvas, opt, NOGL); }
+/* no WebGL2 to be had (an iPad short of memory hands out null): everything but the picture keeps working, so the game goes on;
+   the next phase screen asks for a context again */
+const NOGL = new Proxy({}, { get: (_, k) => k === 'none' ? true : k === 'getExtension' ? () => null : k === 'getParameter' ? () => 2048 : k === 'getShaderParameter' ? () => true : k === 'getProgramParameter' ? (p, x) => x === 'ACTIVE_UNIFORMS' ? 0 : true
+  : /^[A-Z0-9_]+$/.test(String(k)) ? k : /^create/.test(String(k)) ? () => ({}) : () => null });
+function renderer(canvas, opt, gl) {
   if (!gl) throw new Error('WebGL2 not available');
   /* round 18 (q33): iPad Safari drops a WebGL context under memory pressure and the board went blank but for its HTML;
      the game remounts the screen on this event (game.js) */
@@ -383,14 +390,16 @@ export function createRenderer(canvas, opt = {}) {
   R.vp = M4.id();
   if ('ResizeObserver' in window) { const ro = new ResizeObserver(() => R.resize()); ro.observe(canvas); R._ro = ro; }
   /* round 15: a phase screen is thrown away after use; losing the context frees every buffer, texture and framebuffer at once */
-  R.destroy = () => { gone = true; cancelAnimationFrame(raf); raf = 0; R.animating = 0; R.invalidate = () => {}; R._ro?.disconnect(); gl.getExtension('WEBGL_lose_context')?.loseContext(); };
+  R.destroy = () => { gone = true; cancelAnimationFrame(raf); raf = 0; R.animating = 0; R.invalidate = R.resize = () => {}; R._ro?.disconnect(); gl.getExtension('WEBGL_lose_context')?.loseContext(); canvas.width = canvas.height = 1; }; /* 1 px: Safari keeps the drawing buffer until then */
+  /* the last picture as a plain 2D canvas in the board's place, and the context with its ~150 MB given back */
+  R.still = () => { if (gone || gl.none) return; R.onFrame = null; render(performance.now()); const c = canvas.cloneNode(); c.width = canvas.width; c.height = canvas.height; c.getContext('2d').drawImage(canvas, 0, 0); canvas.replaceWith(c); R.destroy(); };
 
   /* adaptive resolution: if continuous animation runs well under 50 fps, step the pixel-ratio cap down (2 → 1) so
      older iPads and iPhones keep the motion fluid. shortcut: never steps back up; add hysteresis if quality must recover */
-  const gov = { last: 0, iv: [] };
+  const gov = { last: 0, iv: [] }; opt.maxDpr = Math.min(opt.maxDpr || 2, learned); /* what one screen learned holds for the next ones */
   function govern(t) { const d = t - gov.last; gov.last = t; if (!(d > 0 && d < 100) || opt.adaptive === false) return; gov.iv.push(d);
-    if (gov.iv.length < 45) return; const m = gov.iv.sort((a, b) => a - b)[22]; gov.iv = [];
-    const cap = opt.maxDpr || 2; if (m > 21 && cap > 1 && Math.min(devicePixelRatio || 1, cap) > 1) { opt.maxDpr = Math.max(1, cap - .25); gov.pend = true; } }
+    if (gov.iv.length < 30) return; const m = gov.iv.sort((a, b) => a - b)[22]; gov.iv = []; /* the 75th percentile: one slow frame in four already reads as stutter */
+    const cap = opt.maxDpr || 2; if (m > 21 && cap > 1 && Math.min(devicePixelRatio || 1, cap) > 1) { opt.maxDpr = learned = Math.max(1, cap - .25); gov.pend = true; } }
   function frame(t) {
     raf = 0; const t0 = performance.now(); govern(t);
     if (gov.pend && R.animating === 0) { gov.pend = false; R.resize(); } /* reallocating the buffers stalls a frame: never mid-motion */
@@ -406,18 +415,25 @@ export function createRenderer(canvas, opt = {}) {
     gl.bindBuffer(gl.ARRAY_BUFFER, mesh.ib);
     if (mesh.cap < d.length) { gl.bufferData(gl.ARRAY_BUFFER, d, gl.DYNAMIC_DRAW); mesh.cap = d.length; } else gl.bufferSubData(gl.ARRAY_BUFFER, 0, d, 0, o);
   }
+  /* the shadow pass draws the whole board a second time; it is needed only when the light box, a piece or a region moved */
+  let shKey = new Float32Array(0), shN = -1, shLast = [];
+  function shadowStale(lvp, opaque) { const ms = [], k = [...lvp, R.liftOn, R.cityN, ...R.lift, ...R.cities, grooveU.min, grooveU.range, ...grooveU.box];
+    for (const [mesh, list] of opaque) { ms.push(mesh, list.length); for (const it of list) { for (let i = 0; i < 16; i++) k.push(it.m[i]); k.push(it.ex[0], it.ex[1], it.ex[2], it.ex[3]); } }
+    let same = k.length === shN && ms.length === shLast.length && ms.every((m, i) => m === shLast[i]); if (shKey.length < k.length) shKey = new Float32Array(k.length * 2);
+    for (let i = 0; i < k.length; i++) { const v = Math.fround(k[i]); if (shKey[i] !== v) { same = false; shKey[i] = v; } }
+    shN = k.length; shLast = ms; if (same) return false; stats.shadows = (stats.shadows || 0) + 1; return true; }
   const NEAR = .05, FAR = 60, GLOWM = new Set([8, 10, 11, 12, 13, 14]), GS = HDR ? 1 : 1 / 16; /* RGBA8 fallback stores the light buffer scaled down */
   function render(t) {
     const L = R.look; if (!L) return; const c = R.cam;
     const W = canvas.width, H = canvas.height; const eye = R.eye();
-    const proj = M4.persp(c.fov, W / H, NEAR, FAR); const view = M4.look(eye, [c.tx, c.ty, c.tz], [0, 1, 0]); R.vp = M4.mul(proj, view);
+    const proj = M4.persp(c.fov, W / H, NEAR, FAR); const view = M4.look(eye, [c.tx, c.ty, c.tz], [0, 1, 0]); R.vp = M4.mul(proj, view); if (gl.none) return;
     const opaque = new Map(), trans = new Map(), glow = new Map(), put = (g, it) => { if (!g.has(it.mesh)) g.set(it.mesh, []); g.get(it.mesh).push(it); };
     for (const it of items) { if (!it.visible || it.ex[1] <= 0.001) continue; const m = Math.round(it.ex[3]);
       if (GLOWM.has(m)) { put(glow, it); continue; } /* lights go only to the light pass */
       put(it.ex[1] < 0.999 || m === 7 || m === 15 ? trans : opaque, it); if (m === 9 && it.ex[0] > 0) put(glow, it); } /* a live filament: body in the scene, emission in the light pass */
     /* light frustum: follows the camera target, sized in steps to what is on screen, snapped to whole texels so edges never crawl */
-    const ld = L.ldir, span = Math.pow(1.2, Math.ceil(Math.log(Math.max(1.2, c.dist * (L.shadowFit ?? .62))) / Math.log(1.2)));
-    const lview0 = M4.look([-ld[0], -ld[1], -ld[2]], [0, 0, 0], [0, 1, 0]); const tl = M4.xf(lview0, [c.tx, 0, c.tz]); const tx = 2 * span / SHN;
+    const ld = L.ldir, span = Math.pow(1.2, Math.ceil(Math.log(Math.max(1.2, c.dist * (L.shadowFit ?? .62) * 1.06)) / Math.log(1.2))); /* 1.06: room for the coarse steps below */
+    const lview0 = M4.look([-ld[0], -ld[1], -ld[2]], [0, 0, 0], [0, 1, 0]); const tl = M4.xf(lview0, [c.tx, 0, c.tz]); const tx = 2 * span / SHN * Math.round(SHN / 16); /* whole-texel steps an eighth of the box wide: while the camera flies, most frames keep the shadow map they have */
     const lc = M4.xf(M4.inv(lview0), [Math.round(tl[0] / tx) * tx, Math.round(tl[1] / tx) * tx, tl[2]]);
     const leye = [lc[0] - ld[0] * 8, lc[1] - ld[1] * 8, lc[2] - ld[2] * 8];
     const lvp = M4.mul(M4.ortho(-span, span, -span, span, .5, 16), M4.look(leye, lc, [0, 1, 0]));
@@ -425,7 +441,7 @@ export function createRenderer(canvas, opt = {}) {
     gl.bindVertexArray(null);
     const setGroove = (u, unit) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, grooveTex); gl.uniform1i(u.uGroove, unit);
       gl.uniform4fv(u.uGBox, grooveU.box); gl.uniform1f(u.uGMin, grooveU.min); gl.uniform1f(u.uGRange, grooveU.range); };
-    {
+    if (shadowStale(lvp, opaque)) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, shFB); gl.viewport(0, 0, SHN, SHN); gl.clear(gl.DEPTH_BUFFER_BIT);
       gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.colorMask(false, false, false, false); gl.useProgram(PS.p); gl.uniformMatrix4fv(PS.u.uLVP, false, lvp); setGroove(PS.u, 2); gl.uniform4fv(PS.u.uCity, R.cities); gl.uniform1i(PS.u.uCityN, R.cityN); gl.uniform1fv(PS.u.uLift, R.lift); gl.uniform1f(PS.u.uLiftOn, R.liftOn);
       gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2);
