@@ -1,11 +1,9 @@
-/* Setup step 5, "Which regions are in play?" (10 Dec, DEC-053). The map is the hero: regions in play rise in full pigment on an
-   ink edge and offset shadow, regions out of play sink grey (DEC-034). Beside it: one big count, one state tile, the region
+/* Setup step 5, "Which regions are in play?" (10 Dec, DEC-053). The map is the hero: regions in play show in full pigment, flat, regions out of play sink grey (DEC-034). Beside it: one big count, one state tile, the region
    keys, one shuffle block. */
 .rg17 { display: grid; grid-template-columns: 516px minmax(0, 1fr); gap: 28px; align-items: start; }
 .rg17-map { background: var(--paper2); box-shadow: inset 0 0 0 3px var(--ink), 10px 10px 0 var(--ink); padding: 8px; line-height: 0; }
 .rg17-map svg { display: block; width: 500px; height: 500px; overflow: visible; }
 .rg17-map [data-reg] { cursor: pointer; }
-.rg17-map .sil-up { filter: drop-shadow(2px 0 0 var(--ink)) drop-shadow(-2px 0 0 var(--ink)) drop-shadow(0 2px 0 var(--ink)) drop-shadow(0 -2px 0 var(--ink)) drop-shadow(6px 6px 0 var(--ink)); }
 .rg17-side { display: grid; gap: 14px; align-content: start; }
 
 /* the count: one figure, red until enough regions are in play */
