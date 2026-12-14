@@ -632,7 +632,7 @@ export function mountScreen(host, o = {}) {
         const st = h('div', 'ps13', `<button data-d="-1" aria-label="One fuel less for plant ${n}"${k ? '' : ' disabled'}>−</button><b class="num" aria-live="polite">${k}</b><button data-d="1" aria-label="One fuel more for plant ${n}">+</button>`); st.setAttribute('role', 'group');
         st.querySelectorAll('button').forEach(btn => btn.onclick = (e) => { e.stopPropagation(); if (!stepPlant(n, +btn.dataset.d)) A(btn, [{ transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'none' }], 200); });
         st.addEventListener('keydown', (e) => e.stopPropagation()); po.appendChild(st); });
-      if (mine) dec.querySelector('.rf10-t > span')?.replaceChildren(isOne && RES.some(r => one[r]) ? 'On: the cheapest mix to run every plant once is in your cart' : 'Off: switch on to fill your cart with the cheapest mix for one round');
+      if (mine) dec.querySelector('.rf10-t > span')?.replaceChildren(IND ? 'India: one unit per turn. Confirm, then buy the next.' : isOne && RES.some(r => one[r]) ? 'On: the cheapest mix to run every plant once is in your cart' : 'Off: switch on to fill your cart with the cheapest mix for one round');
       if (rsm) { rsm({ root, dec, desk, strip, commit, snap }); setTimeout(printScale, 460); }
       else if (rsmB) rsmB({ root, dec, desk, strip, commit, snap }); /* resource studio only: your shop turns back to the rivals' market */
       else if (turn) { T._turn = turn19(face, shop19 ? 1 : -1); if (shop19) setTimeout(printScale, 620 / sp()); }
