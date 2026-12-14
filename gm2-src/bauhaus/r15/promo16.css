@@ -38,3 +38,13 @@
 .bh3 .su10-c .su16-pr .su16-st { font-family: var(--f-n); font-weight: 700; font-size: 16px; min-width: 64px; text-align: center; padding: 8px 0; border: 3px solid var(--ink); }
 .bh3 .su10-c .su16-pr[aria-pressed="true"] .su16-st { background: var(--ink); color: var(--paper); }
 .xa16 .xa-drop { background: var(--paper); border: 3px solid var(--ink); color: var(--ink); }
+
+/* GM-46: the card's effect, under the phase rail until you close it */
+.pn19 { position: absolute; z-index: 55; left: 22px; top: 96px; width: 400px; max-height: calc(100% - 120px); overflow: auto; background: var(--white); box-shadow: 0 0 0 3px var(--ink); }
+.pn19 ul, .pn19-h ul { list-style: none; margin: 0; padding: 0; }
+.pn19-f { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 14px; align-items: start; padding: 14px 16px; }
+.pn19-f + .pn19-f { border-top: 3px solid var(--ink); }
+.pn19-f > div { display: grid; gap: 4px; } .pn19-f > div > b { font: 700 19px/1.15 var(--f-d); } .pn19-f > div > span { font-size: 15px; line-height: 1.35; }
+.pn19-f ul li { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 8px; align-items: center; min-height: 26px; font-size: 15px; } .pn19-f ul li b { font-size: 18px; color: var(--red); }
+.pn19 button.pn19-x { display: block; width: 100%; min-height: 48px; border: 0; background: var(--ink); color: var(--white); font: 700 16px var(--f-d); cursor: pointer; }
+.pn19-h .pn19-f { padding: 8px 0 12px; } .pn19-r { padding-top: 8px; border-top: 1px solid var(--paper3); }

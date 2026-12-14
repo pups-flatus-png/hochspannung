@@ -81,3 +81,9 @@
 .rc19 li b:last-child, .rc19 p b { font-size: 16px; }
 .rc19 p { display: flex; justify-content: space-between; align-items: baseline; margin: 0; padding-top: 6px; border-top: 2px solid var(--ink); font-weight: 700; }
 .rs19 .desk.m19:not(.sum13) > .commit .endph .lbl { display: none; }
+/* GM-43 (DEC-142): at the end of the fuel phase the done-line and Undo take their own row, and Build gets the full width below */
+.screen.ph-resources .desk > .commit.endc { grid-template-columns: minmax(0, 1fr) !important; gap: 8px; }
+.screen.ph-resources .commit.endc .endph { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px; min-width: 0; }
+.screen.ph-resources .commit.endc .endph .lbl { display: none; }
+.screen.ph-resources .commit.endc .un18 { margin: 0; }
+.screen.ph-resources .commit.endc .endph-go { justify-content: center; min-height: 62px; height: auto; }

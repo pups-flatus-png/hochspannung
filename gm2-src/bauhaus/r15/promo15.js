@@ -55,6 +55,23 @@ export function promoNote(e, S) { const who = (pid) => CO_BH[S.players[pid].co].
     case 'SubstationAttached': return `${who(e.pid)} attaches the substation to plant ${pn(e.plant)}`;
   } return null; }
 
+/* GM-46 (DEC-142): what a promo card just did stays on screen until you close it, and stays on record under Rules.
+   Both read the events the engine already logs: one entry per card, taxes as one row per company. */
+const KEY_OF = { TaxPaid: () => 'tax', SpyGiven: () => 'spy', SubstationAttached: () => 'sub' };
+const factsOf = (evs, S) => { const out = []; let tax = null;
+  for (const e of evs) { const k = KEY_OF[e.type]?.() || (/^Promo/.test(e.type) ? e.promo : null); if (!k) continue;
+    if (e.type === 'TaxPaid') { if (!tax) out.push(tax = { k, rows: [] }); tax.rows.push(e); } else out.push({ k, line: promoNote(e, S) }); }
+  return out; };
+const factHTML = (f, S) => `<li class="pn19-f">${sign(f.k, 44)}<div><b>${PROMOS[f.k].name}</b>${f.line ? `<span>${f.line}</span>` : ''}${f.rows ? `<ul>${f.rows.map(e => `<li>${coMark(S.players[e.pid].co, 18)}<span>${CO_BH[S.players[e.pid].co].name}</span><b class="num">−€${e.tax}</b></li>`).join('')}</ul>` : ''}</div></li>`;
+export function promoNotice(host, evs, S) { const facts = factsOf(evs, S); if (!facts.length) return;
+  let el = host.querySelector('.pn19'); if (!el) { el = document.createElement('div'); el.className = 'pn19'; el.setAttribute('role', 'status'); el.innerHTML = '<ul></ul><button class="pn19-x">Got it</button>'; host.appendChild(el);
+    el.querySelector('.pn19-x').onclick = () => el.animate([{ clipPath: 'inset(0 0 0 0)' }, { clipPath: 'inset(0 0 100% 0)' }], { duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 200, easing: 'cubic-bezier(.4,0,1,1)', fill: 'both' }).finished.then(() => el.remove()); }
+  el.querySelector('ul').insertAdjacentHTML('beforeend', facts.map(f => factHTML(f, S)).join(''));
+  el.lastElementChild.previousElementSibling.lastElementChild.animate([{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 320, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' }); }
+/* this round and the one before, newest first */
+export function promoHistory(log, S) { const rows = log.filter(x => x.round >= S.round - 1).flatMap(x => factsOf(x.ev, S).map(f => ({ ...f, round: x.round })));
+  return rows.length ? `<div class="rl19-pc pn19-h"><b>What the cards did</b><ul>${rows.reverse().map(f => `<li class="pn19-r"><span class="lbl">Round ${f.round}</span></li>${factHTML(f, S)}`).join('')}</ul></div>` : ''; }
+
 /* the extra auction and the substation pick: a panel over the table while the card is open.
    draw() returns true while a promo decision is pending (so the phase screen does not draw its own controls). */
 export function promoPanel({ root, C, me, human, poster }) { let el = null, bid = 10, card = null;
@@ -68,9 +85,9 @@ export function promoPanel({ root, C, me, human, poster }) { let el = null, bid 
     let body;
     if (x) { const min = Math.max(10, x.bid + 1); bid = Math.max(bid, min); const cash = S.players[ME].money;
       body = `<div class="xa-l">${promoCard(k)}</div><div class="xa-r"><span class="lbl">Extra auction</span>
-        <div class="xa-bid"><span class="lbl">${x.high == null ? 'Opens at' : 'High bid'}</span><b class="num">€${x.high == null ? 10 : x.bid}</b>${x.high != null ? `<span class="xa-hi">${coMark(S.players[x.high].co, 26)}${CO_BH[S.players[x.high].co].name}</span>` : ''}</div>
+        <div class="xa-bid"><span class="lbl">${x.high == null ? 'Opens at' : 'High bid'}</span><b class="num" data-roll="xhigh">€${x.high == null ? 10 : x.bid}</b>${x.high != null ? `<span class="xa-hi">${coMark(S.players[x.high].co, 26)}${CO_BH[S.players[x.high].co].name}</span>` : ''}</div>
         <ol class="xa-who" aria-label="Bidders">${S.players.map(p => { const inn = x.bidders.includes(p.id); return `<li class="${inn ? '' : 'out'}${x.bidders[x.turn] === p.id ? ' now' : ''}" title="${CO_BH[p.co].name}">${coMark(p.co, 30)}</li>`; }).join('')}</ol>
-        ${mine ? `<div class="xa-step"><button class="xa-m" aria-label="Lower bid"${bid <= min ? ' disabled' : ''}>−</button><b class="num">€${bid}</b><button class="xa-p" aria-label="Raise bid"${bid + 1 > cash ? ' disabled' : ''}>+</button></div>
+        ${mine ? `<div class="xa-step"><button class="xa-m" aria-label="Lower bid"${bid <= min ? ' disabled' : ''}>−</button><b class="num" data-roll="xbid">€${bid}</b><button class="xa-p" aria-label="Raise bid"${bid + 1 > cash ? ' disabled' : ''}>+</button></div>
           <div class="xa-go"><button class="btn xa-drop">Pass</button><button class="btn go xa-raise"${bid > cash ? ' disabled' : ''}>Bid €${bid}</button></div>`
           : `<p class="xa-wait">${CO_BH[S.players[x.bidders[x.turn]].co].name} is deciding</p>`}</div>`; }
     else { const p = S.players[pick];

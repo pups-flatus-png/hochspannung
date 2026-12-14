@@ -510,3 +510,14 @@
 .lr15c b { font-size: 34px; line-height: 1; } .lr15c.drop { animation: lr15 .45s cubic-bezier(.7, 0, .2, 1) backwards; } @keyframes lr15 { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
 .lr15p { position: absolute; left: 14px; bottom: 14px; z-index: 5; padding: 10px 14px; background: #161616; color: #EEEDE8; font: 700 16px/1 var(--f-d); text-transform: uppercase; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .lr15c.drop { animation: none; } }
+/* GM-42: the counter's digits. clip-path, not overflow, so the figure keeps its baseline */
+rl-d { display: inline-block; position: relative; clip-path: inset(0); }
+rl-s { position: absolute; left: 0; right: 0; top: 0; }
+rl-i { display: block; text-align: center; height: 1lh; }
+/* GM-47 (DEC-142): the figure and the three keys are four separate things; the keys are one family, +5 the yellow one */
+.screen .bid9 .b14-w { background: none !important; gap: 12px; }
+.screen .bid9 .b14-w .b14-v { background: var(--ink); color: var(--white); }
+.screen .bid9.lead .b14-w .b14-v { background: var(--red); }
+.screen .bid9 .b14-w .pm18 { gap: 6px; }
+.screen .bid9 .b14-w .pm18 .b-st { width: 56px; background: var(--white) !important; color: var(--ink) !important; box-shadow: inset 0 0 0 2.5px var(--ink); }
+.screen .bid9 .b14-w .pm18 .b-st.p5 { background: var(--yellow) !important; box-shadow: inset 0 0 0 2.5px var(--ink); }

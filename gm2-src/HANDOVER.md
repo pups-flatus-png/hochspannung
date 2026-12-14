@@ -1,6 +1,7 @@
 # Grid Master 2 – Übergabe
 
 Stand: 14.12.2026. Momentaufnahme; Details stehen in den verlinkten Dokumenten. Pfade relativ zu `hochspannung/gm2-src/`, wenn nicht anders angegeben.
+- **Local, not published:** backlog batch GM-42 to GM-47 (DEC-142): counter `roll15.js`, promo notice in `promo15.js`; GM-45 waits for the user's layout choice.
 
 ## Aktive Version
 - **Spiel:** `game15.html` (lädt `bauhaus/r15/*`). iPad, Querformat, PWA, ohne Ton. 19 Karten.
