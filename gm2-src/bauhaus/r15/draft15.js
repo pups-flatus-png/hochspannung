@@ -1,7 +1,7 @@
-/* DEC-119: the opening "Line, outline, body" (Opening Studio no. 4, REF-007, P-M02, P-M06).
-   One ink line becomes the outline of Germany, the outline becomes a slab, the grid is drafted onto it and current
-   runs out from one plant. The first tap carries the same map into the "New game" door of the menu, with no cut.
-   A tap while it draws skips to the end. Reduced motion shows the finished sheet. */
+/* DEC-134 (replaces DEC-119, keeps its drawing): a red square turns once and takes its place as the plant in Essen; the
+   grid grows out from it while the country appears around it; the map slides right and opens up the title. The first
+   tap carries the same map into the "New game" door of the menu, with no cut. A tap while it draws skips to the end.
+   Reduced motion shows the finished sheet. */
 import { D } from '../../studio/director.js';
 import { GERMANY as DE } from './mapdata.js';
 import { HC } from './home.js';
@@ -23,13 +23,12 @@ function sheet() {
   const dist = { [src]: 0 }, q = [src];
   while (q.length) { const a = q.shift(); for (const [x, y] of DE.edges) { const b = x === a ? y : y === a ? x : null; if (b && dist[b] == null) { dist[b] = dist[a] + 1; q.push(b); } } }
   const d = (id) => dist[id] ?? 9, box = (id, r, f) => `<rect x="${at[id][0] - r}" y="${at[id][1] - r}" width="${2 * r}" height="${2 * r}" fill="${f}" data-d="${d(id)}"/>`;
-  return `<svg class="d15-l" viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="M60 690H${W - 60}" pathLength="1"/></svg>
-    <svg class="d15-map" viewBox="0 0 ${W} ${H}" aria-hidden="true"><defs><filter id="d15b"><feGaussianBlur stdDeviation="10"/></filter></defs>
+  return `<svg class="d15-map" viewBox="0 0 ${W} ${H}" aria-hidden="true"><defs><filter id="d15b"><feGaussianBlur stdDeviation="10"/></filter></defs>
       <path class="d15-sh" d="${land}" transform="translate(12 26)" filter="url(#d15b)"/><g class="d15-side"><path d="${land}" transform="translate(0 14)"/></g>
-      <path class="d15-fill" d="${land}"/><path class="d15-out" d="${land}" pathLength="1"/>
+      <g class="d15-land"><path class="d15-fill" d="${land}"/><path class="d15-out" d="${land}" pathLength="1"/></g>
       <g class="d15-net">${DE.edges.map(([a, b]) => `<path d="M${at[a]}L${at[b]}" pathLength="1" data-d="${Math.min(d(a), d(b))}"/>`).join('')}</g>
       <g class="d15-city">${DE.cities.map(c => box(c.id, 6, HC.paper)).join('')}</g>
-      <g class="d15-lit">${DE.cities.filter(c => c.id !== src && d(c.id) <= 3).map(c => box(c.id, 6, HC.yellow)).join('')}${box(src, 10, HC.red)}</g></svg>`;
+      <g class="d15-lit">${DE.cities.filter(c => c.id !== src && d(c.id) <= 3).map(c => box(c.id, 6, HC.yellow)).join('')}${box(src, 10, HC.red).replace('<rect', '<rect class="d15-src"')}</g></svg>`;
 }
 
 export function mountDraft(root, o = {}) {
@@ -45,17 +44,21 @@ export function mountDraft(root, o = {}) {
   const st = { el, live: true, done: false };
   st.finish = () => { if (st.done) return; st.done = true; runs.forEach(a => a.finish()); if (!D.reduced && !o.still) $('.d15-hint').classList.add('on'); };
   st.destroy = () => { st.live = false; el.remove(); };
-  const ln = $('.d15-l path');
-  if (D.reduced || o.still) { ln.remove(); st.finish(); }
+  if (D.reduced || o.still) st.finish();
   else {
-    A(ln, DASH, 600); A($('.d15-l'), [{ clipPath: 'inset(0)' }, { clipPath: 'inset(0 0 0 100%)' }], 700, 900, 'cubic-bezier(.5,0,.9,.4)');
-    A($('.d15-out'), DASH, 1000, 700);
-    A($('.d15-fill'), [{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0)' }], 500, 1600);
-    A($('.d15-side'), [{ transform: 'translateY(-14px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 450, 1900); A($('.d15-sh'), SHOW, 450, 1950);
-    $$('.d15-net path').forEach(e => A(e, DASH, 260, 2300 + e.dataset.d * 70)); $$('.d15-city rect').forEach(e => A(e, SHOW, 160, 2400 + e.dataset.d * 70));
-    A($('.d15-dim'), WIPE, 600, 2600); A($('.d15-wo'), WIPE, 700, 2700); A($('.d15-wf'), WIPE, 600, 3400);
-    $$('.d15-lit rect').forEach(e => A(e, SHOW, 180, 3300 + e.dataset.d * 160)); A($('.d15-tag'), SHOW, 300, 3900);
-    A($('.d15-hint'), SHOW, 400, 4200); runs[runs.length - 1].finished.then(st.finish, () => {});
+    /* until the slide the map stands in the middle of the sheet */
+    const mid = W / 2 - (BOX[0] + BOX[2] / 2), src = $('.d15-src'), x = +src.getAttribute('x') + 10, y = +src.getAttribute('y') + 10;
+    const at = (s, r) => `translate(${W / 2 - mid - x}px, ${H / 2 - y}px) scale(${s}) rotate(${r}deg)`;
+    A(src, [{ transform: at(0, -90) }, { transform: at(3.2, 0), offset: .45 }, { transform: at(3.2, 0), offset: .6 }, { transform: 'none' }], 1100, 0, MECH);
+    A($('.d15-map'), [{ transform: `translateX(${mid}px)` }, { transform: 'none' }], 700, 3400, MECH);
+    $$('.d15-net path').forEach(e => A(e, DASH, 320, 1100 + e.dataset.d * 180)); $$('.d15-city rect').forEach(e => A(e, SHOW, 160, 1300 + e.dataset.d * 180));
+    A($('.d15-land'), [{ clipPath: `circle(0px at ${x}px ${y}px) view-box` }, { clipPath: `circle(${H}px at ${x}px ${y}px) view-box` }], 1600, 1500, 'cubic-bezier(.4,0,.2,1)');
+    A($('.d15-out'), DASH, 1400, 1600);
+    A($('.d15-side'), [{ transform: 'translateY(-14px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 450, 2800); A($('.d15-sh'), SHOW, 450, 2850);
+    $$('.d15-lit rect:not(.d15-src)').forEach(e => A(e, SHOW, 180, 2600 + e.dataset.d * 160));
+    A($('.d15-wo'), WIPE, 700, 3550, MECH); A($('.d15-dim'), WIPE, 600, 3900); A($('.d15-wf'), WIPE, 600, 4100);
+    A($('.d15-tag'), SHOW, 300, 4500);
+    A($('.d15-hint'), SHOW, 400, 4700); runs[runs.length - 1].finished.then(st.finish, () => {});
   }
   el.onclick = () => st.done ? o.onPlay?.() : st.finish();
   return st;
