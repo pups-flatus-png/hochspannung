@@ -242,7 +242,7 @@ export function mountStart(host, o = {}) {
   const dRes = (r) => r ? (r.win ? `won in round ${r.round}` : `${r.rank}. place, ${r.cities} cities`) : null;
   const dInfo = () => { const D0 = readStats()?.daily || {}, ks = Object.keys(D0).filter(k => k !== dKey).sort(), prev = ks.length ? D0[ks[ks.length - 1]] : null;
     return { label: `${day.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} · ${dMap.name} · 3 Expert rivals`, today: D0[dKey] ? `Today: ${dRes(D0[dKey])}${prev ? ` · last time: ${dRes(prev)}` : ''}` : prev ? `Last time: ${dRes(prev)}` : '' }; };
-  const makeMenu = (delay = 0) => { menu = mountMenu(root, { still: o.still, delay, logo, resume: rs, quick: true, daily: dInfo(), onQuick: quick, onDaily: daily, scen: `${SCEN.length} short games with a brief`, onScen: () => { T.panel = panel(root, 'scen', { onPick: scen }); }, onNew: () => openSetup(), onResume: () => o.onResume?.(), onQuit: () => o.onQuit?.(),
+  const makeMenu = (delay = 0) => { menu = mountMenu(root, { still: o.still, delay, logo, resume: rs, daily: dInfo(), onQuick: quick, onDaily: daily, onScen: scen, onNew: () => openSetup(), onResume: () => o.onResume?.(), onQuit: () => o.onQuit?.(),
     onGo: (k) => { T.panel = panel(root, k, { prefs: o.prefs, onChange: (k2, v) => { if (k2 === 'level') setup.level = v; o.onPrefs?.(k2, v); } }); } }); T.menu = menu; return menu; };
   if (o.poster || (!HOME.seen && !o.menu)) { HOME.seen = true;
     poster = mountPrint(root, { still: o.still, variant: o.prefs?.opening, onPlay: async () => { if (T.going) return; T.going = true; await morphPrint(root, poster, makeMenu); poster = null; } }); T.poster = poster; }

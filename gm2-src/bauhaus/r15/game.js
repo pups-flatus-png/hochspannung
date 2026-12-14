@@ -40,9 +40,13 @@ export function mountGame(host, o = {}) {
     catch { C = null; LS.del('gm2-14-save'); return false; } };
   const resumeInfo = () => { let ES = C && phaseOf(C.ES) !== 'over' ? C.ES : LS.get('gm2-14-save')?.ES; if (!ES) return null;
     const me = ES.players[0], rk = C ? C.E.queries.rankPlayers(ES) : ES.players.map(p => p.id).sort((a, b) => ES.players[b].cities.length - ES.players[a].cities.length || ES.players[b].money - ES.players[a].money);
-    return { co: me.co, round: ES.round, cities: me.cities.length, cash: me.money, rank: rk.indexOf(me.id) + 1, of: ES.players.length }; };
+    return { co: me.co, map: MAPS.find(m => m.id === ((C ? cfg : LS.get('gm2-14-save')?.cfg)?.map || 'de'))?.name, round: ES.round, cities: me.cities.length, cash: me.money, rank: rk.indexOf(me.id) + 1, of: ES.players.length }; };
   const record = () => { const ES = C.ES, me = ES.players[0], rk = ES.ranking || C.E.queries.rankPlayers(ES), rank = rk.indexOf(me.id) + 1;
     const s = LS.get('gm2-14-stats') || { played: 0, wins: 0, bestCities: 0, bestCash: 0, bestRank: 0 };
+    if (C.humans?.size > 1) { /* DEC-118: a game shared on one iPad goes on its own list; your records count solo games only */
+      const w = ES.players[rk[0]]; s.shared = [...(s.shared || []), { d: Date.now(), co: w.co, ai: !C.humans.has(rk[0]), people: C.humans.size, n: ES.players.length, map: cfg?.map || 'de', classic: cfg?.mode !== 'founders', round: ES.round, cities: w.cities.length }].slice(-50);
+      try { if (localStorage.getItem('gm2-18-guide') === 'on') localStorage.removeItem('gm2-18-guide'); } catch {}
+      LS.set('gm2-14-stats', s); LS.del('gm2-14-save'); return; }
     s.played++; if (rank === 1) s.wins++; s.bestCities = Math.max(s.bestCities, me.cities.length); s.bestCash = Math.max(s.bestCash, me.money); s.bestRank = s.bestRank ? Math.min(s.bestRank, rank) : rank;
     s.last = { win: rank === 1, rank, co: me.co, cities: me.cities.length, round: ES.round }; if (cfg?.daily) { s.daily = s.daily || {}; const was = s.daily[cfg.daily]; if (!was || rank < was.rank || (rank === was.rank && ES.round < was.round)) s.daily[cfg.daily] = { win: rank === 1, rank, round: ES.round, cities: me.cities.length }; } /* q38: your best result of each day */ if (cfg?.scenario) { const x = scenOf(cfg.scenario), r = x?.check(ES, C); if (r) { s.scen = s.scen || {}; if (!s.scen[x.id]?.ok) s.scen[x.id] = { ok: r.ok, why: r.why || '', round: ES.round }; T.scenRes = { name: x.name, ...r }; } } s.hist = [...(s.hist || []), { ...s.last, ...gameRecord(C, cfg) }].slice(-150); try { if (localStorage.getItem('gm2-18-guide') === 'on') localStorage.removeItem('gm2-18-guide'); } catch {} /* DEC-084: a guided game asked for in How to play guides once */ LS.set('gm2-14-stats', s); LS.del('gm2-14-save'); };
   const T = { host, prefs, get cur() { return cur; }, get C() { return C; }, get root() { return cur?.root; }, get R() { return cur?.R || { resize() {} }; }, kind: null };

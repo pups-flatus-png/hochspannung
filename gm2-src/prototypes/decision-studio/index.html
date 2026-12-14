@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Grid Master Decision Studio</title>
+<meta name="claude:search" content="Decision sheet for a digital power-grid board game: twelve open design and product questions, each with three options, a playable preview, trade-offs and a recommendation. Pick one per question, add a note, then confirm. Bauhaus look: paper, ink, red, yellow, blue.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700&family=Jost:wght@700&display=swap">
+<style>
+/* GM2 Decision Studio. One question at a time: a large stage, three options beside it. Light only on purpose: the game's own paper.
+   Nothing here is imported by the game. Board previews are renders of the real board, made in a scratch copy. */
+:root { --paper:#EEEDE8; --paper2:#E3E0D7; --paper3:#D5D1C6; --grey:#5F5B54; --ink:#161616; --white:#FFF; --red:#D7301F; --yellow:#F1BE00; --blue:#1E4D9F; --sea:#24587F; --green:#1D7F55; --brown:#7A4A2A;
+  --f-d:Futura,'Jost','Century Gothic',sans-serif; --f-t:'Barlow','Avenir Next',sans-serif; --m:cubic-bezier(.7,0,.2,1); color-scheme:light; }
+* { box-sizing:border-box; min-width:0; }
+::selection { background:var(--yellow); color:var(--ink); }
+html { background:var(--paper); }
+body { margin:0; background:var(--paper); color:var(--ink); font:500 16px/1.45 var(--f-t); caret-color:var(--red); overflow-x:clip; }
+button { font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer; text-align:left; touch-action:manipulation; }
+button:focus-visible, textarea:focus-visible, [tabindex]:focus-visible { outline:3px solid var(--blue); outline-offset:2px; }
+h1,h2,h3,p,ul,dl,dd { margin:0; padding:0; }
+h1,h2,h3 { font-family:var(--f-d); font-weight:700; line-height:1.1; text-wrap:balance; }
+.page { max-width:1240px; margin:0 auto; padding:calc(16px + env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-right,0px)) calc(28px + env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px)); }
+.top { display:flex; flex-wrap:wrap; gap:8px 22px; align-items:end; padding-bottom:12px; border-bottom:3px solid var(--ink); }
+.top > b { font:700 19px/1.1 var(--f-d); padding-bottom:12px; }
+.grp { display:grid; gap:4px; } .grp > span { font-size:13px; font-weight:600; color:var(--grey); }
+.grp > div { display:flex; gap:4px; }
+.dot { width:44px; height:44px; display:grid; place-items:center; font:700 17px/1 var(--f-d); background:var(--white); box-shadow:inset 0 0 0 1.5px var(--paper3); color:var(--grey); transition:background .15s var(--m),color .15s var(--m); }
+.dot.done { background:var(--ink); color:var(--white); box-shadow:none; } .dot.later { background:var(--paper3); color:var(--ink); }
+.dot[aria-current=true] { box-shadow:inset 0 0 0 3px var(--red); }
+.top .btn { margin-left:auto; }
+.btn { min-height:48px; padding:0 22px; font:700 18px/1.1 var(--f-d); display:inline-flex; align-items:center; justify-content:center; box-shadow:inset 0 0 0 2px var(--ink); transition:transform .1s var(--m),background .15s var(--m); }
+.btn:hover { background:var(--paper2); } .btn:active { transform:translateY(2px); }
+.btn.go { background:var(--red); color:var(--white); box-shadow:none; } .btn.go:hover { background:#BD2717; }
+.btn.ink { background:var(--ink); color:var(--white); } .btn.ink:hover { background:#3A3936; }
+.btn:disabled { background:var(--paper2); color:#7c786f; box-shadow:none; cursor:default; transform:none; }
+.ask { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 24px; padding:18px 0 14px; align-items:end; }
+.ask h1 { font-size:clamp(25px,3vw,34px); } .ask p { color:var(--grey); max-width:78ch; grid-column:1; }
+.ask small { grid-column:2; grid-row:1/3; font-size:14px; font-weight:600; color:var(--grey); text-align:right; }
+.desk { display:grid; grid-template-columns:min(65%,max(440px,calc((100vh - 345px)*1.439))) minmax(300px,1fr); gap:18px; align-items:start; }
+.stage { position:relative; width:100%; aspect-ratio:1180/820; overflow:hidden; background:var(--paper2); box-shadow:0 0 0 2px var(--ink); }
+.dev { position:absolute; left:0; top:0; width:1180px; height:820px; transform-origin:0 0; transform:scale(var(--k,.6)); background:var(--paper); overflow:hidden; }
+.dev > img, .dev > video { width:1180px; height:820px; display:block; object-fit:cover; background:var(--sea); } .dev > .fit { object-fit:contain; background:var(--sea); }
+.bar { display:flex; gap:6px 10px; align-items:center; margin-top:10px; flex-wrap:wrap; }
+.seg { display:flex; } .seg button { width:56px; height:44px; text-align:center; font:700 18px/1 var(--f-d); box-shadow:inset 0 0 0 2px var(--ink); margin-right:-2px; background:var(--white); } .seg button[aria-pressed=true] { background:var(--ink); color:var(--white); }
+.bar p { font-size:14px; color:var(--grey); flex:1 1 240px; }
+.bar .btn { min-height:44px; font-size:16px; padding:0 16px; }
+.opts { display:grid; gap:10px; }
+.opt { background:var(--white); box-shadow:inset 0 0 0 1.5px var(--paper3); padding:13px 14px 14px; cursor:pointer; transition:box-shadow .15s var(--m); }
+.opt:hover { box-shadow:inset 0 0 0 1.5px var(--ink); } .opt.see { box-shadow:inset 0 0 0 3px var(--ink); } .opt.on { box-shadow:inset 0 0 0 4px var(--red); }
+.opt header { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:10px; align-items:center; }
+.opt header i { width:32px; height:32px; display:grid; place-items:center; background:var(--ink); color:var(--white); font:700 17px/1 var(--f-d); font-style:normal; } .opt.on header i { background:var(--red); }
+.opt h2 { font-size:19px; } .opt h2 span { display:block; font:600 13px/1.3 var(--f-t); color:var(--grey); } .opt h2 span.rec { color:#B02415; }
+.pick { min-height:44px; padding:0 14px; font:700 16px/1 var(--f-d); box-shadow:inset 0 0 0 2px var(--ink); } .opt.on .pick { background:var(--red); color:var(--white); box-shadow:none; }
+.opt > p { margin:8px 0 6px; font-size:15px; line-height:1.4; }
+.opt li { list-style:none; display:grid; grid-template-columns:14px minmax(0,1fr); gap:8px; font-size:14.5px; line-height:1.38; padding:2px 0; }
+.opt li svg { width:12px; height:12px; margin-top:4px; }
+.why { margin-top:14px; display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:18px; }
+.why > div { background:var(--yellow); padding:13px 16px 15px; } .why h3 { font-size:17px; margin-bottom:4px; } .why p { font-size:15.5px; max-width:66ch; }
+.note { display:grid; grid-template-rows:auto 1fr; gap:4px; font-size:14px; font-weight:600; } .note textarea { font:500 16px/1.4 var(--f-t); border:0; background:var(--white); box-shadow:inset 0 0 0 1.5px var(--paper3); padding:10px 12px; min-height:74px; resize:vertical; color:var(--ink); border-radius:0; } .note textarea::placeholder { color:#6f6b63; }
+.nav { display:flex; gap:10px; margin-top:16px; flex-wrap:wrap; align-items:center; } .desk ~ .nav { position:sticky; bottom:0; margin-top:8px; padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px)); background:var(--paper); z-index:2; } .nav p { flex:1; font-size:14px; color:var(--grey); min-width:160px; } .nav p.warn { color:#A03A00; }
+.sum { padding-top:18px; } .sum h1 { font-size:clamp(26px,3.4vw,38px); margin-bottom:6px; } .sum > p { max-width:70ch; color:var(--grey); }
+.sum ol { list-style:none; padding:0; margin:18px 0; border-top:2px solid var(--ink); }
+.sum li { border-bottom:1.5px solid var(--paper3); } .sum li button { width:100%; display:grid; grid-template-columns:44px minmax(0,1.3fr) minmax(0,1.5fr) 150px; gap:14px; align-items:center; padding:9px 4px; min-height:56px; } .sum li button:hover { background:var(--paper2); }
+.sum li i { width:36px; height:36px; display:grid; place-items:center; font:700 18px/1 var(--f-d); font-style:normal; background:var(--ink); color:var(--white); } .sum li.no i { background:none; box-shadow:inset 0 0 0 2px var(--paper3); color:var(--grey); }
+.sum li b { font:700 17px/1.2 var(--f-d); } .sum li small { font-size:14px; color:var(--grey); display:block; overflow-wrap:anywhere; } .sum li em { font-style:normal; font-size:14px; color:var(--grey); text-align:right; }
+.ok { background:var(--green); color:var(--white); padding:16px 18px; margin:16px 0; font-size:17px; } .ok b { font:700 20px/1.2 var(--f-d); display:block; }
+@media (max-width:900px) { .desk ~ .nav { position:static; } .desk,.why { grid-template-columns:minmax(0,1fr); } .ask { grid-template-columns:minmax(0,1fr); } .ask small { grid-column:1; grid-row:auto; text-align:left; } .top .btn { margin-left:0; } .grp > div { flex-wrap:wrap; } .sum li button { grid-template-columns:40px minmax(0,1fr); } .sum li button > span + span, .sum li em { grid-column:2; text-align:left; } }
+@media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
+
+/* ---- drawn previews, in the game's own pixels (1180 × 820) ---- */
+.g { position:absolute; inset:0; background:var(--paper); font-size:20px; } .g * { position:relative; }
+.abs, .g .abs { position:absolute; }
+.g h4 { margin:0; font:700 30px/1.1 var(--f-d); } .g small { font-size:17px; color:var(--grey); display:block; line-height:1.3; }
+.wm { font:700 58px/1 var(--f-d); } .wm::after { content:''; display:block; width:150px; height:9px; background:var(--red); margin-top:16px; }
+.key { box-shadow:inset 0 0 0 3px var(--ink),5px 5px 0 var(--ink); background:var(--white); transition:transform .12s var(--m),box-shadow .12s var(--m); } .key:active { transform:translate(4px,4px); box-shadow:inset 0 0 0 3px var(--ink),1px 1px 0 var(--ink); }
+.key.r { background:var(--red); color:var(--white); } .key.k { background:var(--ink); color:var(--white); } .key.k small,.key.r small { color:var(--white); }
+.door { width:336px; height:440px; overflow:hidden; } .door > svg { position:absolute; left:0; top:0; width:336px; height:312px; } .door > span { position:absolute; left:24px; right:20px; bottom:24px; } .door h4 { font-size:36px; }
+.util { width:68px; height:68px; display:grid; place-items:center; box-shadow:inset 0 0 0 3px var(--ink); background:var(--paper); }
+.shelf { position:absolute; left:0; right:0; top:196px; height:500px; display:flex; gap:26px; padding:10px 60px 20px; overflow-x:auto; scroll-snap-type:x mandatory; scroll-padding:60px; scrollbar-width:none; } .shelf > button { flex:0 0 330px; height:450px; scroll-snap-align:start; }
+.card { background:var(--white); box-shadow:inset 0 0 0 3px var(--ink); }
+.row { display:flex; gap:18px; align-items:center; }
+.sq { width:34px; height:34px; flex:none; }
+.big { font:700 64px/1 var(--f-d); font-variant-numeric:tabular-nums; }
+.plate { position:absolute; transform:translate(-50%,-160%); background:var(--white); box-shadow:inset 0 0 0 2.5px var(--ink); font:700 23px/36px var(--f-d); padding:0 9px; font-variant-numeric:tabular-nums; } .plate::after { content:''; position:absolute; left:50%; top:100%; width:2.5px; height:14px; background:var(--ink); }
+.q62 { display:grid; grid-template-columns:repeat(13,56px); gap:12px; } .q62 i { width:56px; height:56px; display:grid; place-items:center; font:700 19px/1 var(--f-d); font-style:normal; box-shadow:inset 0 0 0 2px var(--paper3); color:#77736a; } .q62 .a { background:var(--ink); color:var(--white); box-shadow:none; } .q62 .n { background:var(--yellow); color:var(--ink); box-shadow:inset 0 0 0 3px var(--ink); } .q62 .x { opacity:.35; }
+.tree p { font:600 25px/1.3 var(--f-t); padding:11px 0 11px calc(var(--d,0)*44px); } .tree b { display:inline-block; font:700 18px/1 var(--f-d); padding:7px 12px; margin-left:14px; background:var(--paper3); vertical-align:3px; } .tree b.pub { background:var(--red); color:var(--white); } .tree b.prv { background:var(--green); color:var(--white); }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="top"><b>Decision<br>Studio</b><nav id="strip" aria-label="Decisions" style="display:contents"></nav><button class="btn ink" id="toSum">Review and confirm</button></header>
+  <main id="main"></main>
+</div>
+<script>
+{
+const MAPS={"de":{"p":"M617 784L614 789L607 784L594 783L590 807L580 815L562 820L540 838L559 870L551 885L561 886L565 893L560 916L543 905L545 899L541 892L533 891L521 896L516 889L502 890L502 884L497 887L500 894L497 899L479 899L470 903L455 901L450 910L440 911L436 916L437 919L426 925L423 920L415 925L407 925L405 920L398 914L400 910L398 908L390 910L377 905L369 908L365 903L365 924L356 936L345 940L348 927L339 929L338 919L334 913L331 914L329 907L320 908L316 901L310 908L303 909L271 892L258 890L248 893L242 886L236 889L235 881L230 877L228 881L227 877L224 876L211 888L211 892L216 895L227 893L224 901L221 897L215 902L208 902L199 897L188 904L175 905L174 901L168 901L164 905L158 907L152 904L156 900L150 902L144 887L153 856L150 838L163 811L162 803L167 790L167 778L179 761L188 755L197 737L176 728L154 727L137 712L127 719L112 715L109 719L106 710L99 707L93 707L92 714L85 713L83 706L72 693L74 689L69 681L61 676L56 677L57 664L61 653L68 647L68 636L53 632L42 619L38 606L39 593L43 590L41 586L51 580L52 576L59 574L56 554L46 554L43 550L42 547L49 538L42 537L36 526L31 527L28 518L34 510L35 503L30 500L30 495L21 496L20 490L19 487L26 488L41 474L42 470L35 472L34 467L46 445L45 431L37 420L38 415L31 410L31 406L26 404L28 399L25 395L37 390L42 391L37 386L40 384L56 394L59 393L59 389L65 390L86 383L91 374L81 368L82 365L93 358L108 344L110 328L104 318L98 320L84 317L81 307L86 305L84 302L86 296L107 297L110 273L120 252L121 223L125 214L134 216L129 212L109 210L110 190L117 188L112 182L129 170L144 170L178 165L184 167L185 176L194 186L193 189L186 192L189 198L193 198L197 203L201 203L205 195L204 188L199 189L202 178L206 178L211 183L223 187L218 194L220 209L219 195L224 186L218 168L226 148L232 145L246 152L278 149L301 181L320 187L301 179L297 167L290 162L287 152L276 146L256 144L251 140L244 128L257 128L258 120L255 114L246 117L243 110L245 101L251 99L254 94L233 100L227 91L234 89L229 88L230 83L248 82L257 76L258 71L248 59L244 60L246 58L242 49L234 44L231 24L250 24L272 30L276 36L291 35L301 28L301 32L313 35L319 41L325 40L324 37L329 38L334 48L327 51L335 51L335 65L330 71L320 75L344 73L348 77L343 93L350 82L357 79L388 95L403 86L418 86L413 89L413 110L400 120L394 121L390 126L400 136L422 130L427 135L427 139L434 137L443 143L448 128L452 127L460 113L470 114L490 109L492 120L491 114L495 110L492 110L510 96L524 73L528 78L554 80L531 81L529 86L524 87L517 85L511 95L512 100L518 101L515 100L520 92L535 83L538 82L536 87L537 84L548 89L554 82L562 80L562 85L567 87L568 98L581 104L586 110L584 112L590 111L588 114L596 121L596 117L613 111L612 114L620 119L616 128L628 140L621 150L638 161L655 162L651 167L655 168L658 191L668 222L664 229L661 246L646 257L648 264L644 270L664 283L684 303L683 312L676 321L676 326L679 337L689 344L687 358L693 363L687 383L679 396L690 413L689 428L707 440L708 452L712 464L707 484L692 515L681 510L683 502L677 503L678 495L672 488L665 490L657 488L653 494L664 502L661 506L653 506L638 516L632 516L623 525L602 527L593 540L587 537L583 543L577 542L572 552L560 553L556 564L546 559L536 565L522 565L509 581L506 593L502 581L497 580L495 575L490 574L492 579L490 583L497 590L497 598L502 607L518 614L519 620L524 623L518 638L513 643L521 652L522 658L531 671L532 680L543 692L551 691L559 697L573 718L582 721L588 727L592 737L596 739L598 736L606 738L608 745L614 748L621 760Z","c":[[342,94],[385,148],[491,121],[439,176],[332,186],[234,149],[242,242],[590,310],[548,346],[677,331],[660,401],[615,486],[518,456],[553,512],[312,328],[372,340],[456,356],[327,427],[280,455],[411,494],[469,418],[189,322],[147,370],[170,426],[117,420],[72,434],[83,478],[110,516],[147,576],[238,594],[185,622],[102,703],[223,682],[271,758],[170,853],[329,637],[414,678],[491,731],[332,804],[401,808],[452,835],[592,784]],"e":"M342 94L385 148M342 94L332 186M385 148L332 186M385 148L439 176M385 148L491 121M491 121L439 176M439 176L332 186M332 186L234 149M332 186L242 242M234 149L242 242M491 121L590 310M439 176L590 310M439 176L456 356M590 310L548 346M590 310L677 331M677 331L660 401M590 310L660 401M548 346L518 456M660 401L615 486M615 486L518 456M615 486L553 512M518 456L553 512M332 186L312 328M242 242L312 328M312 328L372 340M372 340L456 356M312 328L327 427M372 340L327 427M327 427L280 455M280 455L411 494M327 427L411 494M411 494L469 418M456 356L469 418M456 356L548 346M469 418L518 456M411 494L553 512M189 322L147 370M147 370L170 426M147 370L117 420M170 426L117 420M117 420L72 434M72 434L83 478M117 420L83 478M83 478L110 516M170 426L110 516M242 242L189 322M189 322L312 328M170 426L280 455M110 516L147 576M147 576L185 622M147 576L238 594M147 576L102 703M185 622L238 594M185 622L223 682M238 594L223 682M223 682L102 703M223 682L271 758M271 758L170 853M102 703L170 853M238 594L280 455M238 594L329 637M271 758L329 637M271 758L332 804M170 853L332 804M329 637L414 678M414 678L491 731M414 678L401 808M332 804L401 808M401 808L452 835M491 731L452 835M491 731L592 784M452 835L592 784M411 494L329 637M411 494L414 678M414 678L553 512","b":[19,24,693,915]}};const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = (t) => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const C = { paper: '#EEEDE8', paper2: '#E3E0D7', side: '#C9C4B7', ink: '#161616', red: '#D7301F', yellow: '#F1BE00', blue: '#1E4D9F', sea: '#24587F', green: '#1D7F55', brown: '#7A4A2A', grey: '#5F5B54' };
+
+/* ---------- preview builders ---------- */
+const img = (f, alt) => `<img src="media/${f}" alt="${alt}">`;
+const vid = (f, alt, cls = '') => `<video src="media/${f}" class="${cls}" muted playsinline preload="auto" aria-label="${alt}"></video>`;
+const map = (k, w, h, fill = C.sea, line = C.paper, net = true) => { const m = MAPS[k], [x, y, bw, bh] = m.b; return `<svg viewBox="${x - 8} ${y - 8} ${bw + 16} ${bh + 16}" width="${w}" height="${h}" aria-hidden="true"><path d="${m.p}" fill="${fill}"/>${net ? `<path d="${m.e}" stroke="${line}" stroke-width="3" fill="none"/>${m.c.map(([a, b]) => `<rect x="${a - 8}" y="${b - 8}" width="16" height="16" fill="${line}"/>`).join('')}` : ''}</svg>`; };
+const AFF = [[862, 210, 28], [951, 252, 26], [880, 299, 21], [684, 427, 19], [609, 482, 24], [1049, 461, 16], [874, 549, 18], [1038, 547, 21], [801, 606, 22], [973, 656, 26]];
+const plates = AFF.map(([x, y, p]) => { const X = (2 * x - 960) * .843, Y = (2 * y - 400) * .843; return Y > 60 ? `<span class="plate" style="left:${X}px;top:${Y}px">€${p}</span>` : ''; }).join('');
+const arrow = `<svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true"><path d="M3 12H20M14 5.5L20.5 12L14 18.5" fill="none" stroke="currentColor" stroke-width="3"/></svg>`;
+const UT = { How: '<path d="M4 4H11Q13 4 13 6V20Q13 18 11 18H4Z M22 4H15Q13 4 13 6V20Q13 18 15 18H22Z" fill="none" stroke="currentColor" stroke-width="2.4"/>', Statistics: '<path d="M4 21V13M10 21V7M16 21V10M22 21V3" stroke="currentColor" stroke-width="3.2"/>', Settings: '<path d="M3 7H23M3 17H23" stroke="currentColor" stroke-width="2.4"/><rect x="6" y="3" width="7" height="8" fill="currentColor"/><rect x="14" y="13" width="7" height="8" fill="currentColor"/>' };
+const utils = (css) => `<div class="abs row" style="${css};gap:12px">${Object.entries(UT).map(([n, d]) => `<button class="util" aria-label="${n}"><svg viewBox="0 0 26 24" width="34" height="32" aria-hidden="true">${d}</svg></button>`).join('')}</div>`;
+/* pictures for the menu tiles: the board, a start arrow made of current, a dated sheet */
+const PIC = {
+  map: `<rect width="336" height="280" fill="${C.sea}"/><g transform="translate(88 14) scale(.265)"><path d="${MAPS.de.p}" fill="${C.paper}"/><path d="${MAPS.de.e}" stroke="${C.ink}" stroke-width="6" fill="none"/>${MAPS.de.c.map(([x, y]) => `<rect x="${x - 13}" y="${y - 13}" width="26" height="26" fill="${C.red}"/>`).join('')}</g>`,
+  quick: `<rect width="336" height="280" fill="${C.yellow}"/><path d="M96 48L256 140L96 232Z" fill="${C.ink}"/>`,
+  chall: `<rect width="336" height="280" fill="${C.ink}"/><circle cx="104" cy="140" r="66" fill="${C.red}"/><path d="M170 206L238 74L306 206Z" fill="${C.paper}"/>`,
+  daily: `<rect width="330" height="280" fill="${C.red}"/><rect x="85" y="50" width="160" height="180" fill="${C.paper}"/><rect x="85" y="50" width="160" height="42" fill="${C.ink}"/><text x="165" y="196" text-anchor="middle" font-family="Futura,Jost,sans-serif" font-weight="700" font-size="96" fill="${C.ink}">13</text>`,
+  scen: `<rect width="330" height="280" fill="${C.green}"/><circle cx="165" cy="140" r="78" fill="${C.paper}"/><path d="M165 62A78 78 0 0 1 165 218Z" fill="${C.ink}"/>`,
+};
+const door = (p, t, s, css, cls = '') => `<button class="key door abs ${cls}" style="${css}"><svg viewBox="0 0 336 280" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${PIC[p]}</svg><span><h4>${t}</h4><small>${s}</small></span></button>`;
+const menuA = `<div class="g"><div class="abs wm" style="left:60px;top:52px">Grid Master</div>${utils('right:60px;top:56px')}
+  ${door('map', 'New game', 'Map, rivals, regions', 'left:60px;top:210px')}${door('quick', 'Quick start', 'Germany, 3 Expert rivals', 'left:422px;top:210px')}<button class="key door abs" data-ch style="left:784px;top:210px"><svg viewBox="0 0 336 280" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${PIC.chall}</svg><span><h4>Challenges</h4><small>Today’s game and 3 scenarios</small></span></button>
+  <div class="abs card row" style="left:60px;right:60px;top:690px;height:84px;padding:0 24px;box-shadow:inset 0 0 0 3px var(--ink),inset 0 -12px 0 ${C.brown}"><i class="sq" style="background:${C.brown}"></i><h4 style="font-size:26px;flex:1">Continue · Round 5</h4><small>Germany · 2 cities · €48</small>${arrow}</div>
+  <div data-sheet class="abs" hidden style="left:784px;top:210px;width:336px;height:440px;background:${C.ink};color:#fff;padding:26px 22px"><h4>Challenges</h4>${['Today’s game', 'Green turn', 'Late starter', 'No nuclear'].map((t, i) => `<div style="margin-top:14px;background:${i ? C.paper : C.yellow};color:${C.ink};font:700 24px/62px var(--f-d);padding:0 18px">${t}</div>`).join('')}</div></div>`;
+const menuB = `<div class="g"><div class="abs" style="right:40px;top:24px">${map('de', 590, 772)}</div><div class="abs wm" style="left:60px;top:52px">Grid Master</div>
+  <button class="key r abs" style="left:60px;top:300px;width:430px;height:230px;padding:30px 34px"><span style="font:700 84px/1 var(--f-d)">Play</span><small style="margin-top:12px;font-size:21px">Germany · 4 players · Expert</small></button>
+  <button class="abs" style="left:60px;top:566px;width:430px;height:64px;font:700 24px/64px var(--f-d);border-bottom:3px solid ${C.ink}">Change map and rivals</button>
+  <button class="abs" style="left:60px;top:640px;width:430px;height:64px;font:700 24px/64px var(--f-d);border-bottom:3px solid ${C.ink}">Today’s game and scenarios</button>${utils('left:60px;top:730px;transform:scale(.8);transform-origin:0 0')}</div>`;
+const menuC = `<div class="g"><div class="abs wm" style="left:60px;top:52px">Grid Master</div>${utils('right:60px;top:56px')}<div class="shelf" tabindex="0" aria-label="Games, swipe sideways">${[['map', 'New game', 'Choose map, rivals, regions'], ['quick', 'Quick start', 'Germany, 3 Expert rivals'], ['daily', 'Today’s game', 'Baden-Württemberg'], ['scen', 'Scenarios', '3 short games with a brief']].map(([p, t, s]) => `<button class="key door"><svg viewBox="0 0 336 280" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${PIC[p]}</svg><span><h4>${t}</h4><small>${s}</small></span></button>`).join('')}</div><small class="abs" style="left:60px;top:738px;font-size:20px">Swipe sideways, as on the map picker</small></div>`;
+
+/* round start: the real poster over the real auction table; tap Start to lift it */
+const START = `<button data-start class="abs" aria-label="Start auction" style="left:596px;top:690px;width:560px;height:84px"></button>`;
+const rposter = (extra = '') => `${img('auction.jpg', 'Auction screen')}<div data-poster class="abs" style="inset:0;background:url(media/round6.jpg) 0 0/1180px 820px">${extra}${START}</div>`;
+const report = `<div class="abs" style="left:60px;top:26px;width:440px"><h4 style="font-size:24px;margin-bottom:9px">Last round</h4>${[[C.blue, 'Blue built 2 cities and leads with 11'], [C.ink, 'Coal rose from €3 to €5'], [C.brown, 'You earned €64']].map(([c, t]) => `<div class="row" style="padding:7px 0;border-top:2px solid ${C.ink};font-size:20px;font-weight:600;gap:14px"><i class="sq" style="background:${c};width:24px;height:24px"></i>${t}</div>`).join('')}</div>`;
+const bandRow = `${img('auction.jpg', 'Auction screen')}<div data-poster class="abs row" style="left:0;right:0;top:0;height:140px;background:${C.ink};color:#fff;padding:0 28px;gap:26px"><span style="font:700 26px/1 var(--f-d);color:${C.yellow}">Round</span><span class="big" style="font-size:88px">8</span><span style="flex:1"></span>${[[C.blue, 'Blue'], [C.brown, 'You'], [C.green, 'Green'], [C.yellow, 'Yellow']].map(([c, t], i) => `<span style="width:112px;height:84px;background:${c};color:${c === C.yellow ? C.ink : '#fff'};padding:12px 14px;font:700 22px/1.35 var(--f-d)">${i + 1}<br>${t}</span>`).join('')}</div>`;
+
+/* portrait: the same iPad, upright */
+const ipad = (inner, bg = C.paper) => `<div class="g" style="background:${C.paper2}"><div class="abs" style="left:322px;top:22px;width:536px;height:776px;background:${C.ink};border-radius:34px"></div><div class="abs" style="left:334px;top:40px;width:834px;height:1194px;transform:scale(.6139);transform-origin:0 0;overflow:hidden;background:${bg}">${inner}</div></div>`;
+const crop = (f, sx, sy, w, h, css, k = 1) => `<div class="abs" role="img" aria-label="Part of the game screen" style="${css};width:${w}px;height:${h}px;background:url(media/${f}) ${-sx * k}px ${-sy * k}px/${1180 * k}px ${820 * k}px"></div>`;
+const portA = ipad(`${crop('build-pool.jpg', 480, 0, 834, 846, 'left:0;top:0', 1.191)}${crop('build-pool.jpg', 12, 92, 417, 348, 'left:0;top:846px', .9)}${crop('build-pool.jpg', 12, 476, 417, 348, 'left:417px;top:846px', .9)}<i class="abs" style="left:0;right:0;top:843px;height:5px;background:${C.ink}"></i>`);
+const portB = ipad(`<div class="abs" style="inset:0;display:grid;place-content:center;justify-items:center;gap:56px;text-align:center"><svg data-turn viewBox="0 0 300 300" width="380" height="380" aria-hidden="true"><rect x="70" y="30" width="160" height="240" rx="14" fill="${C.ink}"/><rect x="82" y="46" width="136" height="208" fill="${C.sea}"/><circle cx="150" cy="150" r="44" fill="${C.red}"/></svg><h4 style="font-size:66px">Turn the iPad</h4><p style="font-size:32px">Your game is paused and saved.</p></div>`);
+const portC = ipad(`<img src="media/portrait.jpg" alt="Today: the landscape screen shrunk into the middle" width="834" height="1194">`);
+
+/* statistics sheets */
+const bar = (n, v, c, sub) => `<div style="display:grid;grid-template-columns:230px 1fr 170px;gap:20px;align-items:center;padding:16px 0;border-top:2px solid ${C.ink}"><b style="font:700 28px/1.1 var(--f-d)">${n}</b><span style="height:38px;background:${C.paper2}"><i style="position:absolute;left:0;top:0;bottom:0;width:${v}%;background:${c}"></i></span><b style="font:700 25px/1.1 var(--f-d);text-align:right">${sub}</b></div>`;
+const sheet = (t, body) => `<div class="g" style="padding:64px 70px"><h4 style="font-size:48px;margin-bottom:34px">${t}</h4>${body}<small class="abs" style="left:70px;bottom:36px">Figures are examples.</small></div>`;
+const statA = sheet('Statistics', `${bar('All games', 60, C.ink, '12 of 20 won')}<p style="margin-top:44px;max-width:860px;font-size:27px;line-height:1.4">Last game, two people: <b>Anna won from seat 2</b>. It is saved as a loss, because only seat 1 is written down.</p><div class="row" style="margin-top:40px;gap:14px">${[[C.brown, 'Seat 1', 'saved'], [C.green, 'Seat 2', 'lost']].map(([c, t, s], i) => `<div style="width:300px;height:170px;padding:24px;background:${i ? C.paper2 : c};color:${i ? C.grey : '#fff'}"><h4>${t}</h4><p style="margin-top:12px;font-size:24px">${s}</p></div>`).join('')}</div>`);
+const statB = sheet('Statistics by person', `<div class="row" style="gap:12px;margin-bottom:36px">${[['Marius', C.brown, 1], ['Anna', C.green, 0], ['+ Name', C.paper2, 0]].map(([n, c, on]) => `<span style="padding:0 28px;height:72px;font:700 27px/72px var(--f-d);background:${c};color:${c === C.paper2 ? C.ink : '#fff'};${on ? `box-shadow:0 8px 0 ${C.ink}` : ''}">${n}</span>`).join('')}</div>${bar('Against rivals', 60, C.brown, '12 of 20')}${bar('With Anna', 43, C.green, '3 of 7')}${bar('Best map', 80, C.sea, 'Germany')}`);
+const statC = sheet('Statistics', `<div style="display:grid;grid-template-columns:1fr 1fr;gap:34px"><div class="card" style="padding:30px;height:430px"><h4>You against rivals</h4><p class="big" style="margin:34px 0 10px">12 / 20</p><small style="font-size:21px">won. Records, achievements and averages come from these games only.</small></div><div style="padding:30px;height:430px;background:${C.yellow}"><h4>Together</h4>${[['13 Dec', C.green, 'Green won'], ['10 Dec', C.brown, 'Brown won'], ['8 Dec', C.green, 'Green won']].map(([d, c, t]) => `<div class="row" style="margin-top:26px;font-size:25px;font-weight:600"><span style="width:84px">${d}</span><i class="sq" style="background:${c}"></i>${t}</div>`).join('')}</div></div>`);
+
+/* questionnaire */
+const TEN = [4, 6, 12, 15, 23, 31, 35, 43, 45, 58];
+const survey = (m, t) => `<div class="g" style="padding:56px 64px"><h4 style="font-size:42px;margin-bottom:30px">${t}</h4><div class="q62">${Array.from({ length: 62 }, (_, i) => { const n = i + 1; return `<i class="${n < 4 ? 'a' : m === 'all' || (m === 'ten' && TEN.includes(n)) ? 'n' : 'x'}">${n}</i>`; }).join('')}</div><div class="row" style="margin-top:34px;font-size:23px;font-weight:600;gap:12px"><i class="sq" style="background:${C.ink}"></i>answered<i class="sq" style="margin-left:24px;background:${C.yellow};box-shadow:inset 0 0 0 3px ${C.ink}"></i>still to answer<i class="sq" style="margin-left:24px;box-shadow:inset 0 0 0 2px ${C.side}"></i>dropped</div></div>`;
+
+/* tooling */
+const tree = (t, rows) => `<div class="g tree" style="padding:56px 70px"><h4 style="font-size:42px;margin-bottom:26px">${t}</h4>${rows.map(([d, n, l, c]) => `<p style="--d:${d};border-top:2px solid ${C.side}">${n}${l ? `<b class="${c || ''}">${l}</b>` : ''}</p>`).join('')}</div>`;
+const T1 = [0, 'Grid Master'];
+
+/* motion: one scene, three token sets taken from the Motion Studio (core.js DIRS) */
+const DIRS = { mech: { b: 400, e: 'cubic-bezier(.7,0,.2,1)', over: .035, hold: 140 }, arch: { b: 600, e: 'cubic-bezier(.16,1,.3,1)', over: 0, hold: 0 }, elec: { b: 320, e: 'cubic-bezier(.05,.7,.1,1)', over: .09, hold: 40 } };
+const PT = [[560, 640], [800, 500], [1040, 600]];
+const city = ([x, y]) => `<path d="M${x - 62} ${y}h124v16h-124z" fill="${C.side}"/><path d="M${x - 62} ${y}l14 -22h96l14 22z" fill="#F8F7F3"/><g class="ho" fill="none" stroke="${C.ink}" stroke-width="3"><path pathLength="1" d="M${x - 36} ${y - 10}v-64h30v-40h42v104z"/></g><g class="hs"><path d="M${x - 36} ${y - 10}v-64h30v-40h42v104z" fill="${C.red}"/><path d="M${x - 24} ${y - 58}h10v14h-10zM${x + 4} ${y - 98}h20v16h-20zM${x + 4} ${y - 66}h20v16h-20z" fill="#7E170C" class="wi"/></g>`;
+const motionScene = () => `<svg class="g" viewBox="0 0 1180 820" width="1180" height="820" aria-label="A plant card lands, two lines are laid, three cities rise"><rect width="1180" height="820" fill="${C.paper}"/><path d="M400 400L1180 340V820H400Z" fill="#9DB8A6"/><path d="M400 400L1180 340v14L400 414z" fill="#7F9C89"/>
+  ${[0, 1, 2, 3].map(i => `<rect x="${60 + i * 270}" y="60" width="240" height="230" fill="${C.paper2}"/>`).join('')}${[[0, C.ink, 15], [2, C.green, 22], [3, C.blue, 26]].map(([i, c, n]) => `<g transform="translate(${60 + i * 270} 60)"><rect width="240" height="230" fill="#fff"/><rect width="240" height="140" fill="${c}"/><text x="18" y="76" font-family="Futura,Jost,sans-serif" font-weight="700" font-size="68" fill="#fff">${n}</text></g>`).join('')}
+  <rect class="co" x="331.5" y="61.5" width="237" height="227" pathLength="1" fill="none" stroke="${C.ink}" stroke-width="3"/><g class="pc"><rect x="330" y="60" width="240" height="230" fill="#fff"/><rect x="330" y="60" width="240" height="140" fill="${C.red}"/><text x="348" y="136" font-family="Futura,Jost,sans-serif" font-weight="700" font-size="68" fill="#fff">23</text><path d="M470 200l12 -70h44l12 70z" fill="#fff"/><rect class="sw" x="330" y="60" width="70" height="230" fill="#fff" opacity="0"/></g>
+  ${[0, 1].map(i => `<path d="M${PT[i].join(' ')}L${PT[i + 1].join(' ')}" stroke="${C.side}" stroke-width="9"/><path class="ln" pathLength="1" d="M${PT[i].join(' ')}L${PT[i + 1].join(' ')}" stroke="${C.red}" stroke-width="9" stroke-dasharray="1" fill="none"/>`).join('')}
+  ${PT.map(city).join('')}<rect class="pk" x="-11" y="-11" width="22" height="22" fill="${C.yellow}" stroke="${C.ink}" stroke-width="2.5" opacity="0"/></svg>`;
+function motion(el, k) {
+  const d = DIRS[k], b = d.b, A = (n, kf, ms, delay, e = d.e) => n.animate(kf, { duration: RM ? 1 : ms, delay: RM ? 0 : delay, easing: e, fill: 'both' });
+  const dash = [{ strokeDasharray: '1', strokeDashoffset: 1 }, { strokeDasharray: '1', strokeDashoffset: 0 }];
+  const pc = $('.pc', el), co = $('.co', el), ln = $$('.ln', el), hs = $$('.hs', el), ho = $$('.ho', el), wi = $$('.wi', el), pk = $('.pk', el);
+  $$('.hs,.pc', el).forEach(n => { n.style.transformBox = 'fill-box'; n.style.transformOrigin = '50% 100%'; });
+  const gone = (n) => A(n, [{ opacity: 0 }, { opacity: 0 }], 1, 0);
+  const lit = (i, t) => A(wi[i], [{ fill: '#7E170C' }, { fill: C.yellow }], 160, t, 'ease-out');
+  if (k === 'arch') { /* drafted first, then built; calm, overlapping */
+    A(co, dash, b, 0); A(pc, [{ clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], b, b * .7);
+    ln.forEach((n, i) => A(n, dash, b * 1.3, b * 1.5 + i * 45)); ho.forEach((n, i) => { A(n.firstChild, dash, b, b * 2 + i * 90); A(hs[i], [{ clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], b, b * 2.8 + i * 90); lit(i, b * 4 + i * 90); });
+    return; }
+  gone(co); ho.forEach(gone);
+  if (k === 'mech') { /* move, hold, move; a hard stop with a small knock */
+    let t = 0; A(pc, [{ transform: 'translateY(-330px)' }, { transform: `translateY(${300 * d.over}px)`, offset: .86 }, { transform: 'none' }], b * 1.2, 0); t = b * 1.2 + d.hold;
+    const rise = (i, at) => { A(hs[i], [{ transform: 'translateY(110px) scaleY(0)' , opacity: 1 }, { transform: `translateY(0) scaleY(${1 + d.over})`, offset: .85 }, { transform: 'none' }], b, at); lit(i, at + b); };
+    rise(0, t); t += b + d.hold; for (const i of [0, 1]) { A(ln[i], dash, b, t); t += b + d.hold; rise(i + 1, t); t += b + d.hold; } return; }
+  /* electric: the packet leads, matter answers where it arrives */
+  A(pc, [{ transform: 'translateY(-330px)' }, { transform: `scaleY(${1 - d.over})`, offset: .7 }, { transform: 'none' }], b * 1.3, 0); A($('.sw', el), [{ transform: 'translateX(0)', opacity: .7 }, { transform: 'translateX(170px)', opacity: 0 }], b * 1.4, b * 1.2);
+  let t = b * 1.6; const pop = (i, at) => { A(hs[i], [{ transform: 'scaleY(0)' }, { transform: `scaleY(${1 + d.over})`, offset: .5 }, { transform: 'none' }], b * 1.4, at); lit(i, at + 60); }; pop(0, t); t += b * .5;
+  A(pk, [0, 1, 2].map(i => ({ transform: `translate(${PT[i][0]}px,${PT[i][1]}px)`, opacity: 1 })).concat({ transform: `translate(${PT[2][0]}px,${PT[2][1]}px)`, opacity: 0 }), b * 3, t, 'linear'); ln.forEach((n, i) => { A(n, dash, b, t + i * b, 'linear'); pop(i + 1, t + (i + 1) * b); });
+}
+const lift = (el) => { const p = $('[data-poster]', el), go = $('[data-start]', el); const up = () => p.animate([{ transform: 'none' }, { transform: 'translateY(-101%)' }], { duration: RM ? 1 : 520, easing: 'cubic-bezier(.7,0,.2,1)', fill: 'forwards' }); if (go) go.onclick = up; else setTimeout(() => el.isConnected && up(), RM ? 1500 : 2200); };
+
+/* ---------- the decisions ---------- */
+const R = 'A render of the real board, made in a copy of the game.', V = 'Recorded from the real board in a copy of the game.', D0 = 'A drawn draft at the game’s size.';
+const Q = [
+ { id: 'citylight', g: 'Board', gm: 'GM-10', dec: 'DEC-039', q: 'How should the board show which cities you can afford?', p: 'In the build phase, ten cities are within reach here. The light pool has been in the game on trial since 9 December.', rec: 0,
+  why: 'It is the only one you can read from the whole-map view without adding an object to the board. The price already stands in the list and on the chosen route.', cap: R,
+  o: [['Light pool', 'Warm light lies on the stone around each podium, stronger on the chosen city.', 'Readable from far away; nothing new covers the map.', 'Weaker on the yellow region, and it borrows the look of the power phase.', 'In the game today', img('city-pool.jpg', 'Affordable cities in warm light')],
+      ['Raised podium', 'An affordable podium stands higher and throws a longer shadow. No light at all.', 'Purely physical; it works even with every effect switched off.', 'Easy to miss from above, and it competes with the Magnetic Lock.', 'Small change', img('city-lift.jpg', 'Affordable podiums raised')],
+      ['Price plate', 'Each affordable city carries a small plate with its full price.', 'Answers “can I?” and “how much?” in one look.', 'Up to ten plates cover lines and regions, and repeat the list.', 'Medium change', img('city-plate.jpg', 'Board with price plates') + plates]] },
+ { id: 'glow', g: 'Board', gm: 'GM-06', dec: 'DEC-048, DEC-065', q: 'How strongly should a powered network glow?', p: 'You asked for polish on the yellow glow but named no defect. These are the same five yellow cities in the same second of the power phase.', rec: 1,
+  why: 'The payoff stays visible, but the ceramic city keeps its edges and shading. Yellow no longer dissolves into its own light.', cap: R,
+  o: [['Wide halo', 'Lines and cities spread light far onto the board.', 'The strongest payoff moment.', 'Yellow buildings lose their shape and the windows vanish.', 'In the game today', img('glow-today.jpg', 'Wide halo')],
+      ['Narrow light', 'The halo shrinks to about a fifth and hugs the line.', 'Still clearly “on”, with the buildings readable.', 'Less drama from the whole-map view.', 'Small change', img('glow-narrow.jpg', 'Narrow light')],
+      ['Lit parts only', 'No halo. Only the wire, the windows and the plinth edge are bright.', 'Truest to solid ceramic; calmest picture.', 'From far away, powered and unpowered look alike.', 'Small change', img('glow-line.jpg', 'Lit parts only')]] },
+ { id: 'camera', g: 'Board', gm: 'GM-06', dec: 'DEC-048, DEC-065', q: 'What should the camera do while a rival builds?', p: 'Blue builds two cities in this clip. Play all three and watch how often the picture moves.', rec: 2,
+  why: 'You see the builds as close as today, but with one flight per turn instead of one per city. The saving grows with every extra city a rival builds.', cap: V, replay: 1,
+  o: [['Fly to every city', 'The camera closes in on each new city in turn, then returns.', 'You miss nothing.', 'Restless when a rival builds three or four.', 'In the game today', vid('cam-near.mp4', 'Camera flies to every city', 'fit')],
+      ['Stay on the whole map', 'The camera shows the full board and does not follow.', 'Calm and quick; you keep your bearings.', 'The build itself is tiny, so a stolen city is easy to miss.', 'Small change', vid('cam-wide.mp4', 'Camera stays wide', 'fit')],
+      ['One move per turn', 'One flight frames everything the rival builds this turn, holds, then returns.', 'Close enough to enjoy, calm enough to follow.', 'If the new cities lie far apart, the frame is wider.', 'Small change', vid('cam-route.mp4', 'One camera move per turn', 'fit')]] },
+ { id: 'motion', g: 'Board', gm: 'GM-10', dec: 'DEC-028, DEC-029', q: 'Which motion character should the whole game follow?', p: 'This sets speed, stops and order for every later animation. One scene, three characters: a card lands, lines are laid, cities rise.', rec: 0,
+  why: 'Its curve is already the most used one in the game, and a firm stop with a small knock fits the Magnetic Lock and the idea of physical parts.', cap: 'A drawn scene with the timings from the Motion Studio.', replay: 1, run: (el, i) => motion(el, ['mech', 'arch', 'elec'][i]),
+  o: [['Mechanical', 'Move, hold, move on a 400 ms beat. Hard stops with a small knock.', 'Weight and precision; every step is readable.', 'The slowest when many things happen in a row.', 'Mostly there already', motionScene()],
+      ['Architectural', 'Drawn as an outline first, then filled. 600 ms, no overshoot.', 'Very calm and elegant; parts overlap.', 'Less physical: things appear rather than land.', 'Medium change', motionScene()],
+      ['Electric', 'A spark runs ahead and things spring up where it arrives. 320 ms.', 'The liveliest, and it tells the story of current.', 'Tiring over a long game; the bounce works against weight.', 'Medium change', motionScene()]] },
+ { id: 'opening', g: 'Screens', gm: 'GM-10', dec: 'DEC-037', q: 'How should the game open?', p: 'You said that loading takes too long before the first move. So length counts here as much as looks.', rec: 2,
+  why: 'It reaches the title in about half the time, and its map stays on screen and becomes the menu. It can also start with a single line while the rest still loads.', cap: 'Recorded from today’s game and the Opening Studio. “The Instrument” and “The Poster” are there too; name one in the note if you prefer it.', replay: 1,
+  o: [['The Sun', 'Power plant and pylons rise, the sun floods the sheet, the title appears.', 'The most atmospheric and a real poster.', 'About 8 seconds to the title, then a cut to the menu.', 'In the game today', vid('sun.mp4', 'The Sun opening')],
+      ['The Kit', 'The board lies on paper and its pieces drop into place. Press the board to start.', 'Shows the game as an object you could own.', 'The board must be built again in real 3D to look right.', 'Large change', vid('kit.mp4', 'The Kit opening')],
+      ['Line, outline, body', 'One line becomes the map, the grid is drawn, current runs. The map then slides over for the menu.', 'Tells build, connect, power in 4 seconds, with no cut.', 'The quietest first impression.', 'Medium change', vid('draft.mp4', 'Line, outline, body opening')]] },
+ { id: 'roundposter', g: 'Screens', gm: 'GM-06', dec: 'DEC-065, DEC-068', q: 'What should happen between two rounds?', p: 'Today a full poster waits for your tap before every round. Tap “Start Auction” in A and C to lift it.', rec: 1,
+  why: 'The poster keeps its weight for moments that change the rules, and an ordinary round starts without an extra tap. It does loosen your rule that every gate waits for Continue (DEC-007).', cap: 'Real game screens; the band and the report are drawn drafts.', replay: 1, run: lift,
+  o: [['Poster every round', 'Round, stage and turn order on a full sheet, then Start.', 'A clear pause and a strong picture.', 'The same screen before every round.', 'In the game today', rposter()],
+      ['Poster only for big moments', 'Full poster in round 1 and when a new stage begins. Otherwise a band shows the order for 2 seconds.', 'Faster, and the poster feels special again.', 'You can overlook the new turn order.', 'Medium change', bandRow],
+      ['Round report', 'The same poster, with three lines on what just happened.', 'Helps you follow rivals you did not watch.', 'More to read, and still one tap each round.', 'Medium change', rposter(report)]] },
+ { id: 'menu', g: 'Screens', gm: 'GM-05', dec: 'Round 19, question 2', q: 'What should the start menu look like?', p: 'You answered “too many buttons” and “larger, more pictorial”. Try the buttons; in A, tap Challenges.', rec: 0,
+  why: 'It answers both of your points: seven entries become three large pictures, and nothing is hidden behind a swipe. Continue stays one tap away.', cap: D0, run: (el, i) => { const b = $('[data-ch]', el), s = $('[data-sheet]', el); if (b) { b.onclick = () => { s.hidden = false; }; s.onclick = () => { s.hidden = true; }; } },
+  o: [['Three doors', 'Three large pictures: New game, Quick start, Challenges. Help, statistics and settings become small signs.', 'Everything at a glance, with big targets.', 'The large map leaves the menu.', 'Medium change', menuA],
+      ['One key', 'A single Play button starts your usual game. The map stays the hero.', 'The fastest way into a game.', 'Today’s game and scenarios move one step further away.', 'Small change', menuB],
+      ['Poster shelf', 'Every way to play is a poster on a shelf that you swipe.', 'The most pictorial, and it grows with new modes.', 'The fourth poster is hidden until you swipe.', 'Medium change', menuC]] },
+ { id: 'portrait', g: 'Product', gm: 'GM-11', dec: 'DEC-006', q: 'Is an upright iPad still worth supporting?', p: 'You once decided “portrait fully playable”. In truth the game only shrinks to about half the screen, and the home-screen app already asks for landscape.', rec: 1,
+  why: 'Every screen would need a second layout, and each later change would cost double. A clear sheet is honest and quick to build.', cap: 'A and B are drawn drafts; C is today’s game.', run: (el) => { const t = $('[data-turn]', el); if (t && !RM) { t.style.transformOrigin = '50% 50%'; t.animate([{ transform: 'none' }, { transform: 'none', offset: .3 }, { transform: 'rotate(90deg)', offset: .6 }, { transform: 'rotate(90deg)' }], { duration: 2600, easing: 'cubic-bezier(.7,0,.2,1)', fill: 'forwards' }); } },
+  o: [['Real portrait layout', 'Board on top, desk below, on every screen.', 'Comfortable on the sofa; a large board.', 'The largest job in this list, and double upkeep for good.', 'Large change', portA],
+      ['Landscape only', 'Turned upright, the game pauses and asks you to turn the iPad.', 'Clear, cheap, and all effort goes into one layout.', 'Ends the promise of DEC-006.', 'Small change', portB],
+      ['Leave it shrunk', 'The landscape screen stays, small, in the middle.', 'Nothing to do; it works in a pinch.', 'Looks broken, and the buttons are too small to hit.', 'In the game today', portC]] },
+ { id: 'hotseat', g: 'Product', gm: 'GM-11', dec: 'DEC-086', q: 'Whose statistics count when several people share the iPad?', p: 'Today only seat 1 is recorded. If the person in seat 2 wins, the game is saved as a loss.', rec: 2,
+  why: 'Your solo records stay clean and shared games are still remembered, without anyone typing a name. Names can be added later on top of it.', cap: D0,
+  o: [['Seat 1 only', 'The first seat’s result goes into the normal statistics.', 'Nothing to build.', 'Shared games distort your win rate and records.', 'In the game today', statA],
+      ['By name', 'Everyone picks a name at setup and gets their own page.', 'The fairest, and it shows rivalries.', 'One more setup step, and names to manage.', 'Medium change', statB],
+      ['A separate list', 'Shared games go under “Together”. Your own records count solo games only.', 'Honest records with no extra step.', 'No statistics per person.', 'Small change', statC]] },
+ { id: 'survey', g: 'Project', gm: 'GM-09', dec: 'Round 19', q: 'What should happen to the round 19 questionnaire?', p: 'You answered 3 of 62 questions. This studio already covers several of the others.', rec: 1,
+  why: 'Ten answers decide the next round of work. The rest are easier to answer by playing and telling me what bothers you.', cap: 'The yellow questions would remain. B keeps: continue, hints, affordability, fuel for one round, undo, rival strength, shared play, more scenarios, German, least finished area.',
+  o: [['Close it', 'Keep your three answers and report problems while you play.', 'Off your desk today.', 'Weak spots you don’t mention stay unknown.', 'Nothing to do', survey('none', 'Closed with 3 answers')],
+      ['Cut it to ten', 'Keep only the questions whose answer changes what gets built next.', 'A short session for most of the benefit.', 'Details of the other areas stay open.', 'Small change', survey('ten', 'Ten questions left')],
+      ['Finish all of it', 'All 59 open questions stay.', 'The most complete picture.', 'A long stretch of testing and answering.', 'Nothing to build', survey('all', '59 questions left')]] },
+ { id: 'codegraph', g: 'Project', gm: 'GM-12', dec: 'No decision yet', q: 'Should CodeGraph be switched off for this project?', p: 'CodeGraph helps Claude find code. Here its index is out of date and includes old rounds, and the project rules already forbid it in favour of Graphify.', rec: 0,
+  why: 'Graphify already does this job and is updated after each change. A second, outdated index can only mislead.', cap: 'This changes how Claude works, not the game.',
+  o: [['Switch it off here', 'CodeGraph stops for Grid Master only.', 'One tool, one truth.', 'You would have to switch it on again if Graphify fails.', 'Small change', tree('Finding code in Grid Master', [[0, 'Graphify', 'used', 'prv'], [1, 'Active round only, updated after each change'], [0, 'CodeGraph', 'off'], [1, 'Still available in your other projects']])],
+      ['Rebuild it cleanly', 'Index only the active round and keep both tools.', 'A second way to look things up.', 'Two indexes to keep current.', 'Medium change', tree('Finding code in Grid Master', [[0, 'Graphify', 'used', 'prv'], [1, 'Active round only, updated after each change'], [0, 'CodeGraph', 'used', 'prv'], [1, 'New index, to be rebuilt each round']])],
+      ['Leave it', 'It stays on, and the rule “don’t use it” stays too.', 'Nothing to do.', 'The stale index remains a trap.', 'Nothing to do', tree('Finding code in Grid Master', [[0, 'Graphify', 'used', 'prv'], [1, 'Active round only, updated after each change'], [0, 'CodeGraph', 'on, but forbidden', 'pub'], [1, 'Out of date, contains old rounds']])]] },
+ { id: 'instructions', g: 'Project', gm: 'GM-12', dec: 'No decision yet', q: 'Where should the project rules and the backlog be kept safe?', p: 'CLAUDE.md, BACKLOG.md and the master prompt lie outside version control. If one is overwritten, no earlier version exists.', rec: 1,
+  why: 'You get a full history of all three files and nothing becomes public. The game’s own repository stays as it is.', cap: 'Red is public on GitHub, green stays on your Mac.',
+  o: [['In the game’s repository', 'The rules move to gm2-src/INSTRUCTIONS.md and the root file only points to it.', 'Saved and online with the game.', 'That repository is public, so anyone can read them. The backlog is still unprotected.', 'Small change', tree('On your Mac', [T1, [1, 'CLAUDE.md', 'points to the copy'], [1, 'BACKLOG.md', 'no history'], [1, 'Master prompt', 'no history'], [1, 'hochspannung', 'public', 'pub'], [2, 'gm2-src/INSTRUCTIONS.md', 'public', 'pub']])],
+      ['A private history on your Mac', 'A second, local repository around the project that leaves the game folder out.', 'All three files have a history, and nothing is published.', 'No copy outside your Mac unless you add one.', 'Small change', tree('On your Mac', [T1, [1, 'CLAUDE.md', 'private history', 'prv'], [1, 'BACKLOG.md', 'private history', 'prv'], [1, 'Master prompt', 'private history', 'prv'], [1, 'hochspannung', 'public, unchanged', 'pub']])],
+      ['Leave them as they are', 'Plain files, protected only by your Mac’s backup.', 'Nothing to do.', 'A bad overwrite may be final.', 'Nothing to do', tree('On your Mac', [T1, [1, 'CLAUDE.md', 'no history'], [1, 'BACKLOG.md', 'no history'], [1, 'Master prompt', 'no history'], [1, 'hochspannung', 'public', 'pub']])]] },
+];
+
+/* ---------- state: this browser at once, the page's database when it is there ---------- */
+const KEY = 'gm2-decisions-1', L = 'ABC'; let P = {}, conf = null, db = null, cur = 0, see = 0, msg = ['Your picks are kept as you click.', ''];
+try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); P = s.P || {}; conf = s.conf || null; } catch {}
+const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ P, conf })); } catch {} };
+const say = (t, w = '') => { msg = [t, w]; const e = $('#msg'); if (e) { e.textContent = t; e.className = w; } };
+const chain = {}; /* one write at a time per document */
+const send = (path, body) => { if (!db) { say('Saved in this browser only. Use “Copy my decisions” at the end.', 'warn'); return; }
+  chain[path] = (chain[path] || Promise.resolve()).then(() => db.doc(path).set(body)).then(() => say('Saved. Claude can read it.')).catch(() => say('Not sent to Claude; kept in this browser.', 'warn')); };
+const put = (q, patch) => { P[q.id] = { ...(P[q.id] || {}), ...patch, at: new Date().toISOString() }; keep(); send('picks/' + q.id, record(q)); };
+const record = (q) => { const p = P[q.id] || {}; return { id: q.id, gm: q.gm, question: q.q, pick: p.pick ?? null, option: typeof p.pick === 'number' ? q.o[p.pick][0] : p.pick === 'later' ? 'Decide later' : null, recommended: p.pick === q.rec, note: p.note || '', at: p.at || null }; };
+const has = (q) => P[q.id]?.pick != null, left = () => Q.filter(q => !has(q)).length;
+const stale = () => conf && Q.some(q => (P[q.id]?.at || '') > conf.at);
+
+/* ---------- views ---------- */
+function strip() { const gs = [...new Set(Q.map(q => q.g))];
+  $('#strip').innerHTML = gs.map(g => `<div class="grp"><span>${g}</span><div>${Q.map((q, i) => q.g !== g ? '' : `<button class="dot${P[q.id]?.pick === 'later' ? ' later' : has(q) ? ' done' : ''}" data-i="${i}" aria-current="${i === cur}" aria-label="${esc(q.q)}${has(q) ? ', answered' : ''}">${typeof P[q.id]?.pick === 'number' ? L[P[q.id].pick] : P[q.id]?.pick === 'later' ? '…' : i + 1}</button>`).join('')}</div></div>`).join('');
+  $$('.dot').forEach(b => b.onclick = () => show(+b.dataset.i)); }
+const plus = `<svg viewBox="0 0 12 12" aria-label="Gain"><path d="M6 0V12M0 6H12" stroke="${C.green}" stroke-width="3"/></svg>`, minus = `<svg viewBox="0 0 12 12" aria-label="Cost"><path d="M0 6H12" stroke="${C.red}" stroke-width="3"/></svg>`;
+const ro = new ResizeObserver(es => es.forEach(e => e.target.style.setProperty('--k', e.contentRect.width / 1180)));
+function stage() { const q = Q[cur], d = $('.dev'); d.innerHTML = q.o[see][5]; const v = $('video', d); if (v) { if (RM) v.controls = true; else v.play().catch(() => { v.controls = true; }); } q.run?.(d, see);
+  $$('.seg button').forEach((b, i) => b.setAttribute('aria-pressed', i === see)); $$('.opt').forEach((o, i) => o.classList.toggle('see', i === see)); }
+function marks() { const q = Q[cur], p = P[q.id]?.pick; $$('.opt').forEach((o, i) => { o.classList.toggle('on', i === p); const b = $('.pick', o); b.textContent = i === p ? 'Chosen' : 'Choose'; b.setAttribute('aria-pressed', i === p); b.setAttribute('aria-label', `${i === p ? 'Chosen' : 'Choose'}: ${q.o[i][0]}`); });
+  const l = $('#later'); l.textContent = p === 'later' ? 'Marked for later' : 'Decide later'; $('#next').className = 'btn ' + (p != null ? 'go' : ''); strip(); }
+function show(i, push = true) { cur = i; const q = Q[i], p = P[q.id]?.pick; see = typeof p === 'number' ? p : 0;
+  if (push) history.replaceState(null, '', '#' + q.id);
+  $('#main').innerHTML = `<div class="ask"><h1>${q.q}</h1><p>${q.p}</p><small>${q.gm}<br>${q.dec}</small></div>
+  <div class="desk"><div><div class="stage"><div class="dev"></div></div>
+    <div class="bar"><div class="seg" role="group" aria-label="Preview">${q.o.map((o, k) => `<button data-k="${k}" aria-label="Preview ${L[k]}: ${o[0]}">${L[k]}</button>`).join('')}</div>${q.replay ? '<button class="btn" id="replay">Replay</button>' : ''}<p>${q.cap}</p></div></div>
+  <div class="opts">${q.o.map((o, k) => `<article class="opt" data-k="${k}"><header><i aria-hidden="true">${L[k]}</i><h2>${o[0]}<span${k === q.rec ? ' class="rec"' : ''}>${k === q.rec ? 'Recommended · ' : ''}${o[4]}</span></h2><button class="pick">Choose</button></header><p>${o[1]}</p><ul><li>${plus}<span>${o[2]}</span></li><li>${minus}<span>${o[3]}</span></li></ul></article>`).join('')}</div></div>
+  <div class="why"><div><h3>Why I recommend ${L[q.rec]}</h3><p>${q.why}</p></div><label class="note">Note (optional)<textarea id="note" placeholder="What you would change, or a mix of two options">${esc(P[q.id]?.note)}</textarea></label></div>
+  <div class="nav"><button class="btn" id="prev"${i ? '' : ' disabled'}>Back</button><button class="btn" id="later"></button><p id="msg" role="status" class="${msg[1]}">${msg[0]}</p><button class="btn" id="next">${i === Q.length - 1 ? 'Review' : 'Next question'}</button></div>`;
+  ro.disconnect(); ro.observe($('.stage')); $('.stage').style.setProperty('--k', $('.stage').clientWidth / 1180);
+  $$('.seg button').forEach(b => b.onclick = () => { see = +b.dataset.k; stage(); });
+  $$('.opt').forEach(o => { const k = +o.dataset.k; o.onclick = () => { if (see !== k) { see = k; stage(); } }; $('.pick', o).onclick = (e) => { e.stopPropagation(); put(q, { pick: P[q.id]?.pick === k ? null : k }); if (see !== k) { see = k; stage(); } marks(); }; });
+  if (q.replay) $('#replay').onclick = stage;
+  let t; const n = $('#note'); const flush = () => { clearTimeout(t); if ((P[q.id]?.note || '') !== n.value) put(q, { note: n.value }); }; n.oninput = () => { clearTimeout(t); t = setTimeout(flush, 700); }; n.onblur = flush;
+  $('#prev').onclick = () => show(cur - 1); $('#next').onclick = () => cur === Q.length - 1 ? review() : show(cur + 1);
+  $('#later').onclick = () => { put(q, { pick: P[q.id]?.pick === 'later' ? null : 'later' }); marks(); };
+  stage(); marks(); if (push) scrollTo(0, 0); }
+const asText = () => 'Grid Master decisions\n' + Q.map(q => { const r = record(q); return `${q.gm} ${q.q}\n  ${typeof r.pick === 'number' ? L[r.pick] + ': ' : ''}${r.option || 'open'}${r.note ? '\n  Note: ' + r.note : ''}`; }).join('\n');
+function review() { cur = -1; history.replaceState(null, '', '#review'); const n = left(), done = conf && !stale();
+  $('#main').innerHTML = `<section class="sum"><h1>${done ? 'Your decisions are confirmed' : n ? `${Q.length - n} of ${Q.length} decided` : 'All decided. Ready to confirm?'}</h1><p>${done ? 'You can still change a pick; then confirm again.' : 'Check the list, then confirm. Open questions simply stay open in the backlog. The game does not change until you approve the work itself.'}</p>
+  ${done ? '<div class="ok"><b>One last step</b>Write “confirmed” in the chat. Claude then saves these picks to BACKLOG.md.</div>' : stale() ? '<p style="color:#A03A00;margin-top:10px"><b>You changed something after confirming. Confirm again to include it.</b></p>' : ''}
+  <ol>${Q.map((q, i) => { const r = record(q); return `<li class="${has(q) ? '' : 'no'}"><button data-i="${i}"><i>${typeof r.pick === 'number' ? L[r.pick] : r.pick ? '…' : i + 1}</i><span><b>${q.q}</b></span><span><b>${r.option || 'Open'}</b>${r.note ? `<small>${esc(r.note)}</small>` : ''}</span><em>${typeof r.pick === 'number' ? (r.recommended ? 'as recommended' : `recommended: ${L[q.rec]}`) : `recommended: ${L[q.rec]}`}</em></button></li>`; }).join('')}</ol>
+  <div class="nav" style="margin-top:0"><button class="btn go" id="conf"${n === Q.length || done ? ' disabled' : ''}>${done ? 'Confirmed' : 'Confirm my decisions'}</button>${n ? `<button class="btn" id="rest">Take the recommendation for the ${n === Q.length ? '' : 'other '}${n}</button>` : ''}<button class="btn" id="copy">Copy my decisions</button><p id="msg" role="status" class="${msg[1]}">${msg[0]}</p></div></section>`;
+  $$('.sum li button').forEach(b => b.onclick = () => show(+b.dataset.i));
+  $('#conf').onclick = () => { conf = { at: new Date().toISOString(), picks: Object.fromEntries(Q.map(q => { const r = record(q); return [q.id, { gm: r.gm, pick: r.pick, option: r.option, note: r.note }]; })) }; keep(); send('meta/confirmed', conf); review(); };
+  $('#rest')?.addEventListener('click', () => { Q.forEach(q => { if (!has(q)) put(q, { pick: q.rec }); }); review(); });
+  $('#copy').onclick = () => navigator.clipboard.writeText(asText()).then(() => say('Copied. Paste it into the chat.')).catch(() => say('Copying was blocked by the browser.', 'warn'));
+  strip(); scrollTo(0, 0); }
+const route = (push) => { const h = location.hash.slice(1); if (h === 'review') return review(); const i = Q.findIndex(q => q.id === h); show(i >= 0 ? i : Math.max(0, Q.findIndex(q => !has(q))), push); };
+$('#toSum').onclick = review; addEventListener('hashchange', () => route(false));
+addEventListener('keydown', (e) => { if (cur < 0 || e.metaKey || e.ctrlKey || e.altKey || e.target.closest('textarea,video,.shelf')) return; const k = 'abc'.indexOf(e.key.toLowerCase()); if (e.key.length === 1 && k >= 0) { see = k; stage(); } else if (e.key === 'ArrowRight' && cur < Q.length - 1) show(cur + 1); else if (e.key === 'ArrowLeft' && cur > 0) show(cur - 1); });
+console.assert(Q.every(q => q.o.length === 3 && q.o.every(o => o.length === 6) && Q.filter(x => x.id === q.id).length === 1), 'each decision needs three complete options and its own id');
+route(false);
+(async () => { const d = window.claude?.use ? await window.claude.use('db').catch(() => null) : null; if (!d) return say('Saved in this browser only. Use “Copy my decisions” at the end.', 'warn');
+  let snap, c; try { [snap, c] = await Promise.all([d.collection('picks').get(), d.doc('meta/confirmed').get()]); } catch { return say('Could not load earlier picks. New ones stay in this browser.', 'warn'); }
+  db = d; const seen = {}; snap.docs.forEach(s => { const v = s.data(); if (!v || !Q.some(q => q.id === s.id)) return; seen[s.id] = v.at || ''; if ((v.at || '') > (P[s.id]?.at || '')) P[s.id] = { pick: v.pick, note: v.note, at: v.at }; });
+  const cv = c.exists ? c.data() : null; if (cv && (!conf || cv.at > conf.at)) conf = { at: cv.at, picks: cv.picks }; keep();
+  Q.forEach(q => { if (P[q.id]?.at && P[q.id].at > (seen[q.id] || '')) send('picks/' + q.id, record(q)); }); if (conf && (!cv || conf.at > cv.at)) send('meta/confirmed', conf);
+  say('Connected. Your picks are saved as you click.'); if (cur < 0) review(); else if (document.activeElement?.id !== 'note') { const p = P[Q[cur].id]; $('#note').value = p?.note || ''; marks(); } else strip(); })();
+}
+</script>
+</body>
+</html>

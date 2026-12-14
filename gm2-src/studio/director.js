@@ -30,8 +30,10 @@ export function tween(ms, fn, o = {}) {
     rec.finish = () => { rec.dead = true; done(); };
     D.active.add(rec);
     if (dur <= 0 && delay <= 0) { done(); return; }
+    let held = null; /* D.paused: the clock stands still, so every tween and wait goes on where it was */
     const step = (now) => {
-      if (rec.dead) return; if (t0 == null) t0 = now + delay; const t = Math.max(0, (now - t0) / dur);
+      if (rec.dead) return; if (D.paused) { held ??= now; requestAnimationFrame(step); return; } if (held != null) { if (t0 != null) t0 += now - held; held = null; }
+      if (t0 == null) t0 = now + delay; const t = Math.max(0, (now - t0) / dur);
       if (now < t0) { requestAnimationFrame(step); return; }
       if (t >= 1) { done(); return; }
       fn(o.spring ? o.spring(t * dur / 1000) : e(t), t); requestAnimationFrame(step);

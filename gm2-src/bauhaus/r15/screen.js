@@ -263,7 +263,7 @@ export function mountScreen(host, o = {}) {
     T._tk = setInterval(() => { if (!t.isConnected || tickMsg !== msg) { clearInterval(T._tk); return; } t.textContent = msg.slice(0, ++i); if (i >= msg.length) clearInterval(T._tk); }, 22 / sp()); };
   /* round 18 (q35, DEC-084): guided first game. While it is your turn in your first game, a yellow tag with one sentence
      and an arrow stands over the next thing to tap. It follows every redraw; × turns the tips off for good. */
-  const guideOn = () => { try { const g = localStorage.getItem('gm2-18-guide'); if (g === 'off') return false; if (g === 'on') return true; return !(JSON.parse(localStorage.getItem('gm2-14-stats') || '{}').played > 0); } catch { return false; } };
+  const guideOn = () => { try { const g = localStorage.getItem('gm2-18-guide'); if (g === 'off') return false; if (g === 'on') return true; const s = JSON.parse(localStorage.getItem('gm2-14-stats') || '{}'); return !(s.played > 0 || s.shared?.length); } catch { return false; } };
   const GUIDE = {
     auction: () => C.ES.fsm === 'PHASE_2_BIDDING' ? ['.commit .go', 'Someone opened the bidding: raise to stay in, or drop out and keep your money.']
       : ['.commit .go', 'Pick a power plant from the top row, then open the bidding. Plants turn fuel into power for your cities.'],
@@ -340,9 +340,10 @@ export function mountScreen(host, o = {}) {
   async function loop() { if (busy || !alive) return; busy = true;
     try { while (alive) { if (phaseOf(C.ES) !== phase) { await finish(); return; }
         const pid = E.actor(C.ES); drawOrder();
+        /* the next person takes over first: the pauses below belong to whoever plays now, and a pause left waiting blocks their turn */
+        if (pid !== ME && C.humans?.has(pid)) { await handover(pid); if (!alive) return; ME = pid; drawYou(); drawOrder(); }
         if (pid === ME && !briefed) { briefed = true; const bf = BRIEF[phase]?.(); if (bf) { await brief(bf); if (!alive) return; } }
         if (pid === ME && gate) { const g = gate; gate = null; await g(); if (!alive) return; }
-        if (pid !== ME && C.humans?.has(pid)) { await handover(pid); if (!alive) return; ME = pid; drawYou(); drawOrder(); }
         if (!PX.draw()) render(); if (pid === ME) { if (T._lastA !== ME && started15) F.blink2(commit.querySelector('.go:not(:disabled)')); T._lastA = ME; return; } T._lastA = pid; /* LS17: your turn: only the next action blinks, twice */
         if (prefs.rivals === 'step') { if (!(await stepTap(pid))) return; } else await wait(fast() ? 120 : 1000); await T._turn; if (!alive) return; const a = AI.decide(C.ES, pid), was = C.ES; try { await act(a); } catch (e) { console.error(e); if (alive && C.ES === was) C.ES = E.apply(was, a).state; } /* a rival's broken animation never costs the move */ if (alive && C.ES === was) throw new Error('rival move refused: ' + a.type); } } /* DEC-108: no rival buys while the desk is still turning */
     catch (e) { console.error(e); if (alive) o.onFail?.(); } finally { busy = false; } }

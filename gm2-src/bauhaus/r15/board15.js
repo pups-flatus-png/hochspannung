@@ -26,7 +26,7 @@ const LOOK = { ldir: nrm([.55, -.78, -.42]), key: [1.75, 1.52, 1.2], sky: [.86, 
 /* the prototype's chosen set-up: Studio light (architectural product photography: a big soft key raking in from the side,
    the room held low so the electrical light has headroom), the Synthesis material family, the Chromatic Edition in its
    Architectural Bauhaus pigments. Region order follows DE.regions; a seventh pigment for Europe and North America */
-const LIGHT0 = { ldir: nrm([.78, -.5, -.38]), key: [2.35, 2.2, 2.02], sky: [.72, .76, .82], ground: [.36, .36, .36], amb: .3, board: .92, expo: .9, bloom: .5, bloomTh: 3.2, vig: .2, bg: [.1, .12, .14], lift: [.004, .004, .005], gain: [1, .99, .97], wrap: .1, lightSize: .2 };
+const LIGHT0 = { ldir: nrm([.78, -.5, -.38]), key: [2.35, 2.2, 2.02], sky: [.72, .76, .82], ground: [.36, .36, .36], amb: .3, board: .92, expo: .9, bloom: .5, elec: 1, bloomTh: 3.2, vig: .2, bg: [.1, .12, .14], lift: [.004, .004, .005], gain: [1, .99, .97], wrap: .1, lightSize: .2 };
 const MAT = { n: 'Synthesis', board: '#E6DECE', found: '#F3EEE4', strip: '#E9E3D6', chan: '#302F2E', stud: '#F0EBE2', rough: [.48, .4, .3], metal: [0, .45], wrap: .18 };
 const CHROMS = { /* round 16 (DEC-034): the three Chromatic editions are a game option (Settings); A stays the default */
   A: { pal: ['#A48A69', '#994C38', '#648395', '#789387', '#B49A52', '#9B808C', '#7E8466', '#8C7A6B'], rough: .5 },
@@ -562,8 +562,10 @@ function buildAtlas(T) {
   mk2('plate', 96, 64); mk2('sq', caps.price + PAD * 2, caps.price + PAD * 2); mk2('ring', caps.cost * 2.4 + PAD * 2, caps.cost * 2.4 + PAD * 2);
   cv.width = Wc; cv.height = y + rowH; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, cv.width, cv.height); ctx.globalCompositeOperation = 'lighter'; ctx.textBaseline = 'alphabetic';
   const OFF = cv.width + 400, blur = PX * .05;
-  const paint = (fn) => { ctx.shadowColor = 'transparent'; ctx.fillStyle = '#f00'; ctx.strokeStyle = '#f00'; fn(0);
-    ctx.shadowColor = '#0f0'; ctx.shadowBlur = blur; ctx.shadowOffsetX = -OFF; fn(OFF); ctx.shadowOffsetX = 0; ctx.shadowBlur = 0; };
+  /* GM-02: a blurred draw must not also be additive (that lost the GPU device in Chrome on India and North America), so the blur goes down first, then the ink is added */
+  const paint = (fn) => { ctx.fillStyle = '#f00'; ctx.strokeStyle = '#f00';
+    ctx.globalCompositeOperation = 'source-over'; ctx.shadowColor = '#0f0'; ctx.shadowBlur = blur; ctx.shadowOffsetX = -OFF; fn(OFF); ctx.shadowOffsetX = 0; ctx.shadowBlur = 0;
+    ctx.shadowColor = 'transparent'; ctx.globalCompositeOperation = 'lighter'; fn(0); };
   for (const q of list) { const { r, s } = q;
     if (r === 'plate') { ctx.shadowColor = 'transparent'; ctx.fillStyle = '#00f'; ctx.fillRect(q.x + 4, q.y + 4, q.w - 8, q.h - 8); }
     else if (r === 'sq') { const c = caps.price * .62; paint(o => ctx.fillRect(q.x + o + (q.w - c) / 2, q.y + (q.h - c) / 2, c, c)); }
@@ -906,12 +908,13 @@ const W = { R, K, FOV, onFrame: null, netSet: new Set(), inPlay: regOk,
   /* power: the current runs from the first city along the player's links; onEach(i) as each city lights */
   flow(ids, co, depth, onEach) { const p = PID[co]; if (p == null) return Promise.resolve(); const src = ids.slice().sort((a, b) => (depth?.[a] ?? 99) - (depth?.[b] ?? 99)).slice(0, 1); return power(p, ids, src, onEach); },
   glowAll(ids, co) { const p = PID[co]; if (p == null) return Promise.resolve(); return power(p, ids, ids.slice(0, 1), null, true); },
-  /* power phase (user, 10 Dec; lighter after round 18 q05): the room falls to early evening, a warmer, lower key under a blue-grey sky; the lit network carries the scene */
-  mono(on, ms = 700) { const L0 = LIGHT0, f0 = { key: LOOK.key.slice(), sky: LOOK.sky.slice(), ground: LOOK.ground.slice(), amb: LOOK.amb, board: LOOK.board, vig: LOOK.vig ?? .2 };
-    const f1 = on ? { key: L0.key.map((v, i) => v * [.8, .7, .58][i]), sky: L0.sky.map((v, i) => lerp(v, [.42, .48, .66][i], .55)), ground: L0.ground.map(v => v * .78), amb: (L0.amb ?? .3) * .9, board: (L0.board ?? 1) * .86, vig: (L0.vig ?? .2) + .06 } /* q05 (DEC-063): early evening, a touch darker and warmer; everything stays readable */
-      : { key: L0.key, sky: L0.sky, ground: L0.ground, amb: L0.amb, board: L0.board ?? 1, vig: L0.vig ?? .2 };
+  /* power phase (user, 10 Dec; lighter after round 18 q05): the room falls to early evening, a warmer, lower key under a blue-grey sky; the lit network carries the scene.
+     DEC-118: its halo is narrow here (bloom .5 -> .11, light pass halved), so a lit ceramic city keeps its edges; other phases keep the full light, which the affordable cities' light pool needs (DEC-039) */
+  mono(on, ms = 700) { const L0 = LIGHT0, f0 = { key: LOOK.key.slice(), sky: LOOK.sky.slice(), ground: LOOK.ground.slice(), amb: LOOK.amb, board: LOOK.board, vig: LOOK.vig ?? .2, bloom: LOOK.bloom, elec: LOOK.elec };
+    const f1 = on ? { key: L0.key.map((v, i) => v * [.8, .7, .58][i]), sky: L0.sky.map((v, i) => lerp(v, [.42, .48, .66][i], .55)), ground: L0.ground.map(v => v * .78), amb: (L0.amb ?? .3) * .9, board: (L0.board ?? 1) * .86, vig: (L0.vig ?? .2) + .06, bloom: .11, elec: .5 } /* q05 (DEC-063): early evening, a touch darker and warmer; everything stays readable */
+      : { key: L0.key, sky: L0.sky, ground: L0.ground, amb: L0.amb, board: L0.board ?? 1, vig: L0.vig ?? .2, bloom: L0.bloom, elec: L0.elec };
     const mix3 = (a, b, k) => a.map((v, i) => lerp(v, b[i], k));
-    return tween(D.reduced ? 0 : ms * 1.6, k => { LOOK.key = mix3(f0.key, f1.key, k); LOOK.sky = mix3(f0.sky, f1.sky, k); LOOK.ground = mix3(f0.ground, f1.ground, k); LOOK.amb = lerp(f0.amb, f1.amb, k); LOOK.board = lerp(f0.board, f1.board, k); LOOK.vig = lerp(f0.vig, f1.vig, k); R.invalidate(); }, { ease: 'inout', hold: R.hold }); },
+    return tween(D.reduced ? 0 : ms * 1.6, k => { LOOK.key = mix3(f0.key, f1.key, k); LOOK.sky = mix3(f0.sky, f1.sky, k); LOOK.ground = mix3(f0.ground, f1.ground, k); LOOK.amb = lerp(f0.amb, f1.amb, k); LOOK.board = lerp(f0.board, f1.board, k); LOOK.vig = lerp(f0.vig, f1.vig, k); LOOK.bloom = lerp(f0.bloom, f1.bloom, k); LOOK.elec = lerp(f0.elec, f1.elec, k); R.invalidate(); }, { ease: 'inout', hold: R.hold }); },
   setSpot(co) { const p = co == null ? null : PID[co]; pieces.forEach(q => { q.spot = p != null && q.p === p; q.it.ex[2] = q.spot ? .45 : 0; }); R.invalidate(); },
   setNet(v) { if (!{ A: 1, B: 1, C: 1 }[v] || v === NET) return; NET = v; for (const k in EDGE) EDGE[k].building = false; refresh(); },
   sink() { REGS.on = REGK.map(() => 0); moveRegions(true); },

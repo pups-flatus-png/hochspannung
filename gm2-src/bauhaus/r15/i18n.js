@@ -107,6 +107,11 @@ const WORDS = {
   'You end it': 'Du beendest es',
   // round 18 (DEC-087): hot-seat, scenarios, uranium keys, undo, rivals after the game, the sniped city, Korea's two markets
   'Pass the iPad': 'Gib das iPad weiter', 'People on this iPad': 'Menschen an diesem iPad', 'Just you against the rivals': 'Nur du gegen die Rivalen',
+  // DEC-118: three-door menu, landscape sheet, shared games
+  'Map, rivals, regions': 'Karte, Rivalen, Regionen', 'Challenges': 'Herausforderungen', 'Today’s game and 3 scenarios': 'Tagesaufgabe und 3 Szenarien',
+  'Turn the iPad': 'Dreh das iPad', 'Grid Master plays in landscape. A running game is paused.': 'Grid Master spielt sich im Querformat. Ein laufendes Spiel ist angehalten.',
+  'Together': 'Gemeinsam', 'Games shared on this iPad. Your own records count solo games only.': 'Gemeinsame Partien an diesem iPad. Deine eigenen Rekorde zählen nur Solo-Partien.',
+  'No finished solo games yet. Your records start with your first one.': 'Noch keine Solo-Partie beendet. Deine Rekorde beginnen mit der ersten.',
   'Scenarios': 'Szenarien', 'Short games with a brief. Win, and keep the condition.': 'Kurze Partien mit Vorgabe. Gewinne und halte die Bedingung ein.',
   'Green turn': 'Grüne Wende', 'Late starter': 'Spätstarter', 'No nuclear': 'Atomfrei', 'Tried': 'Versucht', 'Achieved': 'Geschafft',
   'Win Benelux buying only green plants (wind, sun, fusion).': 'Gewinne Benelux und kaufe nur grüne Kraftwerke (Wind, Sonne, Fusion).',
@@ -139,6 +144,8 @@ const PAT = [
   [/^(\d+) (\w+) · (.+) · 3 Expert rivals$/, (m, d, mo, mp) => `${d}. ${({ Jan: 'Jan.', Feb: 'Feb.', Mar: 'März', Apr: 'Apr.', May: 'Mai', Jun: 'Juni', Jul: 'Juli', Aug: 'Aug.', Sept: 'Sept.', Sep: 'Sept.', Oct: 'Okt.', Nov: 'Nov.', Dec: 'Dez.' })[mo] || mo} · ${w(mp)} · 3 Rivalen Experte`],
   [/^(Today|Last time): (.+?)( · last time: (.+))?$/, (m, a, r, x, r2) => { const g = (s) => s.replace(/^won in round (\d+)$/, 'gewonnen in Runde $1').replace(/^(\d+)\. place, (\d+) cities$/, '$1. Platz, $2 Städte'); return `${a === 'Today' ? 'Heute' : 'Letztes Mal'}: ${g(r)}${r2 ? ` · letztes Mal: ${g(r2)}` : ''}`; }],
   [/^Round (\d+)$/, (m, n) => `Runde ${n}`],
+  [/^(\d+) (city|cities)$/, (m, n, c) => `${n} ${c === 'city' ? 'Stadt' : 'Städte'}`],
+  [/^(\w+(?: & \w+)?) won$/, (m, a) => `${w(a)} hat gewonnen`], [/^(Computer · )?(.+) · (\d+) people · Round (\d+)$/, (m, c, mp, n, r) => `${c || ''}${w(mp)} · ${n} Personen · Runde ${r}`],
   [/^(\d+) of (\d+)$/, (m, a, b) => `${a} von ${b}`],
   [/^of (\d+)$/, (m, n) => `von ${n}`],
   [/^regions · (\d+) companies$/, (m, n) => `Regionen · ${n} Firmen`],

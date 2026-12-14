@@ -125,3 +125,8 @@ export function statsHTML(all, f = {}) {
   return filters + last + sec('01', 'Your record', 'How often you win and how your form looks.', rec) + sec('R', 'Records per map', 'Your best on every map you have played.', recs) + sec('02', 'Highlights', 'Your best moments.', high)
     + sec('03', 'Achievements', 'Milestones across all your games, counted retroactively.', achS) + det + sec('07', 'Game history', 'All games, newest first.', hist);
 }
+
+/* DEC-118: games several people shared on this iPad. Who won, never mixed into the records above */
+export function sharedHTML(list = []) { if (!list.length) return '';
+  return `<section class="st20-s"><h3>Together</h3><p>Games shared on this iPad. Your own records count solo games only.</p><ol>${list.slice().reverse().map(g => { const c = CO_BH[g.co], name = g.classic ? c.colName : c.fullName;
+    return `<li><span class="num">${date(g.d)}</span><i style="background:${c.col}" aria-hidden="true"></i><b>${name} won</b><small>${g.ai ? 'Computer · ' : ''}${mapName(g.map)} · ${g.people} people · Round ${g.round}</small></li>`; }).join('')}</ol></section>`; }

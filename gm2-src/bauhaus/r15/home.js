@@ -9,7 +9,7 @@ import { D } from '../../studio/director.js';
 import { DE } from '../../studio/state.js';
 import { CO_BH, coMark, MAP } from './tokens.js';
 import { confirm2 } from './screen.js';
-import { statsHTML } from './stats13.js';
+import { statsHTML, sharedHTML } from './stats13.js';
 import { setLang } from './i18n.js';
 import { MAPS } from './maps.js';
 import { SCEN } from './scen18.js';
@@ -140,100 +140,49 @@ export function mountPoster(root, o = {}) {
 }
 
 /* ---------- 2. the menu map: the real German grid (cities, every link) with pulses running on it ---------- */
-export function gridArt(w = 560, h = 720) {
-  const xs = DE.cities.map(c => c.x), ys = DE.cities.map(c => c.y); const land = DE.land.flat();
-  const x0 = Math.min(...xs, ...land.map(p => p[0])), x1 = Math.max(...xs, ...land.map(p => p[0])), y0 = Math.min(...ys, ...land.map(p => p[1])), y1 = Math.max(...ys, ...land.map(p => p[1]));
-  const s = Math.min((w - 16) / (x1 - x0), (h - 16) / (y1 - y0)); const ox = (w - (x1 - x0) * s) / 2, oy = (h - (y1 - y0) * s) / 2;
-  const X = (x, y) => [ox + (x - x0) * s, oy + (y - y0) * s];
-  const P = Object.fromEntries(DE.cities.map(c => [c.id, X(c.x, c.y)])); const ids = DE.cities.map(c => c.id);
-  const landD = DE.land.map(pl => 'M' + pl.map(([x, y]) => X(x, y).map(f1).join(' ')).join('L') + 'Z').join('');
-  const adj = Object.fromEntries(ids.map(i => [i, []])); DE.edges.forEach(([a, b]) => { adj[a].push(b); adj[b].push(a); });
-  const cx = ids.reduce((a, i) => a + P[i][0], 0) / ids.length, cy = ids.reduce((a, i) => a + P[i][1], 0) / ids.length;
-  const root = ids.slice().sort((a, b) => Math.hypot(P[a][0] - cx, P[a][1] - cy) - Math.hypot(P[b][0] - cx, P[b][1] - cy))[0];
-  const depth = { [root]: 0 }; const q = [root]; while (q.length) { const a = q.shift(); adj[a].forEach(b => { if (depth[b] == null) { depth[b] = depth[a] + 1; q.push(b); } }); }
-  const svg = `<svg class="h9-map" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true">
-    <path class="h8-land" d="${landD}" fill="${HC.blue}"/>
-    <g class="h8-net" fill="none" stroke="${HC.paper}" stroke-width="1.6" stroke-opacity=".85">${DE.edges.map(([a, b]) => `<path d="M${P[a].map(f1).join(' ')}L${P[b].map(f1).join(' ')}" pathLength="1" data-d="${Math.min(depth[a], depth[b])}"/>`).join('')}</g>
-    <g class="h9-fx"></g>
-    <g class="h8-cities">${ids.map(i => `<rect x="${f1(P[i][0] - 5)}" y="${f1(P[i][1] - 5)}" width="10" height="10" fill="${HC.paper}" data-c="${i}" data-d="${depth[i]}"/>`).join('')}</g>
-  </svg>`;
-  return { svg, P, adj, ids, depth, maxD: Math.max(...Object.values(depth)) };
+/* The loaded map and its grid as a small picture */
+function mapArt(w, h) {
+  const all = [...DE.cities.map(c => [c.x, c.y]), ...DE.land.flat()], xs = all.map(p => p[0]), ys = all.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const s = Math.min(w / (x1 - x0), h / (y1 - y0)), X = (x, y) => `${f1((w - (x1 - x0) * s) / 2 + (x - x0) * s)} ${f1((h - (y1 - y0) * s) / 2 + (y - y0) * s)}`, P = Object.fromEntries(DE.cities.map(c => [c.id, X(c.x, c.y)]));
+  return `<path d="${DE.land.map(pl => 'M' + pl.map(([x, y]) => X(x, y)).join('L') + 'Z').join('')}" fill="${HC.paper}"/><path d="${DE.edges.map(([a, b]) => `M${P[a]}L${P[b]}`).join('')}" stroke="${HC.ink}" stroke-width="1.6" fill="none"/><path d="${DE.cities.map(c => `M${P[c.id]}m-4 -4h8v8h-8z`).join('')}" fill="${HC.red}"/>`;
 }
 
+/* DEC-118 (round 19, question 2): the menu is three doors, each a large picture: New game, Quick start, Challenges.
+   Help, statistics and settings are small signs at the top; a saved game is one bar below. No large map. */
 export function mountMenu(root, o = {}) {
-  const el = document.createElement('div'); el.className = 'h8-menu h9-menu'; const rs = o.resume; const art = gridArt(560, 720);
+  const el = document.createElement('div'); el.className = 'h8-menu m20'; const rs = o.resume, done = readStats()?.scen || {};
   const ic = { how: '<path d="M4 4H11Q13 4 13 6V20Q13 18 11 18H4Z M22 4H15Q13 4 13 6V20Q13 18 15 18H22Z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>',
     stats: '<path d="M4 21V13M10 21V7M16 21V10M22 21V3" stroke="currentColor" stroke-width="3.2"/>',
-    settings: '<path d="M3 7H21M3 17H21" stroke="currentColor" stroke-width="2.4"/><rect x="6" y="4" width="6" height="6" fill="currentColor"/><rect x="13" y="14" width="6" height="6" fill="currentColor"/>' };
-  const row = (k, t, d) => `<li><button data-go="${k}"><svg viewBox="0 0 26 24" width="26" height="24" aria-hidden="true">${ic[k]}</svg><span><b>${t}</b><small>${d}</small></span><i aria-hidden="true">›</i></button></li>`;
-  el.innerHTML = `<section class="h8-side">
-      <div class="h8-mt h9-mt"><h1 aria-label="Grid Master">${o.logo ? `<span class="g16" aria-hidden="true">${o.logo}</span><span aria-hidden="true">rid Master</span>` : 'Grid Master'}</h1><i class="h8-rule" aria-hidden="true"></i><p class="h8-tag">The energy strategy game</p></div>
-      <nav class="h8-nav" aria-label="Main menu">
-        ${rs ? `<button class="h9-cont s5-cont" style="--c:${CO_BH[rs.co].col}"><span class="h9-ct"><span class="lbl">Continue</span><b>${CO_BH[rs.co].name}</b></span>${coMark(rs.co, 46)}
-          <dl class="h9-cs"><div><dt>Round</dt><dd class="num">${rs.round}</dd></div><div><dt>Cities</dt><dd class="num">${rs.cities}</dd></div><div><dt>Cash</dt><dd class="num">€${rs.cash}</dd></div><div><dt>Rank</dt><dd class="num">${rs.rank}<small>/${rs.of}</small></dd></div></dl></button>` : ''}
-        ${rs ? '<button class="h9-quit">Abandon this game</button>' : ''}
-        <button class="h8-new s5-new"><span>New game</span><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M5 12H19M13 6L19 12L13 18" fill="none" stroke="currentColor" stroke-width="3"/></svg></button>
-        <div class="h18-qs">${o.scen ? `<button class="h18-scen"><b>Scenarios</b><small>${o.scen}</small></button>` : ''}${o.quick ? `<button class="h18-quick"><b>Quick start</b><small>Germany · 4 players · Expert</small></button>` : ''}${o.daily ? `<button class="h18-daily"><b>Daily challenge</b><small>${o.daily.label}</small>${o.daily.today ? `<em>${o.daily.today}</em>` : ''}</button>` : ''}</div>
-        <ul class="h8-more h9-more">${row('how', 'How to play', 'The five steps of a round')}${row('stats', 'Statistics', 'Your games and records')}${row('settings', 'Settings', 'Rivals, pace, names, motion')}</ul>
-      </nav>
-      <p class="h8-foot">Round 9 study · no audio</p>
-    </section>
-    <section class="h8-right" aria-label="Germany, the grid">
-      <div class="h9-mapw">${art.svg}</div>
-      <p class="h8-cap"><b>${DE.name}</b><span class="num">${art.ids.length} cities · ${DE.edges.length} links · tap a city</span></p>
-    </section>`;
+    settings: '<path d="M3 7H23M3 17H23" stroke="currentColor" stroke-width="2.4"/><rect x="6" y="3" width="7" height="8" fill="currentColor"/><rect x="14" y="13" width="7" height="8" fill="currentColor"/>' };
+  const sign = (k, t) => `<button data-go="${k}" aria-label="${t}"><svg viewBox="0 0 26 24" width="34" height="32" aria-hidden="true">${ic[k]}</svg></button>`;
+  const pic = (bg, d) => `<svg viewBox="24 0 300 300" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><rect x="-200" y="-200" width="740" height="700" fill="${bg}"/>${d}</svg>`;
+  const door = (cls, art, t, s) => `<button class="m20-d ${cls}">${art}<span><b>${t}</b><small>${s}</small></span></button>`;
+  el.innerHTML = `<header class="m20-h"><div class="h9-mt"><h1 aria-label="Grid Master">${o.logo ? `<span class="g16" aria-hidden="true">${o.logo}</span><span aria-hidden="true">rid Master</span>` : 'Grid Master'}</h1><i class="h8-rule" aria-hidden="true"></i></div>
+      <div class="m20-u">${sign('how', 'How to play')}${sign('stats', 'Statistics')}${sign('settings', 'Settings')}</div></header>
+    <nav class="m20-n" aria-label="Main menu">
+      ${door('m20-new', pic(HC.blue, `<g transform="translate(70 12)">${mapArt(200, 276)}</g>`), 'New game', 'Map, rivals, regions')}
+      ${door('h18-quick', pic(HC.yellow, `<path d="M102 56L262 150L102 244Z" fill="${HC.ink}"/>`), 'Quick start', 'Germany · 4 players · Expert')}
+      <div class="m20-c">${door('m20-ch', pic(HC.ink, `<circle cx="106" cy="150" r="66" fill="${HC.red}"/><path d="M172 216L240 84L308 216Z" fill="${HC.paper}"/>`), 'Challenges', 'Today’s game and 3 scenarios')}
+        <div class="m20-s" hidden><header><b>Challenges</b><button class="m20-x" aria-label="Close">×</button></header>
+          <button class="h18-daily"><b>Daily challenge</b><small>${o.daily.label}</small>${o.daily.today ? `<small>${o.daily.today}</small>` : ''}</button>
+          ${SCEN.map(x => `<button data-sc="${x.id}"><b>${x.name}</b>${done[x.id]?.ok ? '<em>Done</em>' : ''}<small>${x.text}</small></button>`).join('')}</div></div>
+    </nav>
+    ${rs ? `<div class="m20-r"><button class="m20-go" style="--c:${CO_BH[rs.co].col}">${coMark(rs.co, 40)}<b><span>Continue</span> · <span>Round ${rs.round}</span></b><small>${rs.map ? `<span>${rs.map}</span> · ` : ''}<span>${rs.cities} ${rs.cities === 1 ? 'city' : 'cities'}</span> · <span class="num">€${rs.cash}</span></small><svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="M3 12H20M14 5.5L20.5 12L14 18.5" fill="none" stroke="currentColor" stroke-width="3"/></svg></button>
+      <button class="h9-quit">Abandon this game</button></div>` : ''}`;
   root.appendChild(el);
   const $ = (s) => el.querySelector(s), $$ = (s) => [...el.querySelectorAll(s)];
-  $$('.h8-nav [data-go]').forEach(b => b.onclick = () => o.onGo?.(b.dataset.go));
-  $('.h8-new').onclick = () => o.onNew?.(); $('.h18-quick')?.addEventListener('click', () => o.onQuick?.()); $('.h18-daily')?.addEventListener('click', () => o.onDaily?.()); $('.h18-scen')?.addEventListener('click', () => o.onScen?.()); if (rs) { $('.h9-cont').onclick = () => o.onResume?.(); confirm2($('.h9-quit'), 'Tap again to abandon it', () => o.onQuit?.()); }
-  const st = { live: true }; const edgesEl = $$('.h8-net path'), cities = $$('.h8-cities rect'), fx = $('.h9-fx');
-  const still = D.reduced || o.still; const STEP = 60, T0 = 300;
-  const u = (t) => { edgesEl.forEach(e => { const dd = +e.dataset.d; e.setAttribute('stroke-dasharray', '1 1'); e.setAttribute('stroke-dashoffset', 1 - ease((t - T0 - dd * STEP) / 200)); });
-    cities.forEach(c => { const dd = +c.dataset.d; c.setAttribute('opacity', (t - T0 - dd * STEP) > 0 ? 1 : 0); }); };
-  /* pulses: small yellow squares walking from city to city along the links; a tap sends a big wave from that city */
-  const NS = 'http://www.w3.org/2000/svg'; const sparks = [];
-  /* round 10: "comets with a tail": each small pulse drags a fading yellow tail behind it */
-  const mkTail = () => { const e = document.createElementNS(NS, 'line'); e.setAttribute('stroke', HC.yellow); e.setAttribute('stroke-width', 3.5); e.setAttribute('stroke-linecap', 'round'); e.setAttribute('opacity', 0); fx.appendChild(e); return e; };
-  const mk = (big) => { const e = document.createElementNS(NS, 'rect'); const z = big ? 10 : 7; e.setAttribute('width', z); e.setAttribute('height', z); e.setAttribute('fill', HC.yellow); if (big) { e.setAttribute('stroke', HC.ink); e.setAttribute('stroke-width', 1.5); } fx.appendChild(e); return e; };
-  const spark = (from, to, t0, dur, big = false, onEnd) => sparks.push({ from, to, t0, dur, big, el: mk(big), tail: big ? null : mkTail(), onEnd });
-  const wander = (t) => { const a = art.ids[Math.floor(Math.random() * art.ids.length)]; const step = (from, tt) => { const nx = art.adj[from][Math.floor(Math.random() * art.adj[from].length)]; spark(from, nx, tt, 520 + Math.random() * 300, false, (te) => { if (Math.random() < .82) step(nx, te); }); }; step(a, t); };
-  st.wave = (id, t) => { const seen = new Set([id]); let front = [id]; let d = 0;
-    const ring = document.createElementNS(NS, 'rect'); const [x, y] = art.P[id]; ring.setAttribute('fill', 'none'); ring.setAttribute('stroke', HC.yellow); ring.setAttribute('stroke-width', 3); fx.appendChild(ring); sparks.push({ ring, x, y, t0: t, dur: 700 });
-    while (front.length && d < 6) { const nxt = []; front.forEach(a => art.adj[a].forEach(b => { if (!seen.has(b)) { seen.add(b); nxt.push(b); spark(a, b, t + d * 260, 300, true); } })); front = nxt; d++; } };
-  let now = 0;
-  if (still) { u(1e6); }
-  else { const items = $$('.h8-mt > *, .h8-nav > button, .h8-more, .h8-foot');
-    items.forEach((it, i) => it.animate([{ transform: 'translateY(18px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 460, delay: (o.delay || 0) + 80 + i * 60, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'both' }));
-    $('.h9-mapw').animate([{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0)' }], { duration: 560, delay: (o.delay || 0) + 100, easing: 'cubic-bezier(.7,0,.2,1)', fill: 'both' });
-    const END = T0 + (art.maxD + 2) * STEP + 300; let t0 = null; let nextW = END;
-    const loop = (ts) => { if (!st.live) return; t0 ??= ts; const t = ts - t0 - (o.delay || 0); now = t; if (t < END + 200) u(Math.max(0, t)); else if (!st.drawn) { st.drawn = true; u(1e6); } /* q33: a late first frame (iPad waking, app in the background) jumped past the build-up and left the network undrawn, only the pulses running */
-      if (t > nextW && sparks.filter(s => !s.big && !s.ring).length < 30) { wander(t); nextW = t + 180; }
-      for (let i = sparks.length - 1; i >= 0; i--) { const s = sparks[i]; const k = (t - s.t0) / s.dur;
-        if (s.ring) { if (k >= 1) { s.ring.remove(); sparks.splice(i, 1); continue; } const z = 10 + k * 60; s.ring.setAttribute('x', f1(s.x - z / 2)); s.ring.setAttribute('y', f1(s.y - z / 2)); s.ring.setAttribute('width', f1(z)); s.ring.setAttribute('height', f1(z)); s.ring.setAttribute('opacity', f1(1 - k)); continue; }
-        if (k < 0) { s.el.setAttribute('opacity', 0); s.tail?.setAttribute('opacity', 0); continue; }
-        if (k >= 1) { s.el.remove(); s.tail?.remove(); sparks.splice(i, 1); s.onEnd?.(t); continue; }
-        const A = art.P[s.from], B = art.P[s.to], z = s.big ? 10 : 7; s.el.setAttribute('opacity', 1); s.el.setAttribute('x', f1(A[0] + (B[0] - A[0]) * k - z / 2)); s.el.setAttribute('y', f1(A[1] + (B[1] - A[1]) * k - z / 2));
-        if (s.tail) { const k0 = Math.max(0, k - .55); s.tail.setAttribute('x1', f1(A[0] + (B[0] - A[0]) * k0)); s.tail.setAttribute('y1', f1(A[1] + (B[1] - A[1]) * k0)); s.tail.setAttribute('x2', f1(A[0] + (B[0] - A[0]) * k)); s.tail.setAttribute('y2', f1(A[1] + (B[1] - A[1]) * k)); s.tail.setAttribute('opacity', .55); } }
-      requestAnimationFrame(loop); };
-    u(0); requestAnimationFrame(loop);
-    cities.forEach(c => { c.style.cursor = 'pointer'; c.addEventListener('pointerdown', () => { st.wave(c.dataset.c, now); c.animate([{ fill: HC.yellow }, { fill: HC.paper }], { duration: 700 }); }); }); }
+  $$('[data-go]').forEach(b => b.onclick = () => o.onGo?.(b.dataset.go)); $$('[data-sc]').forEach(b => b.onclick = () => o.onScen?.(b.dataset.sc));
+  $('.m20-new').onclick = () => o.onNew?.(); $('.h18-quick').onclick = () => o.onQuick?.(); $('.h18-daily').onclick = () => o.onDaily?.();
+  if (rs) { $('.m20-go').onclick = () => o.onResume?.(); confirm2($('.h9-quit'), 'Tap again to abandon it', () => o.onQuit?.()); }
+  /* the third door opens upward and shows its four games; the other two stay where they are */
+  const ch = $('.m20-ch'), sh = $('.m20-s'), E = 'cubic-bezier(.7,0,.2,1)';
+  const open = () => { sh.hidden = false; ch.inert = true; $('.m20-x').focus({ preventScroll: true }); if (!D.reduced) sh.animate([{ clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(0)' }], { duration: 400, easing: E }); };
+  const shut = async () => { if (!D.reduced) await sh.animate([{ clipPath: 'inset(0)' }, { clipPath: 'inset(100% 0 0 0)' }], { duration: 280, easing: E }).finished.catch(() => {}); sh.hidden = true; ch.inert = false; ch.focus({ preventScroll: true }); };
+  ch.onclick = open; $('.m20-x').onclick = shut; sh.onkeydown = (e) => { if (e.key === 'Escape') shut(); };
+  /* Mechanical (DEC-118): move, hold; a short knock when a door stands */
+  if (!D.reduced && !o.still) $$('.m20-h, .m20-n > *, .m20-r').forEach((it, i) => it.animate([{ transform: 'translateY(40px)', opacity: 0, easing: E }, { transform: 'translateY(-3px)', opacity: 1, offset: .8 }, { transform: 'none', opacity: 1 }], { duration: 500, delay: (o.delay || 0) + 60 + i * 90, fill: 'backwards' }));
   el.classList.add('ready');
-  return Object.assign(st, { el, destroy: () => { st.live = false; el.remove(); } });
-}
-
-/* ---------- poster → menu: the title travels to the menu's title, the scene slides right and fades, the menu steps in ---------- */
-export async function morph(root, poster, makeMenu) {
-  const menu = makeMenu(D.reduced ? 0 : 380); if (D.reduced) { poster.destroy(); return menu; }
-  const E = 'cubic-bezier(.7,0,.2,1)'; const pel = poster.el; pel.style.zIndex = 5; pel.style.background = 'transparent';
-  const day = pel.querySelector('.h8-svg'); day.style.background = 'transparent'; menu.el.style.zIndex = 1;
-  const h1 = pel.querySelector('.h9-title h1'), m1 = menu.el.querySelector('.h9-mt h1'); m1.style.visibility = 'hidden';
-  const sc = root.getBoundingClientRect().width / root.offsetWidth; const a = h1.getBoundingClientRect(), b = m1.getBoundingClientRect();
-  const k = b.height / a.height;
-  const go = [
-    h1.animate([{ transformOrigin: '0 0', transform: 'none' }, { transformOrigin: '0 0', transform: `translate(${(b.left - a.left) / sc}px, ${(b.top - a.top) / sc}px) scale(${k})` }], { duration: 760, easing: E, fill: 'both' }).finished,
-    pel.querySelector('.h8-svg').animate([{ transform: 'none', opacity: 1 }, { transform: 'translateX(28%) scale(.82)', opacity: 0 }], { duration: 700, easing: E, fill: 'both' }).finished,
-    ...[...pel.querySelectorAll('.h8-rule, .h8-tag, .h8-play')].map(e => e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'both' }).finished)];
-  await Promise.all(go); m1.style.visibility = ''; poster.destroy(); return menu;
+  return { el, destroy: () => el.remove() };
 }
 
 /* ---------- panels over the menu: how to play, statistics, settings ---------- */
@@ -271,12 +220,9 @@ export function panel(root, kind, o = {}) {
       <div class="h9-tut"><b>Guided game</b><span>Your first game shows one sentence and an arrow at each step. Want it again?</span><button class="btn h18-gd">Guide my next game</button></div>`; }
   else if (kind === 'stats') { sh.setAttribute('aria-label', 'Statistics'); const s = readStats();
     /* round 13: the full statistics (stats13.js), with filters that redraw the sheet */
-    const f = {}; const draw = () => { sh.innerHTML = `${head('Statistics')}<div class="st13">${s && s.played ? statsHTML(s.hist || [], f) : '<p class="h8-lead">No finished games yet. Your records start with your first game.</p>'}</div>`;
+    const f = {}; const draw = () => { sh.innerHTML = `${head('Statistics')}<div class="st13">${s && s.played ? statsHTML(s.hist || [], f) : `<p class="h8-lead">${s?.shared?.length ? 'No finished solo games yet. Your records start with your first one.' : 'No finished games yet. Your records start with your first game.'}</p>`}${sharedHTML(s?.shared)}</div>`;
       sh.querySelector('.h9-x').onclick = () => close(); sh.querySelectorAll('.st13-f select').forEach(x => x.onchange = () => { f[x.dataset.k] = x.value || undefined; draw(); sh.querySelector(`.st13-f select[data-k="${x.dataset.k}"]`)?.focus(); }); };
     draw(); }
-  else if (kind === 'scen') { sh.setAttribute('aria-label', 'Scenarios'); const done = readStats()?.scen || {}; /* round 18 (q43, DEC-086) */
-    sh.innerHTML = `${head('Scenarios')}<p class="h8-lead">Short games with a brief. Win, and keep the condition.</p><ol class="sc18">${SCEN.map((x, i) => `<li><button data-sc="${x.id}"><span class="sc18-k num">${i + 1}</span><span class="sc18-t"><b>${x.name}</b><small>${x.text}</small><em>${MAPS.find(m => m.id === x.map)?.name || x.map} · ${x.players} companies · ${x.level[0].toUpperCase() + x.level.slice(1)}</em></span><span class="sc18-s${done[x.id]?.ok ? ' ok' : ''}">${done[x.id]?.ok ? 'Done' : done[x.id] ? 'Tried' : 'New'}</span></button></li>`).join('')}</ol>`;
-    sh.querySelectorAll('[data-sc]').forEach(b => b.onclick = () => { close(); o.onPick?.(b.dataset.sc); }); }
   else { sh.setAttribute('aria-label', 'Settings');
     sh.innerHTML = `${head('Settings')}<div class="h8-set">
       ${seg('lang', [['en', 'English'], ['de', 'Deutsch']], 'Language', 'Sprache / language of every screen.')}

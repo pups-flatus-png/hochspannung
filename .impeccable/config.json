@@ -50,6 +50,33 @@
         ],
         "createdAt": "2026-12-09T19:55:18.112Z",
         "reason": "DRS DEC-004: paper #F2EFE7 is the approved Bauhaus palette (PAL in r15/tokens.js)"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "avenir next",
+        "files": [
+          "gm2-src/reviews/round-19/index.html"
+        ],
+        "createdAt": "2026-12-10T17:59:44.724Z",
+        "reason": "Claude: GM2 text face from gm2-src/bauhaus/bh.css; DESIGN.md describes the original Grid Master, superseded for GM2 by DEC-003"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "jost",
+        "files": [
+          "gm2-src/reviews/round-19/index.html"
+        ],
+        "createdAt": "2026-12-10T17:59:44.747Z",
+        "reason": "Claude: Google Fonts stand-in for GM2's Futura (bh.css --f-d) on devices without Futura"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "gm2-src/reviews/round-19/index.html"
+        ],
+        "createdAt": "2026-12-10T17:59:44.769Z",
+        "reason": "GM2 paper #EEEDE8 chosen by the user in questionnaire round 18 q45 (DEC-088)"
       }
     ]
   }

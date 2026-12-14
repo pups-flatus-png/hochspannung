@@ -1,0 +1,45 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>r15 interface test</title>
+<!-- Serve gm2-src and open this page. It plays a two-person hot-seat game to round 2 by tapping the real buttons (about 2–3 min), then reloads and taps Continue.
+     Passes when both people buy fuel after their handover, the saved game comes back unchanged and nothing stalls or throws (guards GM-03).
+     Another map: tests/r15-ui.html?map=ind -->
+<pre id="out">running…</pre>
+<iframe id="f" width="1180" height="820"></iframe>
+<script>
+const out = document.getElementById('out'), f = document.getElementById('f');
+const saved = Object.entries(localStorage).filter(([k]) => k.startsWith('gm2-')); // the test must not cost you your saved game
+const restore = () => { Object.keys(localStorage).filter(k => k.startsWith('gm2-')).forEach(k => localStorage.removeItem(k)); saved.forEach(([k, v]) => localStorage.setItem(k, v)); };
+addEventListener('pagehide', restore);
+const errs = [], bought = new Set(); let handovers = 0, last = '', since = Date.now(), t0 = Date.now(), hooked = false;
+f.onload = () => { const w = f.contentWindow; w.addEventListener('error', e => errs.push(e.message)); w.addEventListener('unhandledrejection', e => errs.push(String(e.reason))); };
+const map = new URLSearchParams(location.search).get('map') || 'de';
+f.src = '../game15.html?auto=classic&humans=2&seed=4242&map=' + map;
+let stored = null; // the save as written in round 2; once set, the page is reloaded and Continue must bring it back
+const timer = setInterval(() => {
+  const w = f.contentWindow, g = w.game, d = f.contentDocument;
+  if (stored) {
+    if (Date.now() - since > 30000) return done('Continue did not bring the game back');
+    if (!g?.C) return void (d.querySelector('.m20-go') || d.querySelector('.p9-play'))?.click(); // the title poster comes first
+    return done(JSON.stringify(g.C.ES) === JSON.stringify(stored.ES) ? '' : 'the continued game differs from the save'); }
+  if (!g?.C) return;
+  if (!hooked) { hooked = true; g.prefs.rivals = 'fast'; }
+  const S = g.C.ES, a = g.C.E.actor(S), key = [g.kind, S.round, S.fsm, a].join('|');
+  if (key !== last) { last = key; since = Date.now(); }
+  const all = (s) => [...d.querySelectorAll(s)].filter(b => !b.disabled && b.getClientRects().length && w.getComputedStyle(b).visibility !== 'hidden');
+  const q = (s) => all(s)[0];
+  if (S.round >= 2 && g.kind !== 'round') { // a phase screen is up, so round 2 has been saved
+    stored = JSON.parse(localStorage.getItem('gm2-14-save') || 'null'); if (!stored) return done('nothing was saved');
+    since = Date.now(); f.src = '../game15.html'; return; }
+  if (Date.now() - since > 30000 || Date.now() - t0 > 300000) return done('stalled at ' + key);
+  const hs = q('.hs18-go');
+  const b = hs || q('.mr-go') || q('.g-go') || q('.brief13') || (/BIDDING/.test(S.fsm) && q('.commit .ghost')) || (/RESOURCES/.test(S.fsm) && q('.rf10[aria-pressed="false"]')) || q('.commit .go') || q('.commit .ghost');
+  if (!b) return;
+  if (hs) handovers++;
+  if (S.fsm === 'PHASE_3_BUY_RESOURCES' && b.matches('.commit button')) bought.add(a);
+  b.click();
+}, 800);
+function done(fail) { clearInterval(timer); restore();
+  const why = fail || (errs.length ? errs.join(' | ') : !handovers ? 'no handover happened' : bought.size < 2 ? 'only seats ' + [...bought] + ' bought fuel' : '');
+  out.textContent = (why ? 'FAIL: ' + why : 'PASS') + ` (handovers ${handovers}, ${Math.round((Date.now() - t0) / 1000)} s)`; document.title = out.textContent; }
+</script>
