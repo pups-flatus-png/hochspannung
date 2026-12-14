@@ -23,7 +23,7 @@ Stand: 14.12.2026. Momentaufnahme; Details stehen in den verlinkten Dokumenten. 
 ## Wichtige Dateien (`bauhaus/r15/`, sonst angegeben)
 - `draft15.js` Startsequenz
 - `screen.js` Phasenbildschirme · `game.js` Ablauf, Speichern, Laden · `start.js` Setup · `home.js` Hauptmenü
-- `board15.js`, `gl15.js` 3D-Brett und Renderer · `moments.js` Plakate, Finale
+- `board15.js`, `gl15.js` 3D-Brett und Renderer · `moments.js` Plakate · `ending.js`/`endkit.js` Spielende (Warnung, Meldung, Scorecard, Plakat; DEC-136)
 - `ai15.js` Gegner · `promo15.js` Promokarten · `scen18.js` Szenarien · `stats13.js` Statistik
 - `maps.js`, `mapdata.js` Karten · `i18n.js` Deutsch · `tokens.js` Farben
 - `r16.css`, `res19.css` jüngste Stile · `engine/engine.js`, `engine/maprules.js` Regeln

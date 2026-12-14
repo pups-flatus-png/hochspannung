@@ -1,56 +1,15 @@
 /* GM2 Bauhaus round 4 — poster mode for big moments: round start, a win, and the Resources phase as a poster.
-   Review 3: "Use it for a big moment (round start, a win). Envision how this could work for the resource phase.
+   Review 3: "Use it for a big moment (round start, a win; the ending now lives in ending.js, DEC-136). Envision how this could work for the resource phase.
    Missing: my plants, rival details, parts of the map." */
 import { createController } from '../../studio/play.js';
-import { createAI, personaOf, PERSONAS } from './ai15.js'; /* round 15: rival styles are felt, never shown (review q10, q11) */
+import { createAI } from './ai15.js';
 import { createRenderer } from './gl.js';
 import { attachCamera } from '../../studio/world.js';
 import { D } from '../../studio/director.js';
 import { createStage } from './stage.js';
 import { MAP, PAL, RES, RES_BH, CO_BH, PLANT_BH, PHASES, shapeSVG, fuel, coMark } from './tokens.js';
 import { poster } from './screen.js';
-import { DE } from '../../studio/state.js';
 
-/* round 11: "a shareable poster of my final map". A print in the game's own language: the country in paper, every line of the
-   network faint, the winner's grid in their colour, the count huge, the company and round underneath. Saved as a PNG. */
-/* round 12: "the poster needs more design — the difficulty level etc." A layered print: a coloured band down the left with the
-   company mark, the count huge over a yellow disc, the map on a raised paper plate (a dark offset copy as its wall), a stats
-   row with rounds, powered cities and the level drawn as the same rising steps as in setup. */
-export function posterSVG(V, w, co, lv) { const W0 = 1200, H0 = 1600; const c = CO_BH[co]; const xs = DE.land.flat().map(p => p[0]), ys = DE.land.flat().map(p => p[1]);
-  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys); const s = Math.min(760 / (x1 - x0), 880 / (y1 - y0)); const ox = 330 + (760 - (x1 - x0) * s) / 2, oy = 380;
-  const X = (x) => (ox + (x - x0) * s).toFixed(1), Y = (y) => (oy + (y - y0) * s).toFixed(1); const pos = Object.fromEntries(DE.cities.map(q => [q.id, [X(q.x), Y(q.y)]]));
-  const land = DE.land.map(P => 'M' + P.map(p => X(p[0]) + ' ' + Y(p[1])).join('L') + 'Z').join('');
-  const mine = new Set(w.p.cities); const links = (w.p.links || []).filter(([a, b]) => pos[a] && pos[b]);
-  const F = "Futura, Jost, 'Century Gothic', sans-serif", M = "'IBM Plex Mono', monospace"; const LV = { normal: ['Normal', 1, PAL.blue], hard: ['Hard', 2, PAL.yellow], expert: ['Expert', 3, PAL.red] }[lv] || null;
-  const steps = (x, y) => [0, 1, 2].map(i => `<rect x="${x + i * 40}" y="${y - 30 * (i + 1)}" width="34" height="${30 * (i + 1)}" fill="${LV && i < LV[1] ? LV[2] : '#DCD6C9'}"/>`).join('');
-  const stat = (x, n, l) => `<text x="${x}" y="1418" font-family="${F}" font-weight="700" font-size="92" fill="#161616" letter-spacing="-3">${n}</text><text x="${x + 2}" y="1456" font-family="${M}" font-weight="600" font-size="20" letter-spacing="4" fill="#161616">${l}</text>`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W0} ${H0}" width="${W0}" height="${H0}"><rect width="${W0}" height="${H0}" fill="#EEEDE8"/>
-    <rect x="0" y="0" width="250" height="${H0}" fill="${c.col}"/><circle cx="250" cy="250" r="190" fill="${PAL.yellow}"/>
-    <rect x="70" y="900" width="110" height="110" fill="#EEEDE8"/><rect x="95" y="925" width="60" height="60" fill="${c.col}"/>
-    <text x="70" y="${H0 - 70}" transform="rotate(-90 70 ${H0 - 70})" font-family="${F}" font-weight="700" font-size="44" letter-spacing="14" fill="#EEEDE8">GRID MASTER</text>
-    <text x="300" y="300" font-family="${F}" font-weight="700" font-size="260" fill="#161616" letter-spacing="-10" text-anchor="middle">${w.p.cities.length}</text>
-    <text x="500" y="200" font-family="${F}" font-weight="700" font-size="40" letter-spacing="6" fill="#161616">CITIES</text><text x="500" y="250" font-family="${F}" font-weight="700" font-size="40" letter-spacing="6" fill="#161616">SWITCHED ON</text>
-    <rect x="500" y="276" width="140" height="10" fill="${PAL.red}"/>
-    <path d="${land}" transform="translate(0 16)" fill="#4A463F"/><path d="${land}" fill="#FFFFFF" stroke="#161616" stroke-width="4" stroke-linejoin="round"/>
-    ${DE.edges.map(([a, b]) => `<line x1="${pos[a][0]}" y1="${pos[a][1]}" x2="${pos[b][0]}" y2="${pos[b][1]}" stroke="#161616" stroke-opacity=".12" stroke-width="3"/>`).join('')}
-    ${links.map(([a, b]) => `<line x1="${pos[a][0]}" y1="${pos[a][1]}" x2="${pos[b][0]}" y2="${pos[b][1]}" stroke="${c.col}" stroke-width="14" stroke-linecap="square"/>`).join('')}
-    ${DE.cities.map(q => mine.has(q.id) ? `<rect x="${(+pos[q.id][0] - 15).toFixed(1)}" y="${(+pos[q.id][1] - 15).toFixed(1)}" width="30" height="30" fill="${PAL.yellow}" stroke="#161616" stroke-width="5"/>` : `<circle cx="${pos[q.id][0]}" cy="${pos[q.id][1]}" r="7" fill="#2E2D2B" stroke="#DCD6C9" stroke-width="4"/>`).join('')}
-    <rect x="300" y="1310" width="${W0 - 380}" height="6" fill="#161616"/>
-    ${stat(300, V.round, 'ROUNDS')}${stat(520, w.pw, 'POWERED')}
-    ${LV ? `${steps(760, 1420)}<text x="890" y="1418" font-family="${F}" font-weight="700" font-size="56" fill="#161616">${LV[0]}</text><text x="762" y="1456" font-family="${M}" font-weight="600" font-size="20" letter-spacing="4" fill="#161616">DIFFICULTY</text>` : ''}
-    <text x="300" y="1530" font-family="${F}" font-weight="700" font-size="54" fill="#161616">${c.name.replace(/&/g, "&amp;")}</text>
-    <text x="300" y="1566" font-family="${M}" font-weight="600" font-size="22" letter-spacing="2" fill="#161616">GERMANY · ${V.players.length} COMPANIES</text><text x="${W0 - 80}" y="1566" font-family="${M}" font-weight="600" font-size="22" letter-spacing="2" fill="#161616" text-anchor="end">${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }).toUpperCase()}</text></svg>`; }
-async function savePoster(btn, V, w, co, lv) { const t0 = btn.textContent; btn.disabled = true; btn.textContent = 'Printing…';
-  try { const svg = posterSVG(V, w, co, lv); const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); await img.decode();
-    const cv = document.createElement('canvas'); cv.width = 1200; cv.height = 1600; cv.getContext('2d').drawImage(img, 0, 0);
-    const blob = await new Promise(r => cv.toBlob(r, 'image/png')); const name = `grid-master-${V.round}-rounds.png`;
-    const file = new File([blob], name, { type: 'image/png' });
-    if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: 'Grid Master' }).catch(() => {});
-    else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
-    btn.textContent = 'Poster saved'; } catch { btn.textContent = 'Could not save'; }
-  setTimeout(() => { btn.textContent = t0; btn.disabled = false; }, 2200); }
-
-const LVN = { normal: 'Normal', hard: 'Hard', expert: 'Expert' };
 const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const eur = (v) => `<span class="eur">€</span>${v}`;
 const MECH = 'cubic-bezier(.7,0,.2,1)';
@@ -108,50 +67,6 @@ export function mountMoment(host, kind = 'round', o = {}) {
       ready.then(() => { if (!early) { go.style.visibility = ''; A(go, [{ opacity: 0 }, { opacity: 1 }], 400, { delay: Math.max(0, 1900 - (performance.now() - t0)) }); } go.querySelector('.g-tm')?.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: 3200, easing: 'linear', fill: 'both' }); go.focus({ preventScroll: true }); if (o.auto) tm = setTimeout(done, 3200); }); }
     /* in a game the poster waits for Continue (or lifts by itself when the player chose automatic) */
     let tm = null; if (o.onDone) { let gone = false; var done = () => { if (gone || !root.isConnected) return; gone = true; clearTimeout(tm); o.onDone(); }; /* a tap before the table stands keeps the key down and goes on by itself */ go.onclick = () => { Object.assign(go.style, { translate: '3px 3px', boxShadow: '3px 3px 0 var(--yellow)' }); go.setAttribute('aria-busy', 'true'); ready.then(done); }; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', `Round ${V.round}`); T.done = done; } }
-
-  /* the end screen: the winner's column with the figures and the standings, their grid lit on the map beside it. GM-20 (DEC-124): the old
-     winning sequence that played before it is gone; the new ending (GM-19, GM-30) will lead into this screen */
-  if (kind === 'win') { const C = o.C || game(s => s.fsm === 'GAME_OVER'); const V = C.view(); const E = C.E; const S = C.ES;
-    const ids0 = S.ranking || C.Q.rankPlayers(S); const rank = ids0.map(i => ({ p: V.players[i], i, pw: S.players[i].lastPowered })); const w = rank[0], co = w.p.co;
-    /* the game's record: income, fuel and plants per company */
-    const rec = {}; V.players.forEach((_, i) => rec[i] = { inc: 0, fuel: 0, spend: 0, plants: 0 }); let logged = false;
-    for (const L of C.log || []) for (const e of L.ev || []) { const r = rec[e.pid]; if (!r) continue; logged = true;
-      if (e.type === 'IncomePaid') r.inc += e.income; if (e.type === 'ResourcesBought') r.fuel += RES.reduce((a, x) => a + (e.got?.[x] || 0), 0); if (e.type === 'PlantWon') { r.spend += e.price; r.plants++; } }
-    const wr = rec[w.i]; const best = Math.max(0, ...w.p.plants.map(pl => pl.n)); const dash = '—';
-    root.style.setProperty('--c', CO_BH[co].col); root.style.setProperty('--k', CO_BH[co].ink);
-    const name = w.i === 0 && S.players.filter(p => !p.ai).length < 2 ? 'You<br>win' : /* hot-seat (DEC-086): the winner by name */ CO_BH[co].name.replace(' & ', ' &amp;<br>') + '<br>wins';
-    root.innerHTML = `<div class="w5-map w7-map"><canvas></canvas></div>
-      <div class="w5-col w6-col w7-col"><span class="lbl">Game over · Round ${V.round}${LVN[o.level] ? ` · ${LVN[o.level]}` : ''}</span><div class="w5-mark">${coMark(co, 112)}</div>
-        <h1 class="w5-h">${name}</h1>
-        ${o.scen ? `<p class="w18-sc${o.scen.ok ? ' ok' : ''}"><span class="lbl">Scenario · ${o.scen.name}</span><b>${o.scen.ok ? 'Achieved' : `Missed: ${o.scen.why}`}</b></p>` : ''}
-        <dl class="w6-st w7-st"><div><dt class="lbl">Powered</dt><dd class="num" data-n>0</dd></div><div><dt class="lbl">Cities</dt><dd class="num">${w.p.cities.length}</dd></div><div><dt class="lbl">Cash</dt><dd class="num">${eur(w.p.money)}</dd></div>
-          <div><dt class="lbl">Earned</dt><dd class="num">${logged ? eur(wr.inc) : dash}</dd></div><div><dt class="lbl">Fuel units</dt><dd class="num">${logged ? wr.fuel : dash}</dd></div><div><dt class="lbl">Best plant</dt><dd class="num">${best || dash}</dd></div></dl>
-        <ol class="w6-r w7-r">${rank.slice(1).map((r, k) => `<li style="--c:${CO_BH[r.p.co].col}"><b class="num">${k + 2}</b>${coMark(r.p.co, 30)}<span>${r.i === 0 ? 'You' : CO_BH[r.p.co].name}</span><span class="num" title="Powered">${r.pw}<i class="bolt" aria-hidden="true"></i></span><span class="num" title="Cities">${r.p.cities.length}<i class="city-ic" aria-hidden="true"></i></span><span class="num">${eur(r.p.money)}</span></li>`).join('')}</ol>
-        ${(() => { /* round 18 (q28–q29, DEC-080): each rival's style stays hidden during play and is told only here, after the game */
-          const why = V.players.map((p, i) => [p, i, S.players[i].ai ? personaOf(S, i) : null]).filter(x => x[2]);
-          return why.length ? `<div class="w18-why"><span class="lbl">How the rivals played</span><ul>${why.map(([p, i, k]) => `<li style="--c:${CO_BH[p.co].col}">${coMark(p.co, 18)}<b>${CO_BH[p.co].name}</b><span>${PERSONAS[k].en}: ${PERSONAS[k].note.toLowerCase()}${logged ? ` · ${rec[i].plants} plants for ${eur(rec[i].spend)}` : ''}</span></li>`).join('')}</ul></div>` : ''; })()}</div>
-      <div class="w5-btn"><button class="btn ghost w6-map">See the final map</button><button class="btn ghost w11-save">Save poster</button><button class="btn go w6-again">Play again</button></div>`;
-    { const hd = root.querySelector('.w5-h'); const longest = Math.max(...hd.innerHTML.replace(/&amp;/g, '&').split(/<br>|\s+/).map(x => x.length)); hd.style.fontSize = Math.min(72, Math.floor(300 / (longest * .7))) + 'px'; }
-    root.querySelector('.w6-again').onclick = () => o.onAgain?.(); root.querySelector('.w11-save').onclick = () => { /* round 14: the poster is shown first; it feeds out of a slot like a print, then you save or close */
-      root.querySelector('.pv14')?.remove(); const pv = h('div', 'pv14', `<div class="pv14-slot"></div><div class="pv14-sheet">${posterSVG(V, w, co, o.level)}</div><div class="pv14-b"><button class="btn ghost pv14-x">Close</button><button class="btn go pv14-s">Save poster</button></div>`); pv.setAttribute('role', 'dialog'); pv.setAttribute('aria-label', 'Your poster'); root.appendChild(pv);
-      A(pv, [{ background: 'rgba(17,17,17,0)' }, { background: 'rgba(17,17,17,.82)' }], 300); A(pv.querySelector('.pv14-slot'), [{ transform: 'scaleX(0)' }, { transform: 'none' }], 260);
-      A(pv.querySelector('.pv14-sheet'), [{ clipPath: 'inset(0 0 100% 0)', transform: 'translateY(-40px)' }, { clipPath: 'inset(0 0 0 0)', transform: 'none' }], 1400, { delay: 220, easing: 'cubic-bezier(.5,0,.15,1)' });
-      A(pv.querySelector('.pv14-b'), [{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], 300, { delay: 1500 });
-      const shut = () => { if (pv.dataset.out) return; pv.dataset.out = 1; A(pv, [{ opacity: 1 }, { opacity: 0 }], 220).then(() => pv.remove()); };
-      pv.onclick = (e) => { if (!e.target.closest('.pv14-s')) shut(); }; /* round 15 (user): a click anywhere but Save closes it */ pv.onkeydown = (e) => { if (e.key === 'Escape') shut(); };
-      pv.querySelector('.pv14-s').onclick = (e) => savePoster(e.currentTarget, V, w, co, o.level); pv.querySelector('.pv14-s').focus(); }; root.querySelector('.w6-map').onclick = () => { root.classList.toggle('w6-full'); R.resize(); R.invalidate(); };
-    const cv = root.querySelector('canvas'); R = createRenderer(cv, { shadowSize: 2048, post: true, preserve: true });
-    const W = createStage(R, V, { plantType: (n) => E.PLANTS[n].type, style: MAP.style, me: co }); const cam = attachCamera(R, cv, { onMove: () => {}, lim: { dist: [4, 90], x: [-14, 14], z: [-14, 14], pitch: [.3, 1.4] } });
-    R.resize(); const asp = () => cv.clientWidth / Math.max(1, cv.clientHeight); const ids = w.p.cities.length ? w.p.cities : V.players.flatMap(p => p.cities); const f = W.frameIds(ids.length ? ids : Object.keys(W.cities).slice(0, 4), asp()); cam.set({ ...f, dist: f.dist * .9, pitch: .82 }, true);
-    W.only(co); W.hideNet(co); R.invalidate();
-    const map = root.querySelector('.w7-map'), order = w.p.cities.slice(); root.querySelector('[data-n]').textContent = w.pw;
-    /* round 13, from the user's reference: the end position. The winner's grid stays lit and framed; every other city and
-       the rest of the country step back; a caption names the grid. */
-    const endPos = () => { W.netLit = co; W.reach(new Set(order), 0); W.layout(); R.resize(); cam.fly(W.frameIds(order, asp()), 0);
-      const first = DE.cities.find(c => c.id === order[0])?.name || '';
-      const cp = document.createElement('div'); cp.className = 'w13-cap'; cp.style.setProperty('--c', CO_BH[co].col);
-      cp.innerHTML = `<span class="lbl">The winning grid</span><b>${w.i === 0 ? 'Your company' : CO_BH[co].name}</b><span>${order.length} cities${first ? ` · first city: ${first}` : ''}</span>`; map.appendChild(cp); };
-    if (order.length) { order.forEach(c => W.raiseCity(c, co, 0)); W.lines.forEach(L => { if (L.co === co && L.masts) { L.masts.forEach(m => m.k = 1); L.cables.forEach(c => c.k = 1); } }); W.glowAll(order, co, 0); endPos(); } }
 
   if (kind === 'resources') { const C = game(s => s.round >= 4 && s.fsm === 'PHASE_3_BUY_RESOURCES' && s.seq[s.seqIdx] === 0); const E = C.E, S = C.ES, V = C.view(), me = V.players[0], P0 = S.players[0];
     const basket = { coal: 0, oil: 0, garbage: 0, uranium: 0 }; P0.plants.forEach(n => { const q = E.PLANTS[n]; if (basket[q.type] != null) basket[q.type] += q.need; else if (q.type === 'hybrid') basket.coal += q.need; });

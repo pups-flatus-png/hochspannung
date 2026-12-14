@@ -17,7 +17,7 @@ Which references and patterns inform each screen, component and phase. **Bold** 
 | Power | Plants fire, cities light | REF-004, REF-006, REF-010, REF-209 | **P-M01**, **P-M05 (beam)**, P-M08 activation, P-M15 strike | Contracting rings; an idle "powered" state if it stays calm |
 | Bureaucracy | Income, resupply | REF-203, Bible "payout as nightfall" | P-M01, P11 light is the reward | *Resupply as units arriving at the market* |
 | Desk / HUD | Cash plate, company card, rival cards | REF-101, REF-204, REF-206, REF-018, REF-023, REF-024 | P-I07, P-I06 action rail, **P-M18 count-up**, P-I18 hold to preview a rival, craft rules (VISUAL_LIBRARY) | — |
-| Win / stats | Winner reveal, statistics | REF-012, REF-013, REF-202, REF-018, REF-020 | **DEC-010 ring-by-ring lighting**, P-M09 assemble, P-M14 pull-back | Stats built from real items |
+| Win / stats | Four candidate endings and the notice before the last move (DEC-124, `prototypes/endgame-studio/`) | Elevation REF-007/003 · Load REF-201/009 · Balance REF-012/202 · Every Sheet REF-007/003 | P-M02, P-M06, P-M14, P-M17, P-M18 | Open: choice in GM-19; the ring-by-ring finale (DEC-010) is no longer the direction |
 | Taps | Buttons, cards, toggles | REF-009, REF-010, REF-015, REF-021, REF-024 | **P-I03**, P-I04 geometric gesture, P-M19 icon swap, P-I15 pulse, P-M20 frequency damping | — |
 | Icons | Fuel, phases, actions | REF-014, REF-016 | Shape alphabet | Fuel marks awaiting review |
 | Board material | Plate, regions, sockets | REF-001, REF-023 | **P7–P9** | Coloured shadow test (REF-005); OKLCH lightness check of region pigments |

@@ -17,6 +17,7 @@ import { MAP, PAL, RES, RES_BH, PLANT_BH, CO_BH, PHASES, shapeSVG, fuel, coMark,
 import { MAPS } from './maps.js';
 import { place as splitFuel, added, burnPlan, burnsOf as burnsIn, roomOf, sum as units } from './stores15.js'; /* which plant holds which fuel */
 import { mountTransfer } from './transfer15.js';
+import { endgameCheck, endNotice } from './ending.js'; /* DEC-136: the warning before your move ends the game, the notice when a rival ends it */
 import { promoPanel, promoChips, promoNote, pn, promoList, promoInfo, sign as promoSign } from './promo15.js'; /* DEC-057: promo cards */ /* DEC-051: the active map's special rules for the Rules banner */
 
 export const GROUP = { [ST.SELECT]: 'auction', [ST.BID]: 'auction', [ST.DISCARD]: 'auction', [ST.BUY]: 'resources', [ST.BUILD]: 'build', [ST.BUREAU]: 'power', [ST.OVER]: 'over' };
@@ -211,9 +212,13 @@ export function mountScreen(host, o = {}) {
       const t = document.createElement('template'); t.innerHTML = liHTML(ord[i], i).trim(); const nl = t.content.firstElementChild; lis[i].replaceWith(nl);
       return A(nl, [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], 200, { easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'none' }); })));
     swap15.busy = false; if (alive) drawOrder(); }
-  function liHTML(pid, i) { const V = view(); const a = phaseOf(St()) === phase ? E.actor(St()) : null; const done = V.done; const openPid = stage.querySelector('.rv-pop')?.dataset.pid; { const p = V.players[pid]; const fin = done.includes(pid) && pid !== a; const act = pid === a;
+  const lrSeen = new Set();
+  function liHTML(pid, i) { const V = view(); const a = phaseOf(St()) === phase ? E.actor(St()) : null; const done = V.done;
+    const last = phase === 'build' && St().players.some(q => q.cities.length >= E.queries.rules(St()).end), shut = last && (St().fsm !== ST.BUILD || done.includes(pid) && pid !== E.actor(St()));
+    const drop = shut && !lrSeen.has(pid) && lrSeen.add(pid); if (last && !stage.querySelector('.lr15p')) stage.appendChild(h('div', 'lr15p', 'Last round'));
+    const lr = shut ? `<span class="lr15c${drop ? ' drop' : ''}" aria-hidden="true"><b class="num">${St().players[pid].cities.length}</b><i class="city-ic"></i></span>` : ''; const openPid = stage.querySelector('.rv-pop')?.dataset.pid; { const p = V.players[pid]; const fin = done.includes(pid) && pid !== a; const act = pid === a;
       const au = St().fsm === ST.BID ? St().auc : null; const out = !!au && !au.bidders.includes(pid); /* round 14: dropped out of this auction */
-      return `<li class="${act ? 'act' : ''}${fin ? ' fin' : ''}${out ? ' out14' : ''}${pid === ME ? ' me' : ''}" style="--c:${CO_BH[p.co].col}"><i class="lt16" aria-hidden="true"></i><button class="pl" data-pid="${pid}" aria-expanded="${String(openPid) === String(pid)}" aria-label="${i + 1}. ${pid === ME ? 'You' : nameOf(p.co)}${fin ? ', finished' : ''}${out ? ', dropped out' : ''}">${pid === ME ? `<span class="pl-you">${act && St().n <= 4 ? 'Your turn' : 'You'}</span>` : ''}<span class="pl-k num">${i + 1}</span>${coMark(p.co, 42 - (St().n > 4 ? 8 : 0))}
+      return `<li class="${act ? 'act' : ''}${fin ? ' fin' : ''}${out ? ' out14' : ''}${pid === ME ? ' me' : ''}${shut ? ' lr15' : ''}" style="--c:${CO_BH[p.co].col};--k:${CO_BH[p.co].ink || '#FFFFFF'}">${lr}<i class="lt16" aria-hidden="true"></i><button class="pl" data-pid="${pid}" aria-expanded="${String(openPid) === String(pid)}" aria-label="${i + 1}. ${pid === ME ? 'You' : nameOf(p.co)}${fin ? ', finished' : ''}${out ? ', dropped out' : ''}">${pid === ME ? `<span class="pl-you">${act && St().n <= 4 ? 'Your turn' : 'You'}</span>` : ''}<span class="pl-k num">${i + 1}</span>${coMark(p.co, 42 - (St().n > 4 ? 8 : 0))}
         <span class="pl-t"><span class="pl-s"><b class="num pl-cash">${eur(p.money)}</b><b class="num" title="Cities">${liveC[pid] ?? p.cities.length}<i class="city-ic"></i></b><b class="num pl-cap" title="Can power">${Q.capacity(St().players[pid])}<i class="bolt" aria-hidden="true"></i></b></span>
         </span>
         ${fin ? '<span class="pl-f" aria-label="finished">✓</span>' : ''}</button></li>`; } }
@@ -338,9 +343,10 @@ export function mountScreen(host, o = {}) {
   let alive = true, busy = false; let render = () => {}; const pre = {}, post = {}; const phEv = []; let briefed = false; let gate = null; /* a pause a phase asks for before your turn */
   async function act(a) { const s0 = D.speed; if (a.pid !== ME && fast()) D.speed = 4; if (a.pid !== ME) T.undo = null;
     const px = /^(XRAISE|XDROP|SUBPICK)$/.test(a.type); /* promo actions skip the phase's own animations */
+    const trig = endgameCheck(E, C.ES, a); /* asked before the move: does it end the game? */
     try { if (!px) await pre[phase]?.(a); if (!alive || !E.validate(C.ES, a).ok) return; const before = C.ES; const r = E.apply(C.ES, a); C.ES = r.state; if (a.pid === ME && T.split) { C.split[ME] = T.split; T.split = null; } C.log.push({ a, ev: r.events, round: before.round }); phEv.push(...r.events.map(e => ({ ...e, _pid: a.pid }))); if (!alive) return;
       { const nt = r.events.map(e => promoNote(e, C.ES)).filter(Boolean); const tax = r.events.find(e => e.type === 'TaxPaid' && e.pid === ME); if (tax) nt.push(`Taxes: you pay €${tax.tax}`); if (nt.length) flash(nt.map(x => `<span>${x}</span>`).join(' · ')); }
-      if (!px) await post[phase]?.(a, r.events, before); if (!alive) return; drawOrder(); drawYou(); }
+      if (!px) await post[phase]?.(a, r.events, before); if (!alive) return; drawOrder(); drawYou(); if (trig && !C.humans?.has(a.pid)) await endNotice(root, C, trig); }
     finally { D.speed = s0; } }
   /* "Bid up to": you name a maximum once and the game raises by 1 for you until it is passed. The auction rules do not change */
   let auto = null; /* { pid, plant, max } */
@@ -860,14 +866,20 @@ export function mountScreen(host, o = {}) {
         if (L && L.co) { if (last) await W.build(co, null, y); continue; } await W.build(co, x, y, last); } }
     const bump = (pid, n) => { liveC[pid] = n; drawOrder(); const d = pid === ME && you.querySelector('[data-cities]'); if (d) { d.textContent = n; A(d, [{ transform: 'scale(1.5)', color: PAL.red }, { transform: 'none' }], 420); }
       const b = ob.querySelector(`.pl[data-pid="${pid}"] [title="Cities"]`); if (b) A(b, [{ transform: 'scale(1.6)', background: PAL.yellow }, { transform: 'none', background: 'transparent' }], 520); };
-    async function buildOne() { if (!sel.length || busyB || left() < 0) return; busyB = true; const co = me().co; const m0 = left() + sel.reduce((a, x) => a + x.cost, 0);
+    let endOk = false;
+    async function buildOne() { if (!sel.length || busyB || left() < 0) return; busyB = true;
+      /* DEC-136: before these cities go down, say that they end the game; Cancel leaves the board as it was */
+      { const a = { type: 'BUILD', pid: ME, cities: [...built, ...sel].map(x => x.city) }, trig = !endOk && endgameCheck(E, C.ES, a);
+        if (trig && trig.kind === 'cities') { if (!(await endNotice(root, C, trig, { own: true, ES: E.apply(C.ES, a).state }))) { busyB = false; return; } endOk = true; } } const co = me().co; const m0 = left() + sel.reduce((a, x) => a + x.cost, 0);
       commit.querySelectorAll('button').forEach(b => b.disabled = true); pins.replaceChildren(); tags.replaceChildren(); W.clearPreview(); W.mark?.([]); setReach(null);
       const todo = sel; sel = []; focus = null;
       for (const x of todo) { const route = x.route || []; const ids = [...new Set(route.flat())]; await near(ids.length ? ids : [x.city], 500);
         await lay(co, x.city, route); built.push(x); shown.add(x.city); bump(ME, St().players[ME].cities.length + built.length); }
       const cash = you.querySelector('[data-cash]'); const m1 = left(); await tween(D.reduced ? 0 : 500, k => { cash.innerHTML = eur(Math.round(m0 - (m0 - m1) * k)); }, { ease: 'out' });
       await wait(250); busyB = false; render(); overview(); }
-    function done() { if (busyB) return; const list = built.map(x => x.city); sel = []; focus = null; pins.replaceChildren(); tags.replaceChildren(); W.clearPreview(); W.mark?.([]); setReach(null); nameInfo = {}; drawNames(); human({ type: 'BUILD', cities: list }); }
+    async function done() { if (busyB) return; const list = built.map(x => x.city);
+      { const a = { type: 'BUILD', pid: ME, cities: list }, trig = endgameCheck(E, C.ES, a); if (trig?.kind === 'idle') { busyB = true; const go = await endNotice(root, C, trig, { own: true, ES: E.apply(C.ES, a).state }); busyB = false; if (!go) return; } }
+      sel = []; focus = null; pins.replaceChildren(); tags.replaceChildren(); W.clearPreview(); W.mark?.([]); setReach(null); nameInfo = {}; drawNames(); human({ type: 'BUILD', cities: list }); }
     post.build = async (a, ev) => { const cs = ev.filter(x => x.type === 'CityConnected'); if (!cs.length) { if (a.pid !== ME) tick('Builds nothing'); return; } const co = St().players[a.pid].co;
       if (a.pid === ME && cs.every(c => shown.has(c.city))) { built = []; shown.clear(); delete liveC[ME]; drawOrder(); nameInfo = {}; drawNames(); await cam.fly(W.frameAll(asp()), 900); return; }
       let n = St().players[a.pid].cities.length - cs.length; bump(a.pid, n); if (a.pid !== ME) tick(cs.length ? `Builds ${cs.length} ${cs.length === 1 ? 'city' : 'cities'} · €${cs.reduce((t, c) => t + c.cost, 0)}` : 'Builds nothing');
