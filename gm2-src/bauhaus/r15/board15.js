@@ -361,29 +361,29 @@ for (const k in EDGE) { const E = EDGE[k];
    colour of the company that first built them (default). From the placement prototype: Disc masts, two sagging cables per
    span, a drop onto a terminal bar at each plinth. The channels stay in every style as the network of potential routes */
 let NET = { A: 'A', B: 'B', C: 'C' }[opt.net?.()] || 'C';
-const PY = { h: .118, arm: .02, sag: .018, base: .003 }, CY0 = PY.h - .017;
-const cableY = (t) => CY0 - PY.sag * 4 * t * (1 - t);
-function spanG() { const g = new G(), r = .0017, Wc = [1, 1, 1, 1], N = 14;
-  for (const zs of [-PY.arm, PY.arm]) for (let j = 0; j < N; j++) { const x0 = j / N, x1 = (j + 1) / N, y0 = cableY(x0), y1 = cableY(x1);
+const PY = { h: .118, low: .062, arm: .02, sag: .018, base: .003 }, cy0 = (h) => h - .017; /* low: the masts of a single-span link (GM-27) */
+const cableY = (t, h) => cy0(h) - PY.sag * h / PY.h * 4 * t * (1 - t);
+function spanG(h) { const g = new G(), r = .0017, Wc = [1, 1, 1, 1], N = 14;
+  for (const zs of [-PY.arm, PY.arm]) for (let j = 0; j < N; j++) { const x0 = j / N, x1 = (j + 1) / N, y0 = cableY(x0, h), y1 = cableY(x1, h);
     g.quad([x0, y0 + r, zs], [x1, y1 + r, zs], [x1, y1 - r, zs], [x0, y0 - r, zs], Wc); g.quad([x0, y0 - r, zs], [x1, y1 - r, zs], [x1, y1 + r, zs], [x0, y0 + r, zs], Wc);
     g.quad([x0, y0, zs - r], [x0, y0, zs + r], [x1, y1, zs + r], [x1, y1, zs - r], Wc); g.quad([x1, y1, zs - r], [x1, y1, zs + r], [x0, y0, zs + r], [x0, y0, zs - r], Wc); }
   g.e = g.e.map(() => .6); return g; }
-function spanHaloG() { const g = new G(), w = .055, N = 14;
-  for (let j = 0; j < N; j++) { const x0 = j / N, x1 = (j + 1) / N; g.quad([x0, cableY(x0) + .002, -w], [x0, cableY(x0) + .002, w], [x1, cableY(x1) + .002, w], [x1, cableY(x1) + .002, -w], [1, 1, 1, 0]); } return g; }
+function spanHaloG(h) { const g = new G(), w = .055, N = 14;
+  for (let j = 0; j < N; j++) { const x0 = j / N, x1 = (j + 1) / N; g.quad([x0, cableY(x0, h) + .002, -w], [x0, cableY(x0, h) + .002, w], [x1, cableY(x1, h) + .002, w], [x1, cableY(x1, h) + .002, -w], [1, 1, 1, 0]); } return g; }
 /* Disc: a round column under a flat circular cap, insulators hung from the disc's rim */
-function discG() { const g = new G(), T = [1, 1, 1, 1], Dk = c4(C.socket);
-  g.put(lathe([[0, 0], [.011, 0], [.011, .0035], [.0085, .0055], [.0058, .009], [.0044, PY.h - .007], [0, PY.h - .007]], 20, () => Dk, new G(), true), 0, 0, 0);
-  g.put(lathe([[0, 0], [.0044, 0], [.0044, PY.h - .012], [0, PY.h - .012]], 20, () => T, new G(), true), 0, .008, 0);
-  g.put(lathe([[0, 0], [.027, 0], [.027, .0028], [.0255, .0042], [0, .0042]], 40, () => T, new G(), true), 0, PY.h - .0065, 0);
-  for (const s of [-1, 1]) g.put(lathe([[0, 0], [.0024, 0], [.0024, .0105], [0, .0105]], 10, () => Dk, new G(), true), 0, CY0 + .0005, s * PY.arm);
+function discG(h) { const g = new G(), T = [1, 1, 1, 1], Dk = c4(C.socket);
+  g.put(lathe([[0, 0], [.011, 0], [.011, .0035], [.0085, .0055], [.0058, .009], [.0044, h - .007], [0, h - .007]], 20, () => Dk, new G(), true), 0, 0, 0);
+  g.put(lathe([[0, 0], [.0044, 0], [.0044, h - .012], [0, h - .012]], 20, () => T, new G(), true), 0, .008, 0);
+  g.put(lathe([[0, 0], [.027, 0], [.027, .0028], [.0255, .0042], [0, .0042]], 40, () => T, new G(), true), 0, h - .0065, 0);
+  for (const s of [-1, 1]) g.put(lathe([[0, 0], [.0024, 0], [.0024, .0105], [0, .0105]], 10, () => Dk, new G(), true), 0, cy0(h) + .0005, s * PY.arm);
   return g; }
-const M_PYLON = mk(discG()), M_SPAN = mk(spanG()), M_SPANHALO = mk(spanHaloG());
 const DROP_Y = FY - PY.base + .007;
-const M_DROP = mk((() => { const g = new G(), r = .0015, Wc = [1, 1, 1, 1], N = 10, y = t => lerp(CY0, DROP_Y, t) - .006 * 4 * t * (1 - t), z = (s, t) => s * PY.arm * lerp(1, .55, t);
+const dropG = (h) => { const g = new G(), r = .0015, Wc = [1, 1, 1, 1], N = 10, y = t => lerp(cy0(h), DROP_Y, t) - .006 * 4 * t * (1 - t), z = (s, t) => s * PY.arm * lerp(1, .55, t);
   for (const s of [-1, 1]) for (let j = 0; j < N; j++) { const x0 = j / N, x1 = (j + 1) / N, y0 = y(x0), y1 = y(x1), a = z(s, x0), b = z(s, x1);
     g.quad([x0, y0 + r, a], [x1, y1 + r, b], [x1, y1 - r, b], [x0, y0 - r, a], Wc); g.quad([x0, y0 - r, a], [x1, y1 - r, b], [x1, y1 + r, b], [x0, y0 + r, a], Wc);
     g.quad([x0, y0, a - r], [x0, y0, a + r], [x1, y1, b + r], [x1, y1, b - r], Wc); g.quad([x1, y1, b - r], [x1, y1, b + r], [x0, y0, a + r], [x0, y0, a - r], Wc); }
-  g.e = g.e.map(() => .6); return g; })());
+  g.e = g.e.map(() => .6); return g; };
+const [LINE, LOW] = [PY.h, PY.low].map(h => ({ pylon: mk(discG(h)), span: mk(spanG(h)), halo: mk(spanHaloG(h)), drop: mk(dropG(h)) }));
 const M_BAR = mk(new G().put(box(.008, .007, PY.arm * 1.1 + .01, [1, 1, 1, 1]), 0, .0035, 0));
 const DROPS = {}, NEUTRAL = { pylon: c4('#E4DBC9', 1), cable: c4('#4B453D', 1) };
 function setDrops(id) { const f = F[id]; for (const Dr of DROPS[id] || []) { const E = Dr.E, c = [P[id][0] + f.sx, P[id][1]], T = E.ends[id];
@@ -395,13 +395,14 @@ const showDrop = (Dr, on, first) => { Dr.c.visible = Dr.bar.visible = on; Dr.c.t
 function spanAB(E, from, i) { const rev = E.ends[from] !== E.TA, a = rev ? E.pts[E.n - i] : E.pts[i], b = rev ? E.pts[E.n - i - 1] : E.pts[i + 1]; return [a, b]; }
 function orient(E, from) { E.cab.forEach((c, i) => { const [a, b] = spanAB(E, from, i); c.m = E.chalo[i].m = segM(a[0], a[1], b[0], b[1], PY.base); }); }
 for (const k in EDGE) { const E = EDGE[k];
-  /* masts every ~0.2 from terminal to terminal; a short link is a single span: no mid-mast crowding the plinths */
-  const L = Math.hypot(E.TB[0] - E.TA[0], E.TB[1] - E.TA[1]), n = Math.max(1, Math.round(L / .2));
+  /* masts every ~0.2 from terminal to terminal; a short link is a single span: no mid-mast crowding the plinths, and
+     low masts, so they stand clear of the pieces and the city names behind them (GM-27) */
+  const L = Math.hypot(E.TB[0] - E.TA[0], E.TB[1] - E.TA[1]), n = Math.max(1, Math.round(L / .2)), M = n === 1 ? LOW : LINE;
   Object.assign(E, { n, builder: null, pts: Array.from({ length: n + 1 }, (_, i) => [lerp(E.TA[0], E.TB[0], i / n), lerp(E.TA[1], E.TB[1], i / n)]) });
-  E.pyl = E.pts.map(q => Object.assign(R.add(M_PYLON, M4.trs(q[0], PY.base, q[1], E.ry), NEUTRAL.pylon, ex(MODE.ceramic)), { visible: false }));
-  E.cab = E.pts.slice(1).map(() => Object.assign(R.add(M_SPAN, M4.id(), NEUTRAL.cable, ex(MODE.filament, 1, 0, 1.2)), { visible: false }));
-  E.chalo = E.cab.map(() => Object.assign(R.add(M_SPANHALO, M4.id(), [1, 1, 1, 0], ex(MODE.halo, .99, 0, 0)), { visible: false }));
-  E.drop = {}; for (const id of [E.a, E.b]) (DROPS[id] ??= []).push(E.drop[id] = { E, c: Object.assign(R.add(M_DROP, M4.id(), NEUTRAL.cable, ex(MODE.filament, 1, 0, 1.2)), { visible: false }), bar: Object.assign(R.add(M_BAR, M4.id(), NEUTRAL.pylon, ex(MODE.ceramic)), { visible: false }) });
+  E.pyl = E.pts.map(q => Object.assign(R.add(M.pylon, M4.trs(q[0], PY.base, q[1], E.ry), NEUTRAL.pylon, ex(MODE.ceramic)), { visible: false }));
+  E.cab = E.pts.slice(1).map(() => Object.assign(R.add(M.span, M4.id(), NEUTRAL.cable, ex(MODE.filament, 1, 0, 1.2)), { visible: false }));
+  E.chalo = E.cab.map(() => Object.assign(R.add(M.halo, M4.id(), [1, 1, 1, 0], ex(MODE.halo, .99, 0, 0)), { visible: false }));
+  E.drop = {}; for (const id of [E.a, E.b]) (DROPS[id] ??= []).push(E.drop[id] = { E, c: Object.assign(R.add(M.drop, M4.id(), NEUTRAL.cable, ex(MODE.filament, 1, 0, 1.2)), { visible: false }), bar: Object.assign(R.add(M_BAR, M4.id(), NEUTRAL.pylon, ex(MODE.ceramic)), { visible: false }) });
   orient(E, E.a); }
 /* the overhead line's resting state for the current style: built routes stand, unbuilt ones show only their channel */
 function overheadState(k) { const E = EDGE[k], o = S.edges[k], built = !!o?.length && !E.pending;

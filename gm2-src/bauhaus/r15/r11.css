@@ -150,14 +150,9 @@ html, body, .screen, .screen * { touch-action: manipulation; }
 .h11-bar { height: 14px; background: var(--paper2); } .h11-bar i { display: block; height: 100%; background: var(--red); }
 
 /* ---------- win: each city fires a flash on a dark, empty board ---------- */
-.w11-fl { position: absolute; width: 0; height: 0; pointer-events: none; }
-.w11-fl i { position: absolute; left: 0; top: 0; display: block; }
-.w11-fl i:nth-child(1) { width: 120px; height: 120px; box-shadow: inset 0 0 0 6px var(--yellow); }
-.w11-fl i:nth-child(2) { width: 70px; height: 70px; box-shadow: inset 0 0 0 4px var(--paper); }
-.w11-fl i:nth-child(3) { width: 34px; height: 34px; background: var(--yellow); }
-.w11-fl.big i:nth-child(1) { box-shadow: inset 0 0 0 10px var(--yellow); }
+
 .w5-btn { flex-wrap: wrap; justify-content: flex-end; }
 /* round 11 fix: on the dark win map the ghost buttons need a paper ground to stay legible (AA) */
 .w5-btn .btn.ghost { background: var(--paper); color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
 /* Classic mode has no initials: on the winner's own colour plate the chip shows as a paper square holding the colour */
-.w5-mark .mark.mark-c, .w7-mk .mark.mark-c, .w10-pm .mark.mark-c { box-shadow: inset 0 0 0 10px var(--paper); }
+.w5-mark .mark.mark-c { box-shadow: inset 0 0 0 10px var(--paper); }

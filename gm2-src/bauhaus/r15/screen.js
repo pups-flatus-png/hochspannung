@@ -272,11 +272,11 @@ export function mountScreen(host, o = {}) {
   const GUIDE = {
     auction: () => C.ES.fsm === 'PHASE_2_BIDDING' ? ['.commit .go', 'Someone opened the bidding: raise to stay in, or drop out and keep your money.']
       : ['.commit .go', 'Pick a power plant from the top row, then open the bidding. Plants turn fuel into power for your cities.'],
-    resources: () => desk.querySelector('.commit .go:disabled') ? ['.rf10:not([disabled])', 'Buy fuel for your plants. This key fills them for one round, cheapest units first.'] : ['.commit .go', 'Pay for the fuel and end your turn.'],
+    resources: () => desk.querySelector('.commit .go:disabled') ? ['.rf10:not([disabled])', E.X.india ? 'Buy fuel for your plants, one unit per turn. This key puts the cheapest unit you need in the cart.' : 'Buy fuel for your plants. This key fills them for one round, cheapest units first.'] : ['.commit .go', 'Pay for the fuel and end your turn.'],
     build: () => desk.querySelector('.op.foc') ? ['.commit .go', 'Build it. More connected cities mean more income, and the first to the target wins.'] : !desk.querySelector('.op:not(.no):not(.on)') ? ['.commit .ghost', 'No new city is within reach: pass and save for the next round.'] : ['.op:not(.no):not(.on)', 'Pick a city to connect: you pay the line to it and the city itself.'],
     power: () => /^Power nothing/.test(commit.querySelector('.go')?.textContent || '') && desk.querySelector('.pw14-all') ? ['.pw14-all', 'Switch your plants on: they burn their fuel and power your cities.'] : ['.commit .go', 'Collect your income: every powered city pays.'],
   };
-  const guide = () => { root.querySelector('.gd18')?.remove(); if (!alive || !guideOn() || E.actor(C.ES) !== ME || phaseOf(C.ES) !== phase || desk.classList.contains('sum13') || root.querySelector('.hs18')) return;
+  const guide = () => { root.querySelector('.gd18')?.remove(); if (!alive || !started15 /* behind the poster nothing can be tapped yet (GM-15) */ || !guideOn() || E.actor(C.ES) !== ME || phaseOf(C.ES) !== phase || desk.classList.contains('sum13') || root.querySelector('.hs18')) return;
     const [sel, say] = GUIDE[phase]?.() || []; const t = sel && root.querySelector(sel); if (!t) return;
     const rr = root.getBoundingClientRect(), k = rr.width / w, b = t.getBoundingClientRect(); const x = (b.left - rr.left + b.width / 2) / k, top = (b.top - rr.top) / k, up = top < 170;
     const g = h('div', 'gd18' + (up ? ' up' : ''), `<p>${say}</p><button class="gd18-x" aria-label="Hide tips">×</button><i aria-hidden="true"></i>`);
@@ -464,11 +464,12 @@ export function mountScreen(host, o = {}) {
     const drawFromDeck = (els) => { const d = dec.querySelector('.mk-dk-s i:last-child'); if (!d || D.reduced) return Promise.resolve();
       const dr = rootLoc(d); return Promise.all(els.map(async (e, i) => { const tr = rootLoc(e); e.style.visibility = 'hidden';
         const bk = h('div', 'mk-bk'); Object.assign(bk.style, { left: dr[0] + 'px', top: dr[1] + 'px', width: dr[2] + 'px', height: dr[3] + 'px' }); root.appendChild(bk);
-        const dx = tr[0] + tr[2] / 2 - dr[0] - dr[2] / 2, dy = tr[1] + tr[3] / 2 - dr[1] - dr[3] / 2, sx = tr[2] / dr[2], sy = tr[3] / dr[3];
-        await A(bk, [{ transform: 'none', boxShadow: '0 0 0 rgba(22,22,22,0)' }, { transform: 'translateY(-16px) rotate(-4deg)', boxShadow: '8px 14px 0 rgba(22,22,22,.18)', offset: .28, easing: 'cubic-bezier(.3,0,.2,1)' },
-          { transform: `translate(${dx}px, ${dy - 10}px) rotate(0deg) scale(${sx * .35}, ${sy})`, boxShadow: '4px 8px 0 rgba(22,22,22,.18)', offset: .85 }, { transform: `translate(${dx}px, ${dy}px) scale(0, ${sy})`, boxShadow: '0 0 0 rgba(22,22,22,0)' }], fast() ? 360 : 640, { delay: 520 + i * 260, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'backwards' });
+        const dx = tr[0] + tr[2] / 2 - dr[0] - dr[2] / 2, dy = tr[1] + tr[3] / 2 - dr[1] - dr[3] / 2, sy = tr[3] / dr[3];
+        /* GM-22: lift, travel and turn are one move. The back closes as it arrives, the face opens at the same speed, and cards drawn
+           together follow 32 ms apart, so the whole draw is over in under 450 ms. Transforms only */
+        await A(bk, [{ transform: 'none' }, { transform: 'translateY(-12px) rotate(-3deg)', offset: .3 }, { transform: `translate(${dx}px, ${dy}px) scale(0, ${sy})` }], fast() ? 150 : 230, { delay: 520 + i * 32, easing: 'cubic-bezier(.4,0,1,1)', fill: 'backwards' });
         bk.remove(); e.style.visibility = '';
-        await A(e, [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1.05)', offset: .55 }, { transform: 'translateY(2px) scale(1.02, .96)', offset: .8 }, { transform: 'none' }], fast() ? 200 : 340, { easing: 'cubic-bezier(.2,.8,.2,1)' }); })); };
+        await A(e, [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1.03)', offset: .7 }, { transform: 'none' }], fast() ? 100 : 150, { easing: 'cubic-bezier(0,0,.2,1)' }); })); };
     render = () => { const s = St(), V = view(), a = E.actor(s), mine = a === ME; const money = s.players[ME].money;
       if (s.fsm === ST.DISCARD) { drawDiscard(mine); return; }
       const cur = V.plantMarket.current, fut = V.plantMarket.future; const au = s.fsm === ST.BID ? s.auc : null;
@@ -499,10 +500,11 @@ export function mountScreen(host, o = {}) {
       if (!prevCur) openAt = performance.now(); /* the 'Market open' stamp was removed on request; the deal starts at once */
       const el = (performance.now() - openAt) * sp();
       if (el < 1600 && !D.reduced) { const ks = [...dec.querySelectorAll('.mk[data-n]')], f0 = ks[0];
-        /* q21 pop in: each card lands and sets itself, a small settle on its place, current market first, then the future row */
-        ks.forEach((e, i) => A(e, [{ transform: `translate(${f0.offsetLeft - e.offsetLeft}px, 26px) rotate(${-6 + i * 2}deg) scale(.86)`, opacity: 0, offset: 0 }, { transform: `translate(${f0.offsetLeft - e.offsetLeft}px, 0) rotate(-3deg) scale(.92)`, opacity: 1, offset: .3 }, { transform: 'translateY(-8px)', opacity: 1, offset: .76 }, { transform: 'translateY(2px) scale(1.01, .985)', opacity: 1, offset: .9 }, { transform: 'none', opacity: 1 }], 800, { delay: 500 + i * 90 - el, fill: 'backwards' }));
-        dec.querySelectorAll('.mk-fr > .po').forEach((e, i) => A(e, [{ transform: 'translateX(40px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 380, { delay: 1100 + i * 70 - el, fill: 'backwards' }));
-        const bp = dec.querySelector('.bid9'); bp && A(bp, [{ transform: 'scaleX(0)', transformOrigin: '0 50%' }, { transform: 'none', transformOrigin: '0 50%' }], 420, { delay: 1300 - el, fill: 'backwards' }); }
+        /* q21 pop in: each card lands and sets itself, a small settle on its place, current market first, then the future row;
+           one wave across both rows, 32 ms apart, under 450 ms in all (GM-22) */
+        ks.forEach((e, i) => A(e, [{ transform: `translate(${f0.offsetLeft - e.offsetLeft}px, 26px) rotate(${-6 + i * 2}deg) scale(.86)`, opacity: 0, offset: 0 }, { transform: `translate(${f0.offsetLeft - e.offsetLeft}px, 0) rotate(-3deg) scale(.92)`, opacity: 1, offset: .3 }, { transform: 'translateY(-8px)', opacity: 1, offset: .76 }, { transform: 'translateY(2px) scale(1.01, .985)', opacity: 1, offset: .9 }, { transform: 'none', opacity: 1 }], 220, { delay: 500 + i * 32 - el, fill: 'backwards' }));
+        dec.querySelectorAll('.mk-fr > .po').forEach((e, i) => A(e, [{ transform: 'translateX(40px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 220, { delay: 500 + (ks.length + i) * 32 - el, fill: 'backwards' }));
+        const bp = dec.querySelector('.bid9'); bp && A(bp, [{ transform: 'scaleX(0)', transformOrigin: '0 50%' }, { transform: 'none', transformOrigin: '0 50%' }], 420, { delay: 950 - el, fill: 'backwards' }); }
       prevCur = key;
       { const bp = dec.querySelector('.bid9.live'), ap = St().auc?.plant; if (bp && ap != null && ap !== T._cas && !D.reduced) { T._cas = ap; cascade(bp); } else if (!St().auc) T._cas = null; }
       if (mine && !au) dec.querySelectorAll('.mk').forEach(b => b.onclick = () => { const n = +b.dataset.n; if (n === sel) return; sel = n; render(); });
@@ -1026,7 +1028,7 @@ export function mountScreen(host, o = {}) {
   drawYou(); drawOrder(); { const bf0 = E.actor(St()) === ME ? BRIEF[phase]?.() : null; if (bf0) { showCard(bf0); commit.innerHTML = ''; } else render(); } drawNames();
   /* LS18: the desk wakes in the order you read it: your cash, the order of play, the rivals; 140 ms apart */
   const wake = () => { if (D.reduced) return; [you.querySelector('.mat-cash'), ...ob.querySelectorAll(':scope > li:not(.menu-li)'), dec.querySelector('.rv-strip')].filter(Boolean).forEach((e, i) => A(e, [{ opacity: .15, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], 260, { delay: i * 140, easing: F.EZ.out, fill: 'backwards' })); };
-  const start = async () => { if (!alive) return; started15 = true; wake(); F.morph(desk.querySelector('.dl16-s'), PHASES[PH0].shape, PHASES[ph].shape, 700); A(desk.querySelector('.dl16-p'), [{ transform: `rotate(${PH0 * 90 - (ph === 0 ? 360 : 0)}deg)` }, { transform: `rotate(${ph * 90}deg)` }], 700, { easing: F.EZ.mech }); if (phase === 'auction' && St().round === 1 && o.gate === false) { W.sink?.(); setTimeout(() => alive && W.rise?.(), 200); } if (o.hold) T.reopen?.(); if (T.enter) await T.enter(); loop(); };
+  const start = async () => { if (!alive) return; started15 = true; guide(); wake(); F.morph(desk.querySelector('.dl16-s'), PHASES[PH0].shape, PHASES[ph].shape, 700); A(desk.querySelector('.dl16-p'), [{ transform: `rotate(${PH0 * 90 - (ph === 0 ? 360 : 0)}deg)` }, { transform: `rotate(${ph * 90}deg)` }], 700, { easing: F.EZ.mech }); if (phase === 'auction' && St().round === 1 && o.gate === false) { W.sink?.(); setTimeout(() => alive && W.rise?.(), 200); } if (o.hold) T.reopen?.(); if (T.enter) await T.enter(); loop(); };
   const begin = () => { if (T.begun) return; T.begun = true; if (o.gate !== false) T.gate().then(start); else start(); };
   if (o.hold) T.begin = begin; else begin();
   return T;

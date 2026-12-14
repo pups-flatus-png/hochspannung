@@ -557,9 +557,7 @@
 .w5-r { position: absolute; right: 28px; top: 28px; width: 380px; list-style: none; margin: 0; padding: 10px 14px; background: var(--white); box-shadow: 0 18px 40px -14px rgba(0,0,0,.35); display: grid; gap: 2px; z-index: 3; }
 .w5-r li { display: grid; grid-template-columns: 26px 34px 1fr 54px 64px; gap: 10px; align-items: center; padding: 6px 0; box-shadow: inset 0 -3px 0 var(--c); font-size: 17px; }
 .w5-r li > b { font-family: var(--f-d); font-size: 24px; } .w5-r li span:nth-of-type(1) { font-family: var(--f-d); font-weight: 700; } .w5-r li:first-child { font-size: 19px; }
-.w5-sh { position: absolute; left: 430px; bottom: 30px; width: 260px; height: 90px; z-index: 3; pointer-events: none; } .w5-sh i { position: absolute; bottom: 0; display: block; }
-.w5-sh .c { width: 80px; height: 80px; border-radius: 50%; background: var(--blue); left: 0; } .w5-sh .s { width: 74px; height: 74px; background: var(--red); left: 96px; }
-.w5-sh .t { width: 0; height: 0; border-left: 44px solid transparent; border-right: 44px solid transparent; border-bottom: 76px solid var(--yellow); left: 184px; }
+
 .w5-btn { position: absolute; right: 28px; bottom: 28px; display: flex; gap: 8px; z-index: 3; } .w5-btn .btn { height: 58px; padding: 0 24px; font-size: 18px !important; }
 .sn-sun { fill: var(--yellow); } .sn-sq { fill: var(--red); }
 .sn-base path { stroke: #CFC8B8; } .start5 .sn-city rect { stroke: var(--ink2); stroke-width: 2.5; }
@@ -805,12 +803,9 @@
 .w7-col { grid-template-rows: auto auto auto auto minmax(0, 1fr); gap: 14px; padding: 36px 34px; }
 .w7-st { grid-template-columns: repeat(3, minmax(0, 1fr)); } .w7-st dd { font-size: 28px !important; } .w7-st dt { white-space: nowrap; }
 .w7-r li { grid-template-columns: 22px 30px minmax(0, 1fr) 40px 40px 58px; gap: 6px; }
-.w7-intro { position: absolute; inset: 0; z-index: 5; background: rgba(22,22,22,.94); display: grid; place-items: center; align-content: center; gap: 24px; }
-.w7-dot { position: absolute; left: 50%; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; background: var(--yellow); box-shadow: 0 0 40px 10px rgba(255, 210, 60, .5); }
-.w7-mk .mark { box-shadow: 0 0 0 10px var(--paper); }
-.w7-nm { margin: 0; font-family: var(--f-d); font-size: 64px; line-height: 1; text-transform: uppercase; color: var(--white); text-align: center; }
+
 .w7-map { transition: none; }
-@media (prefers-reduced-motion: reduce) { .w7-intro { display: none; } }
+
 /* the opening, round 7 */
 .start7 { background: #161618; }
 .st-globe { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
@@ -868,8 +863,6 @@
 .bh7 [hidden], .bh7 .nm7[hidden], .bh7 .tag[hidden] { display: none !important; }
 .mr-go { left: auto; right: 48px; bottom: 48px; font-size: 22px !important; height: 68px !important; }
 .m-round .mr-next { bottom: 140px; }
-.w7-mk { transform: scale(0); } .w7-nm { clip-path: inset(0 100% 0 0); }
-@media (prefers-reduced-motion: reduce) { .w7-mk { transform: none; } .w7-nm { clip-path: none; } }
 
 /* ================= Round 8: home — the poster that powers up, then the menu ================= */
 .home8 { background: #121212; overflow: hidden; }
@@ -1166,31 +1159,6 @@
 .rf10-c { margin-right: 6px; }
 
 /* ---------- round 10: the switch-on win ---------- */
-.m-win.w10 .w5-map { left: 0; }
-.w10-hud { position: absolute; inset: 0; z-index: 4; pointer-events: none; color: var(--paper); }
-.w10-n { position: absolute; left: 40px; top: 30px; display: flex; align-items: flex-end; gap: 14px; }
-.w10-n b { font-family: var(--f-d); font-weight: 700; font-size: 168px; line-height: .8; color: var(--c); text-shadow: 6px 6px 0 rgba(0,0,0,.35); font-variant-numeric: tabular-nums; }
-.w10-n span { display: grid; padding-bottom: 8px; font-family: var(--f-d); font-weight: 700; font-size: 22px; line-height: 1.05; text-transform: uppercase; letter-spacing: .08em; } .w10-n em { font-style: normal; }
-.w10-hud.on .w10-n b { color: var(--yellow); }
-.w10-goal { position: absolute; left: 40px; top: 214px; width: 330px; display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; align-items: baseline; font-size: 14px; }
-.w10-goal i { grid-column: 1 / -1; height: 8px; background: var(--c); transform-origin: left; transform: scaleX(0); transition: transform .3s var(--m); box-shadow: inset 0 0 0 0 transparent; outline: 1.5px solid rgba(243,234,215,.5); outline-offset: 2px; }
-.w10-goal .num { font-family: var(--f-d); font-weight: 700; font-size: 20px; }
-.w10-tl { position: absolute; left: 40px; right: 40px; bottom: 32px; display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: center; }
-.w10-tl .lbl { color: var(--paper); opacity: .8; }
-.w10-tl > div { display: flex; gap: 4px; }
-.w10-tl i { flex: 1; height: 34px; display: grid; place-items: center; background: rgba(243,234,215,.1); font-style: normal; transition: background .25s, color .25s; }
-.w10-tl i b { font-size: 13px; opacity: .6; } .w10-tl i.past { background: var(--c); } .w10-tl i.past b { opacity: 1; color: var(--k); }
-.w10-tl i.now { background: var(--yellow); color: var(--ink); } .w10-tl i.now b { opacity: 1; font-size: 16px; }
-.w10-skip { position: absolute; right: 40px; top: 30px; pointer-events: auto; min-width: 96px; min-height: 48px; padding: 0 18px; background: transparent; color: var(--paper); box-shadow: inset 0 0 0 2px rgba(243,234,215,.6); font-weight: 700; font-size: 15px; }
-.w10-skip:active { background: rgba(243,234,215,.15); }
-.w10-plate { position: absolute; inset: 0; z-index: 6; visibility: hidden; background: var(--c); color: var(--k); display: grid; place-content: center; justify-items: center; gap: 22px; text-align: center; }
-.w10-pm .mark { box-shadow: 0 0 0 12px var(--paper), 26px 26px 0 12px rgba(0,0,0,.2); }
-.w10-pn { margin: 0; font-family: var(--f-d); font-weight: 700; font-size: 88px; line-height: .95; text-transform: uppercase; letter-spacing: .02em; }
-.w10-ps { margin: 0; font-size: 18px; } .w10-ps b { font-family: var(--f-d); font-size: 26px; }
-@media (prefers-reduced-motion: reduce) { .w10-hud, .w10-plate { display: none; } }
-.w10-n b { color: var(--paper); text-shadow: 7px 7px 0 var(--c); }
-.w10-hud.on .w10-n b { color: var(--yellow); text-shadow: 7px 7px 0 var(--c); }
-.w10-goal i { background: var(--paper); } .w10-hud.on .w10-goal i { background: var(--yellow); }
 
 /* ---------- round 10: setup in stages ---------- */
 .su10 .su7-rnd { margin-left: auto; }

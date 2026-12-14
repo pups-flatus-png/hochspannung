@@ -153,6 +153,7 @@ function prog(gl, vs, fs) {
 
 /* ---------- renderer ---------- */
 export function createRenderer(canvas, opt = {}) {
+  let gone = false; canvas.addEventListener('webglcontextlost', (e) => { if (gone) return; e.preventDefault(); dispatchEvent(new CustomEvent('gm2-gl-lost')); }); /* GM-14: the end screen's map too */
   const gl = canvas.getContext('webgl2', { antialias: true, alpha: !!opt.alpha, premultipliedAlpha: true, powerPreference: 'default', preserveDrawingBuffer: !!opt.preserve });
   if (!gl) throw new Error('WebGL2 not available');
   const P = prog(gl, VS, FS), PS = prog(gl, VS_SH, FS_SH);
@@ -211,7 +212,7 @@ export function createRenderer(canvas, opt = {}) {
     resize() { const dpr = Math.min(devicePixelRatio || 1, opt.maxDpr || 2); const r = canvas.getBoundingClientRect(); const sc = Math.max(.35, r.width / Math.max(1, canvas.clientWidth));
       const w = Math.max(1, Math.round(canvas.clientWidth * sc * dpr)), h = Math.max(1, Math.round(canvas.clientHeight * sc * dpr));
       if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } R.invalidate(); },
-    destroy() { cancelAnimationFrame(raf); raf = 0; R._ro && R._ro.disconnect(); const ext = gl.getExtension('WEBGL_lose_context'); ext && ext.loseContext(); },
+    destroy() { gone = true; cancelAnimationFrame(raf); raf = 0; R._ro && R._ro.disconnect(); const ext = gl.getExtension('WEBGL_lose_context'); ext && ext.loseContext(); },
   };
   R.vp = M4.id();
   R._frameNow = () => render(performance.now());

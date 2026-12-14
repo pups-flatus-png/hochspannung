@@ -103,8 +103,15 @@ export function mountGame(host, o = {}) {
   function next() { if (phaseOf(C.ES) === 'over') win(); else phase(); }
   function win() { if (!T.recorded) { T.recorded = true; record(); } swap('win', () => mountMoment(host, 'win', { C, level: cfg?.level, scen: cfg?.scenario ? T.scenRes : null, onAgain: () => { C = null; T.recorded = false; start(); } })); }
   Object.assign(T, { opening: false, replay: () => { T.opening = true; start(); T.opening = false; }, start, newGame, round, phase, win, next, destroy: () => { cur?.destroy?.(); host.replaceChildren(); } });
-  /* round 18 (q33): a lost WebGL context rebuilds the phase screen from the saved state instead of leaving a blank board */
-  addEventListener('gm2-gl-lost', () => { if (C && T.kind && !['start', 'round', 'win'].includes(T.kind)) setTimeout(() => { T.pre?.destroy?.(); T.pre = null; phase(true); }, 300); });
+  /* round 18 (q33): a lost WebGL context rebuilds the screen from the saved state instead of leaving a blank board. GM-14: whatever is
+     showing. Under the round poster only the board built behind it goes: a tap on Start before the new one stands mounts it then.
+     A context that keeps going (the third loss within a minute) is not rebuilt again: the player is told instead */
+  const lost = []; let lostT = 0;
+  addEventListener('gm2-gl-lost', () => { if (!C || !T.kind || T.kind === 'start') return;
+    T.pre?.destroy?.(); T.pre = null; if (lostT) return; /* several boards lost at once are one loss */
+    lostT = setTimeout(() => { lostT = 0; if (!C || T.kind === 'start') return; const now = Date.now(); lost.push(now);
+      if (lost.filter(t => now - t < 60000).length > 2 && T.kind !== 'win') { lost.length = 0; fail(); return; }
+      if (T.kind === 'round') prebuild(true); else if (T.kind === 'win') win(); else phase(true); }, 300); });
   const next15 = LS.get('gm2-15-next'); LS.del('gm2-15-next');
   if (o.autostart) newGame(o.autostart); else if (next15) newGame(next15); else start();
   return T;
