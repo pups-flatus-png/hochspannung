@@ -21,8 +21,8 @@ const auto = Q.get('auto') ? { players: +(Q.get('players') || 4), me: 'kohle', r
 if (Q.get('guide')) try { localStorage.setItem('gm2-18-guide', Q.get('guide') === '1' ? 'on' : 'off'); } catch {}
 const game = mountGame(frame, { autostart: auto, gate: Q.has('nogate') ? false : undefined, preserve: Q.has('shot'), seed: Q.get('seed') ? +Q.get('seed') : undefined, rivals: Q.get('rivals') || undefined, opening: Q.get('opening') ? +Q.get('opening') : undefined, onMount: () => requestAnimationFrame(fit) });
 window.game = game; fit();
-/* DEC-118: landscape only. Held upright, the game stands still behind a sheet that asks for the turn */
-if (PLAY) { const up = matchMedia('(orientation: portrait)'), sh = document.createElement('div'); sh.className = 'turn20'; sh.setAttribute('role', 'alertdialog'); sh.setAttribute('aria-label', 'Turn the iPad'); sh.tabIndex = -1;
+/* DEC-118: landscape only. Held upright, the game stands still behind a sheet that asks for the turn. Touch devices only: a tall window on a Mac cannot be turned */
+if (PLAY) { const up = matchMedia('(orientation: portrait) and (any-pointer: coarse)'), sh = document.createElement('div'); sh.className = 'turn20'; sh.setAttribute('role', 'alertdialog'); sh.setAttribute('aria-label', 'Turn the iPad'); sh.tabIndex = -1;
   sh.innerHTML = '<svg viewBox="0 0 300 300" aria-hidden="true"><rect x="70" y="30" width="160" height="240" rx="14" fill="#161616"/><rect x="82" y="46" width="136" height="208" fill="#24587F"/><circle cx="150" cy="150" r="44" fill="#D7301F"/></svg><h2>Turn the iPad</h2><p>Grid Master plays in landscape. A running game is paused.</p>';
   const turn = () => { D.paused = up.matches; frame.inert = up.matches; if (up.matches) { document.body.appendChild(sh); sh.focus({ preventScroll: true }); if (!D.reduced) sh.querySelector('svg').animate([{ transform: 'none' }, { transform: 'none', offset: .3 }, { transform: 'rotate(90deg)', offset: .6 }, { transform: 'rotate(90deg)' }], { duration: 2600, easing: 'cubic-bezier(.7,0,.2,1)', fill: 'forwards' }); } else { sh.remove(); fit(); } };
   up.addEventListener('change', turn); if (up.matches) turn(); }

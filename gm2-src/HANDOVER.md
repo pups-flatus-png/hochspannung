@@ -4,7 +4,7 @@ Stand: 14.12.2026. Momentaufnahme; Details stehen in den verlinkten Dokumenten. 
 
 ## Aktive Version
 - **Spiel:** `game15.html` (lädt `bauhaus/r15/*`). iPad, Querformat, PWA, ohne Ton. 19 Karten.
-- **Build:** `1797229342a` (`version15.js`). Live und lokal gleich: DEC-117, DEC-118, Hot-Seat-Korrektur, Absturz auf Indien/Nordamerika (GM-02), Rohstoffe passen in ihre Preisfelder. Auf dem echten iPad noch nicht geprüft.
+- **Build:** `1797234255a` (`version15.js`). Live und lokal gleich: DEC-117, DEC-118, Hot-Seat-Korrektur, Absturz auf Indien/Nordamerika (GM-02), Rohstoffe passen in ihre Preisfelder, Drehsperre nur auf Touch-Geräten. Auf dem echten iPad noch nicht geprüft.
 - **Live:** https://pups-flatus-png.github.io/hochspannung/gm2-src/game15.html
 - **Branches:** gearbeitet wird auf `gm2-bauhaus`; veröffentlicht wird derselbe Stand auf `gm2-bauhaus` und `main`.
 - `bauhaus15.html` ist die Vorschauseite derselben Runde. Ältere Runden (`bauhaus/r2`–`r14`) sind Archiv; einzelne ältere CSS-/JS-Dateien lädt r15 weiter.
