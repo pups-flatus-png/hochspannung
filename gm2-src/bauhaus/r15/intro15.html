@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Grid Master intro</title>
+<!-- DEC-140: the opening's moving picture, in its own page so it is always Germany (?map=de) whatever game is saved. -->
+<script type="importmap">{"imports":{"../../studio/data-de.js":"./mapdata.js"}}</script>
+<style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#EEEDE8}canvas{display:block;width:100%;height:100%;pointer-events:none}</style>
+<canvas></canvas>
+<script type="module">
+const tell = (what) => frameElement?.dispatchEvent(new CustomEvent('gm2-intro', { detail: what }));
+addEventListener('gm2-gl-lost', () => tell('fail'));
+import('./intro15.js').then(m => m.run(document.querySelector('canvas'), tell)).catch(e => { console.warn('intro:', e); tell('fail'); });
+</script>

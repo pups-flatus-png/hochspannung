@@ -48,6 +48,7 @@ Paths are relative to `gm2-src/`. Card = `design-system/references/<ID>.md`.
 | REF-033 | Ferrari Luce hands-on (PRNDL) | tactile tap hud | exp | ok (frames; audio not transcribed) | [card](references/REF-033.md) |
 | REF-034 | Ferrari Luce exhibition b-roll (exploded parts) | material shape texture | exp | ok (frames) | [card](references/REF-034.md) |
 | REF-035 | Plant landing on a snug plinth (4 stills) | board city build material shape tactile shadow light | part | ok | [card](references/REF-035.md) |
+| REF-036 | "Abstract Figures" motion film (Defrance, Le Masson) | motion shape geometry shadow colour | exp | ok (frames at 3 and 10 fps) | [card](references/REF-036.md) |
 
 ## B. Researched library (analysis in `references/REFERENCES.md`, no captures)
 

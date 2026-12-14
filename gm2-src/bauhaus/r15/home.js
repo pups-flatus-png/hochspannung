@@ -160,7 +160,7 @@ export function mountMenu(root, o = {}) {
   el.innerHTML = `<header class="m20-h"><div class="h9-mt"><h1 aria-label="Grid Master">${o.logo ? `<span class="g16" aria-hidden="true">${o.logo}</span><span aria-hidden="true">rid Master</span>` : 'Grid Master'}</h1><i class="h8-rule" aria-hidden="true"></i></div>
       <div class="m20-u">${sign('how', 'How to play')}${sign('stats', 'Statistics')}${sign('settings', 'Settings')}</div></header>
     <nav class="m20-n" aria-label="Main menu">
-      ${door('m20-new', pic(HC.blue, `<g transform="translate(70 12)">${mapArt(200, 276)}</g>`), 'New game', 'Map, rivals, regions')}
+      ${door('m20-new', pic(HC.blue, `<g transform="translate(74 40)">${mapArt(200, 220)}</g>`), 'New game', 'Map, rivals, regions')}
       ${door('h18-quick', pic(HC.yellow, `<path d="M102 56L262 150L102 244Z" fill="${HC.ink}"/>`), 'Quick start', 'Random map, players and rivals')}
       <div class="m20-c">${door('m20-ch', pic(HC.ink, `<circle cx="106" cy="150" r="66" fill="${HC.red}"/><path d="M172 216L240 84L308 216Z" fill="${HC.paper}"/>`), 'Challenges', 'Today’s game and 3 scenarios')}
         <div class="m20-s" hidden><header><b>Challenges</b><button class="m20-x" aria-label="Close">×</button></header>
