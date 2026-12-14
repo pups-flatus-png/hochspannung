@@ -5,7 +5,7 @@ Which references and patterns inform each screen, component and phase. **Bold** 
 | Area | Screen / component | Informed by | Patterns | Open opportunities |
 |---|---|---|---|---|
 | Opening | Start sequence, logo, menu | REF-007, REF-008, REF-201, REF-017, REF-020 | P-M11 dive/iris, P-M06 hero carries over, P-M17 masked wordmark | Menu → table as one continuous move instead of a cut |
-| Opening | Five candidate openings, each with its first tap (DEC-037, `prototypes/opening-studio/`) | Kit REF-034/011/001/017 · Instrument REF-032/207/033/021 · Poster REF-201/014/016/009/017 · Line-Outline-Body REF-007/004/003/202 · Current First REF-012/013/006/209/020 | P-M17, P-M06, P-M16, P-M02, P-M09, P-M11, LS25 | Your choice of one; then the real version on the WebGL board |
+| Opening | Five candidate openings, each with its first tap (DEC-037, `prototypes/opening-studio/`) | Kit REF-034/011/001/017 · Instrument REF-032/207/033/021 · Poster REF-201/014/016/009/017 · Line-Outline-Body REF-007/004/003/202 · Current First REF-012/013/006/209/020 | P-M17, P-M06, P-M16, P-M02, P-M09, P-M11, LS25 | Chosen: Line-Outline-Body, built as a drawing (DEC-119) |
 | Home menu | Wordmark, map caption | REF-201 | Logo as the G (DEC-036, impl in home.js + r16.css) | — |
 | Setup | Mode blocks, company, map carousel | REF-007, REF-001 | P-M06 (chosen item stays while the next step builds) | *Company reveal as a poster in the refined primaries* |
 | Gates | Round poster, phase gate | REF-007, REF-009, REF-201, REF-017, REF-018, REF-021 | **P-I09**, P-M07 tile cluster (DEC-016 pending), P-M16 poster shrinks into its slot, P-M17 wipe; Continue as an arrow shift (REF-021 #5) | Round square carries over between gates |

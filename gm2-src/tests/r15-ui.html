@@ -20,7 +20,7 @@ const timer = setInterval(() => {
   const w = f.contentWindow, g = w.game, d = f.contentDocument;
   if (stored) {
     if (Date.now() - since > 30000) return done('Continue did not bring the game back');
-    if (!g?.C) return void (d.querySelector('.m20-go') || d.querySelector('.p9-play'))?.click(); // the title poster comes first
+    if (!g?.C) return void (d.querySelector('.m20-go') || d.querySelector('.d15-go, .p9-play'))?.click(); // the title poster comes first
     return done(JSON.stringify(g.C.ES) === JSON.stringify(stored.ES) ? '' : 'the continued game differs from the save'); }
   if (!g?.C) return;
   if (!hooked) { hooked = true; g.prefs.rivals = 'fast'; }

@@ -161,7 +161,7 @@ export function mountMenu(root, o = {}) {
       <div class="m20-u">${sign('how', 'How to play')}${sign('stats', 'Statistics')}${sign('settings', 'Settings')}</div></header>
     <nav class="m20-n" aria-label="Main menu">
       ${door('m20-new', pic(HC.blue, `<g transform="translate(70 12)">${mapArt(200, 276)}</g>`), 'New game', 'Map, rivals, regions')}
-      ${door('h18-quick', pic(HC.yellow, `<path d="M102 56L262 150L102 244Z" fill="${HC.ink}"/>`), 'Quick start', 'Germany · 4 players · Expert')}
+      ${door('h18-quick', pic(HC.yellow, `<path d="M102 56L262 150L102 244Z" fill="${HC.ink}"/>`), 'Quick start', 'Random map, players and rivals')}
       <div class="m20-c">${door('m20-ch', pic(HC.ink, `<circle cx="106" cy="150" r="66" fill="${HC.red}"/><path d="M172 216L240 84L308 216Z" fill="${HC.paper}"/>`), 'Challenges', 'Today’s game and 3 scenarios')}
         <div class="m20-s" hidden><header><b>Challenges</b><button class="m20-x" aria-label="Close">×</button></header>
           <button class="h18-daily"><b>Daily challenge</b><small>${o.daily.label}</small>${o.daily.today ? `<small>${o.daily.today}</small>` : ''}</button>

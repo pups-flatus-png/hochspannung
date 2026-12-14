@@ -15,6 +15,8 @@ import { PROMOS } from '../../engine/engine.js';
 import { SCEN, scenOf } from './scen18.js';
 import { promoCard } from './promo15.js';
 import { mountPrint, morphPrint } from './print.js';
+import { mountDraft, morphDraft } from './draft15.js';
+import { MAP_ID } from './mapdata.js';
 import { mount as mountRail } from './rail15.js';
 const HOME = { seen: false };
 
@@ -229,10 +231,12 @@ export function mountStart(host, o = {}) {
      curtain onto the menu. Coming back from a game goes straight to the menu. */
   const still = !!(o.still || D.reduced); let live = true; let poster = null, menu = null;
   const logo = logoMark(64);
-  /* round 18 (q34, q38; DEC-083, DEC-086): Quick start skips the setup (Germany, 4 companies, random rivals and regions, Expert);
+  /* round 18 (q34, q38; DEC-083, DEC-086): Quick start skips the setup;
      the Daily challenge is the same start for the whole day: map, rivals and every draw come from the date */
   const others = (me) => Object.keys(CO_BH).filter(k => k !== me);
-  const quick = () => o.onPlay?.({ ...setup, mode: 'classic', players: 4, level: 'expert', map: 'de', regions: undefined, promos: false, humans: 1, rivals: others(setup.me).sort(() => Math.random() - .5).slice(0, 3) });
+  /* DEC-120: every quick start deals a new table: never the map that is loaded now, 3 to 6 players, your colour, the rivals and the regions; always Expert */
+  const quick = () => { const any = (a) => a[Math.floor(Math.random() * a.length)], players = any([3, 4, 5, 6]), me = any(Object.keys(CO_BH));
+    o.onPlay?.({ ...setup, me, mode: 'classic', players, level: 'expert', map: any(MAPS.filter(m => m.id !== MAP_ID)).id, regions: undefined, promos: false, humans: 1, rivals: others(me).sort(() => Math.random() - .5).slice(0, players - 1) }); };
   const day = new Date(), dKey = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
   const dSeed = [...dKey].reduce((a, c) => (Math.imul(a, 31) + c.charCodeAt(0)) >>> 0, 7), dMap = MAPS[dSeed % MAPS.length];
   const dRivals = others(setup.me).map((k, i) => [k, (dSeed >>> (i * 3)) % 97 + i / 10]).sort((a, b) => a[1] - b[1]).map(x => x[0]).slice(0, 3);
@@ -245,7 +249,8 @@ export function mountStart(host, o = {}) {
   const makeMenu = (delay = 0) => { menu = mountMenu(root, { still: o.still, delay, logo, resume: rs, daily: dInfo(), onQuick: quick, onDaily: daily, onScen: scen, onNew: () => openSetup(), onResume: () => o.onResume?.(), onQuit: () => o.onQuit?.(),
     onGo: (k) => { T.panel = panel(root, k, { prefs: o.prefs, onChange: (k2, v) => { if (k2 === 'level') setup.level = v; o.onPrefs?.(k2, v); } }); } }); T.menu = menu; return menu; };
   if (o.poster || (!HOME.seen && !o.menu)) { HOME.seen = true;
-    poster = mountPrint(root, { still: o.still, variant: o.prefs?.opening, onPlay: async () => { if (T.going) return; T.going = true; await morphPrint(root, poster, makeMenu); poster = null; } }); T.poster = poster; }
+    const [mount, morph] = o.prefs?.opening === 6 ? [mountDraft, morphDraft] : [mountPrint, morphPrint]; /* DEC-119 */
+    poster = mount(root, { still: o.still, variant: o.prefs?.opening, onPlay: async () => { if (T.going) return; T.going = true; await morph(root, poster, makeMenu); poster = null; } }); T.poster = poster; }
   else makeMenu();
 
   /* ---------- second screen: game setup (round 7). First two big blocks: Classic or Founders' Era. Choosing one makes the

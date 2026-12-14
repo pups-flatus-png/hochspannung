@@ -4,7 +4,7 @@ Stand: 14.12.2026. Momentaufnahme; Details stehen in den verlinkten Dokumenten. 
 
 ## Aktive Version
 - **Spiel:** `game15.html` (lädt `bauhaus/r15/*`). iPad, Querformat, PWA, ohne Ton. 19 Karten.
-- **Build:** `1797234255a` (`version15.js`). Live und lokal gleich: DEC-117, DEC-118, Hot-Seat-Korrektur, Absturz auf Indien/Nordamerika (GM-02), Rohstoffe passen in ihre Preisfelder, Drehsperre nur auf Touch-Geräten. Auf dem echten iPad noch nicht geprüft.
+- **Build:** `1797235026a` (`version15.js`). Live und lokal gleich: neue Startsequenz (DEC-119), Schnellstart mit zufälligem Tisch (DEC-120), DEC-117, DEC-118, Hot-Seat-Korrektur, Absturz auf Indien/Nordamerika (GM-02), Rohstoffe passen in ihre Preisfelder, Drehsperre nur auf Touch-Geräten. Auf dem echten iPad noch nicht geprüft.
 - **Live:** https://pups-flatus-png.github.io/hochspannung/gm2-src/game15.html
 - **Branches:** gearbeitet wird auf `gm2-bauhaus`; veröffentlicht wird derselbe Stand auf `gm2-bauhaus` und `main`.
 - `bauhaus15.html` ist die Vorschauseite derselben Runde. Ältere Runden (`bauhaus/r2`–`r14`) sind Archiv; einzelne ältere CSS-/JS-Dateien lädt r15 weiter.
@@ -14,13 +14,14 @@ Stand: 14.12.2026. Momentaufnahme; Details stehen in den verlinkten Dokumenten. 
 |---|---|
 | Designphilosophie, Rangfolge, Skill-Zuordnung | `../../CLAUDE.md` |
 | Ziele, Spielumfang, Prüfregeln | `../../grid-master-2-masterprompt.md` |
-| Alle Designentscheidungen (zuletzt DEC-118) | `design-system/DECISION_LOG.md` |
+| Alle Designentscheidungen (zuletzt DEC-120) | `design-system/DECISION_LOG.md` |
 | Referenzen, Prinzipien, Muster | `design-system/REFERENCE_INDEX.md` und Nachbardateien |
 | Änderungsverlauf für den Nutzer | `prototypes/studio/index.html` (`const LOG`) |
 | Bauhaus-Neustart, frühe Runden | `BAUHAUS-BRIEF.md` |
 | Founders Era (Kontext für externe Designer) | `founders-era/FOUNDERS_ERA_CONTEXT.md` |
 
 ## Wichtige Dateien (`bauhaus/r15/`, sonst angegeben)
+- `draft15.js` Startsequenz
 - `screen.js` Phasenbildschirme · `game.js` Ablauf, Speichern, Laden · `start.js` Setup · `home.js` Hauptmenü
 - `board15.js`, `gl15.js` 3D-Brett und Renderer · `moments.js` Plakate, Finale
 - `ai15.js` Gegner · `promo15.js` Promokarten · `scen18.js` Szenarien · `stats13.js` Statistik

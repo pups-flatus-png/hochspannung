@@ -30,7 +30,7 @@ export function mountGame(host, o = {}) {
   let cur = null, C = null, cfg = null;
   const prefs = { rivals: 'watch', ...(LS.get('gm2-14-prefs') || {}), ...(o.rivals ? { rivals: o.rivals } : {}), ...(o.opening != null ? { opening: o.opening } : {}) };
   /* round 11: Monument is the opening (the other four stay reachable from the concept page's Opening buttons) */
-  prefs.opening = o.opening != null ? o.opening : 1; /* round 15: the Sun is the default opening */
+  prefs.opening = o.opening != null ? o.opening : 6; /* DEC-119: Line, outline, body; the Sun stays reachable as 1 */
   if (prefs.motion === 'reduced') D.reduced = true;
   setLang(prefs.lang);
   if (['cream', 'tone', 'color'].includes(prefs.map)) MAP.style = prefs.map; /* round 13 (q06): map style lives in Settings */
