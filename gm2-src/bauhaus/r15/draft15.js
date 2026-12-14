@@ -1,9 +1,9 @@
 /* DEC-119: the opening "Line, outline, body" (Opening Studio no. 4, REF-007, P-M02, P-M06).
-   One ink line becomes the outline of the loaded map, the outline becomes a slab, the grid is drafted onto it and current
+   One ink line becomes the outline of Germany, the outline becomes a slab, the grid is drafted onto it and current
    runs out from one plant. The first tap carries the same map into the "New game" door of the menu, with no cut.
    A tap while it draws skips to the end. Reduced motion shows the finished sheet. */
 import { D } from '../../studio/director.js';
-import { DE } from '../../studio/state.js';
+import { GERMANY as DE } from './mapdata.js';
 import { HC } from './home.js';
 
 const W = 1180, H = 820, BOX = [560, 110, 540, 610];
@@ -18,9 +18,8 @@ function sheet() {
   const P = (x, y) => [+(ox + (x - x0) * s).toFixed(1), +(oy + (y - y0) * s).toFixed(1)];
   const land = DE.land.slice().sort((a, b) => b.length - a.length).map(pl => 'M' + pl.map(([x, y]) => P(x, y)).join('L') + 'Z').join('');
   const at = Object.fromEntries(DE.cities.map(c => [c.id, P(c.x, c.y)]));
-  /* the plant stands in Essen, on any other map in the city nearest the middle; power spreads from there link by link */
-  const mid = ([x, y]) => Math.hypot(x - BOX[0] - BOX[2] / 2, y - BOX[1] - BOX[3] / 2);
-  const src = (DE.cities.find(c => c.name === 'Essen') || DE.cities.slice().sort((a, b) => mid(at[a.id]) - mid(at[b.id]))[0]).id;
+  /* the plant stands in Essen; power spreads from there link by link */
+  const src = (DE.cities.find(c => c.name === 'Essen') || DE.cities[0]).id;
   const dist = { [src]: 0 }, q = [src];
   while (q.length) { const a = q.shift(); for (const [x, y] of DE.edges) { const b = x === a ? y : y === a ? x : null; if (b && dist[b] == null) { dist[b] = dist[a] + 1; q.push(b); } } }
   const d = (id) => dist[id] ?? 9, box = (id, r, f) => `<rect x="${at[id][0] - r}" y="${at[id][1] - r}" width="${2 * r}" height="${2 * r}" fill="${f}" data-d="${d(id)}"/>`;

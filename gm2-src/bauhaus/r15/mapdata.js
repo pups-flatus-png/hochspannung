@@ -4,4 +4,7 @@
 const get = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
 export const MAP_ID = new URLSearchParams(location.search).get('map') || get('gm2-15-next')?.map || get('gm2-14-save')?.cfg?.map || 'de';
 const load = (id) => fetch(new URL(`./maps/${id}.json`, import.meta.url)).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
-export const DE = await load(MAP_ID).catch(() => load('de'));
+const de = load('de').catch(() => null);
+export const DE = (MAP_ID !== 'de' && await load(MAP_ID).catch(() => null)) || await de || await load('de');
+/* DEC-121: the opening and the New game door always show Germany, whatever map is loaded */
+export const GERMANY = await de || DE;

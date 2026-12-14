@@ -6,7 +6,7 @@
    Settings, as panels over the menu; on the right the real German grid with many pulses — tap a city for a big one.
    Everything drawn in code. Reduced motion shows finished states and never loops. */
 import { D } from '../../studio/director.js';
-import { DE } from '../../studio/state.js';
+import { GERMANY as DE } from './mapdata.js';
 import { CO_BH, coMark, MAP } from './tokens.js';
 import { confirm2 } from './screen.js';
 import { statsHTML, sharedHTML } from './stats13.js';
@@ -140,7 +140,7 @@ export function mountPoster(root, o = {}) {
 }
 
 /* ---------- 2. the menu map: the real German grid (cities, every link) with pulses running on it ---------- */
-/* The loaded map and its grid as a small picture */
+/* Germany and its grid as a small picture (DEC-121) */
 function mapArt(w, h) {
   const all = [...DE.cities.map(c => [c.x, c.y]), ...DE.land.flat()], xs = all.map(p => p[0]), ys = all.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
   const s = Math.min(w / (x1 - x0), h / (y1 - y0)), X = (x, y) => `${f1((w - (x1 - x0) * s) / 2 + (x - x0) * s)} ${f1((h - (y1 - y0) * s) / 2 + (y - y0) * s)}`, P = Object.fromEntries(DE.cities.map(c => [c.id, X(c.x, c.y)]));
