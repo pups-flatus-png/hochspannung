@@ -64,7 +64,9 @@ export function mountGame(host, o = {}) {
         : [nEl.animate([{ translate: '28% 0' }, { translate: '0 0' }], { duration: ms, easing: ez }), ...olds.map(e => e.animate([{ translate: '0 0' }, { translate: '-100% 0' }], { duration: ms, easing: ez, fill: 'forwards' }))];
       Promise.all(an.map(x => x.finished.catch(() => {}))).then(() => { prev?.destroy?.(); olds.forEach(e => e.remove()); nEl.style.zIndex = ''; }); }
     cur.begin?.(); return cur; };
-  const screenOpts = (r0, hold, gate) => ({ C, prefs, mode: cfg.mode, preserve: o.preserve, gate: gate === false ? false : o.gate, hold,
+  /* a fuel move between plants is kept at once; the rest of the save stays as the phase left it */
+  const onSplit = () => { const s = LS.get('gm2-14-save'); if (s) LS.set('gm2-14-save', { ...s, split: C.split }); };
+  const screenOpts = (r0, hold, gate) => ({ C, onSplit, prefs, mode: cfg.mode, preserve: o.preserve, gate: gate === false ? false : o.gate, hold,
       onLeave: () => start(), onQuit: () => quit(), onUndo: () => phase(true), onFail: fail, onReady: () => prebuild(), onDone: (nx) => { if (nx === 'over') win(); else if (C.ES.round !== r0) round(); else phase(); } });
   /* build the coming phase's screen hidden behind what is on screen; the round poster already names the phase, so the screen after it has no gate */
   function prebuild(afterPoster) { if (o.preserve || !C || T.pre || phaseOf(C.ES) === 'over') return; if (!afterPoster && C.ES.round !== T.r0) return;

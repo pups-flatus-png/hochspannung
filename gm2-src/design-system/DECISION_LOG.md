@@ -6,6 +6,11 @@ Sources: `BAUHAUS-BRIEF.md` (B), `studio/refs/*/notes.md` (N), `MOTION-TILES.md`
 
 | ID | Date | Decision | State | Refs | Source |
 |---|---|---|---|---|---|
+| DEC-129 | 2026-12-14 | Auction: 'Bid up to' raises by €1 for you until your maximum is passed; Stop ends it. Auction rules unchanged. | approved, impl (`screen.js`, `r16.css`) | — | user |
+| DEC-128 | 2026-12-14 | Resource desk is split at the rival column: only the field left of it turns over; on your turn your cash slides in under the rivals; the bottom band keeps to the left field. | approved, impl (`screen.js` turn19, `res19.css`) | P-M06 | user |
+| DEC-127 | 2026-12-14 | Build: no dead 'Choose a city' key; the build key rises from the bottom once a city is picked. | approved, impl (`screen.js`, `r16.css`) | — | user |
+| DEC-126 | 2026-12-14 | A chosen city is marked on the map by turning its whole station yellow (the colour of its row in the list). | impl (`board15.js`), user asked for a clearer mark, look not yet confirmed | — | user |
+| DEC-125 | 2026-12-14 | Players move fuel between their own plants at any time: tap a filled slot then a plant, or drag; quantity on a small bar; plants answer +n, Full or Can't burn. | approved, impl (`transfer15.js`, `stores15.js`) | — | user |
 | DEC-123 | 2026-12-14 | **Round 1 order is drawn as the disc lands.** The names fly in with the black disc already turning, and settle top to bottom right after it lands (four companies: all drawn about 1.7 s after the poster starts). The draw no longer waits for the table; if the table is not ready by then it is built after the draw, and Start waits for it. Changes the order set in DEC-110 and the lead-in kept in DEC-117. | implemented: `moments.js` flap, `game.js` round() | DEC-032, DEC-110, DEC-117, P-M18 | User, chat (14 Dec) |
 | DEC-122 | 2026-12-14 | **Map selection is spatial again.** The plinth-rail map has its relief, bevel, shadow and rising regions back. Region selection (step 5) stays flat. Narrows DEC-115. | implemented: `r15/rail15.js` | DEC-115, DEC-053 | User, chat (14 Dec) |
 | DEC-121 | 2026-12-14 | **The New game door always shows Germany**, whatever map was played last. The opening draws Germany too, because its map flies into that door. | implemented: `mapdata.js` GERMANY, `home.js`, `draft15.js` | DEC-118, DEC-119 | User, chat |

@@ -62,7 +62,11 @@
 .rs19 .m19 .you.tt19 > .mine-r:not(.pop19) .po { padding: 0; }
 /* the turn: the old face is a copy over the live field, which stays hidden until the copy has turned away */
 .rs19 .gh19 { position: absolute; z-index: 6; pointer-events: none; background: var(--paper); }
-.rs19 .desk.tn19 > :is(.dec, .you, .commit) { visibility: hidden; }
+.rs19 .desk.tn19 > .dec > .r14-main, .rs19 .desk.tn19 > .you, .rs19 .desk.tn19:not(.m19) > .commit { visibility: hidden; }
+/* the desk is split at the rivals: your band and keys keep to the left field (398 = rival column 380 + gap 18) */
+.rs19 .desk.m19:not(.sum13):not(:has(> .commit .wait6)) > .you { margin-right: 398px; }
+.rs19 .desk.m19:not(.sum13):not(:has(> .commit .wait6)) > .commit { width: 380px; }
+.rs19 .desk.ws13on > .commit { margin-right: 398px; }
 /* shop: the receipt stands on your cash, both always in view under the rivals */
 .rs19 .cash19 { position: sticky; bottom: 0; margin-top: auto; z-index: 1; }
 .rs19 .cash19 .rf14-cash { position: static; }

@@ -456,6 +456,7 @@ if (!opt.owners) view.players.forEach((p, i) => (p.cities || []).forEach(id => S
 view.players.forEach((p, i) => (p.links || []).forEach(([a, b]) => { const k = ekey(a, b); if (EDGE[k]) (S.edges[k] ??= []).includes(i) || S.edges[k].push(i); }));
 const SLOT = SLOT_COST;
 /* what each city offers the player now, from the screen's name info: a click and a cost make it an option ('no': unaffordable) */
+let FT; const PICK = c4('#F1BE00', 1); /* a chosen city's whole station turns yellow, like its row in the Build list */
 let INFO = {}, AV = {}, MARK = new Set(), PREV = new Set(), FOCUS = null;
 function evaluate(id) { const o = S.occ[id], i = INFO[id]; if (!regOk(id)) return { ok: false, why: 'region', slot: null };
   if (i?.cost == null || !i.click) return { ok: false, why: '', slot: null };
@@ -671,7 +672,7 @@ function letterL({ sel, busy, lock, z, kv, ppw, bbox, free, taken, onPath, mine,
   const rank = (id) => id === sel ? 0 : AV[id]?.ok ? 1 : mine.has(id) ? 2 : S.occ[id].length ? 3 : 4;
   for (const id of DE.cities.map(q => q.id).sort((p, q) => rank(p) - rank(q) || SHOWN.has(q) - SHOWN.has(p))) {
     const av = AV[id], f = F[id], o = S.occ[id], isSel = id === sel, open = av.slot != null, ok = av.ok, buy = ok || av.why === 'money';
-    const x = P[id][0] + f.sx, z0 = P[id][1], zf = z0 + f.d / 2; f.frame.visible = (isSel || MARK.has(id)) && ok; if (!regOk(id)) { ease1('L' + id, 0); continue; } /* DEC-038: every city in play keeps its name, always, and only on its plate in front of the podium */
+    const x = P[id][0] + f.sx, z0 = P[id][1], zf = z0 + f.d / 2; f.frame.visible = (isSel || MARK.has(id)) && ok; if (FT) { const m = MARK.has(id); f.it.tint = m ? PICK : FT[0]; f.strip.tint = m ? PICK : FT[1]; } if (!regOk(id)) { ease1('L' + id, 0); continue; } /* DEC-038: every city in play keeps its name, always, and only on its plate in front of the podium */
     let a = ok || o.length ? 1 : .62; if (busy && !isSel) a *= lock ? .25 : .45; /* lock: all but the target recede; building: the rest dim */
     const thT = (lock && TL.flat && !isSel ? 0 : scr ? lerp(TL.incl, 90 - pitchD, TL.comp) : TL.incl) * Math.PI / 180; /* lock hinges the plates flat */
     TH[id] = TH[id] == null || D.reduced ? thT : TH[id] + (thT - TH[id]) * dk; if (Math.abs(thT - TH[id]) > .002) R.invalidate();
@@ -855,7 +856,7 @@ function power(p, ids, src, onEach, instant = D.reduced) { S.powered = true; con
   return Promise.all(mine.map(q => wait(at[q.city] ?? 0).then(() => light(q)))); }
 function setMat() { const m = MAT, a = (h) => hex(h).slice(0, 3);
   LOOK.matA = [...a(m.board), CHROM.rough]; LOOK.matB = [...a(m.chan), m.rough[2]]; LOOK.matC = [m.rough[1], m.metal[0], LOOK.chroma * LOOK.pig, m.metal[1]]; LOOK.wrap = m.wrap; LOOK.regC = CHROM.pal.flatMap(a);
-  for (const c of DE.cities) { F[c.id].it.tint = [...a(m.found), 1]; F[c.id].strip.tint = [...a(m.strip), 1]; }
+  FT = [[...a(m.found), 1], [...a(m.strip), 1]]; for (const c of DE.cities) { F[c.id].it.tint = FT[0]; F[c.id].strip.tint = FT[1]; }
   const st = [...a(m.stud), .9]; /* alpha .9: the shader's flag for the material's metal */
   for (const t of Object.values(TERM).flat()) t.tint = st; for (const k in EDGE) { EDGE[k].ctB.tint = st; EDGE[k].ctA.tint = [...a(m.found), 1]; } }
 /* ---------- what is already standing: pieces in their slots, inlays laid ---------- */

@@ -41,3 +41,9 @@ export function burnPlan(PL, p, held, nums, use, noU) { const st = Object.fromEn
   if (on.some(n => by[n].length < PL[n].need)) { const o = place(PL, { plants: on }, use, [], false, (n) => PL[n].need); on.forEach(n => { by[n] = RS.flatMap(r => Array(o[n][r]).fill(r)); });
     return { by, use: { ...zero(), ...use }, after: held }; }
   const u = zero(); on.forEach(n => by[n].forEach(r => u[r]++)); return { by, use: u, after: st }; }
+
+/* the official rule: a company may move its fuel between its own plants at any time. The pool never changes, only where units lie */
+export const movable = (PL, p, held, from, to, r) => from === to || !keys(p).some(n => String(n) === String(to)) || !burnsOf(PL, to === 'w' ? to : +to).includes(r) ? 0
+  : Math.max(0, Math.min(held[from]?.[r] || 0, roomOf(PL, p, to === 'w' ? to : +to) - sum(held[to])));
+export function transfer(PL, p, held, from, to, r, k = 1) { if (!Number.isInteger(k) || k < 1 || k > movable(PL, p, held, from, to, r)) return null;
+  return { ...held, [from]: { ...held[from], [r]: held[from][r] - k }, [to]: { ...zero(), ...held[to], [r]: (held[to]?.[r] || 0) + k } }; }
