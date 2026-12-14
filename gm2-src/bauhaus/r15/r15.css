@@ -17,20 +17,19 @@
 @media (max-width: 900px) { .mp14-p { grid-template-columns: minmax(0, 1fr); padding-left: 22px; } .mp14-map, .mp14-t, .mp14-r, .mp14-f { grid-column: 1; grid-row: auto; } .mp14-map { position: static; min-height: 0; } .mp14-map svg { max-height: 44vh; } }
 /* fuel phase (review q16): the desk has the whole screen. The stage (turn order and map) waits off the right edge and
    slides in over the desk from "Show map"; the rivals' plants get the room the map had */
-.screen.ph-resources .stage { position: absolute; top: 0; right: 0; bottom: 0; width: 600px; z-index: 6; background: var(--st); box-shadow: -10px 0 0 var(--ink); transform: translateX(calc(100% + 12px)); transition: transform .5s cubic-bezier(.2, 0, 0, 1); }
+.screen.ph-resources .stage { position: absolute; top: 96px; right: 0; bottom: 0; width: 600px; z-index: 6; background: var(--st); box-shadow: -10px 0 0 var(--ink); transform: translateX(calc(100% + 12px)); transition: transform .5s cubic-bezier(.2, 0, 0, 1); }
 .screen.ph-resources.map15 .stage { transform: none; }
 .screen.ph-resources .stage .world { width: 600px; opacity: 1; }
 .screen.ph-resources .stage .order { flex-direction: row; padding: 10px; gap: 6px; }
 .screen.ph-resources .stage .order li { flex: 1 1 0; min-width: 0; }
-.screen.ph-resources .desk { padding-right: 64px; }
+.screen.ph-resources .d-head { padding-right: 216px; } /* GM-33: the map key ends the phase rail, clear of the rivals; the map opens below it */
 .ph-resources .dec { grid-template-columns: minmax(0, 1fr) 380px; }
 .map15b { display: none; }
-.screen.ph-resources .map15b { display: grid; position: absolute; right: 0; top: 50%; z-index: 7; width: 48px; height: 168px; margin-top: -84px; padding: 0; border: 0; place-items: center; align-content: center; gap: 10px; background: var(--ink); color: var(--white); cursor: pointer; transition: right .5s cubic-bezier(.2, 0, 0, 1); }
-.screen.ph-resources .map15b span { writing-mode: vertical-rl; rotate: 180deg; font: 700 16px/1 var(--f-d); letter-spacing: .02em; }
-.screen.ph-resources .map15b i { width: 16px; height: 16px; border-radius: 50%; background: var(--yellow); }
-.screen.ph-resources.map15 .map15b { right: 600px; }
+.screen.ph-resources .map15b { display: flex; position: absolute; right: 22px; top: 18px; z-index: 7; width: 208px; height: 64px; padding: 0 14px; border: 0; align-items: center; gap: 10px; background: var(--ink); color: var(--white); cursor: pointer; }
+.screen.ph-resources .map15b span { white-space: nowrap; font: 700 16px/1 var(--f-d); letter-spacing: .02em; }
+.screen.ph-resources .map15b i { flex: none; width: 16px; height: 16px; border-radius: 50%; background: var(--yellow); }
 .screen.ph-resources .map15b:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { .screen.ph-resources .stage, .screen.ph-resources .map15b { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .screen.ph-resources .stage { transition: none; } }
 /* build (review q18): with cities chosen, the total stands as a red plate at the end of the budget bar */
 .budget { align-items: center; }
 .budget .tot15 { margin-left: auto; display: grid; justify-items: end; gap: 2px; margin-block: -8px; margin-right: -12px; padding: 6px 14px; background: var(--red); color: var(--white); }

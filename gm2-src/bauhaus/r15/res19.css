@@ -2,6 +2,7 @@
    the studio); .m19 marks the market view, on the desk and on the copy of it that turns away. */
 /* desk: rail, the buying rival's banner, the market, your mat as a thin band */
 .rs19 .desk.m19:not(.sum13) { grid-template-rows: 64px minmax(0, 1fr) 46px !important; }
+.rs19 .desk.m19:not(.sum13) { grid-template-columns: minmax(0, 1fr); } /* your band must not push the desk wider than the screen */
 .rs19 .desk.m19:not(.sum13) > * { grid-column: 1; }
 .rs19 .desk.m19:not(.sum13) > .d-head { grid-row: 1; }
 .rs19 .desk.m19:not(.sum13) > .dec { grid-row: 2; }
@@ -13,6 +14,9 @@
 .rs19 .desk.m19:not(.sum13):has(> .commit .wait6) > .dec { grid-row: 3; }
 .rs19 .desk.m19:not(.sum13):has(> .commit .wait6) > .you { grid-row: 4; }
 .rs19 .desk.m19:has(> .commit .wait6) > .dec .d-h { display: none; }
+/* GM-34: once the last rival has bought, the heading takes over the banner's place (62 + 14 gap), so market and rivals stay where they are */
+.rs19 .desk.m19:not(.sum13):not(:has(> .commit .wait6)) > .dec .d-h { flex: none; display: flex; align-items: center; box-sizing: border-box; width: calc(100% + 398px); height: 62px; margin-bottom: 4px; padding: 0 14px; background: var(--paper2); }
+.rs19 .desk.m19:not(.sum13):not(:has(> .commit .wait6)) > .dec > .rv-strip { margin-top: 76px; max-height: calc(100% - 76px); }
 .rs19 .m19 .dec:has(> .r14-main) { grid-template-rows: minmax(0, 1fr) !important; overflow: hidden; }
 .rs19 .m19 .dec > .r14-main { display: flex !important; flex-direction: column; align-self: stretch; height: 100%; min-height: 0; }
 /* four reservoirs: cheapest price on top, so buying lowers the level; the price marker is a line on the surface */
