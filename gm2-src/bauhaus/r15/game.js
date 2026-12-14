@@ -87,9 +87,9 @@ export function mountGame(host, o = {}) {
     swap('round', () => mountMoment(host, 'round', { C, at, auto: !!prefs.auto, ready: built, onDone: () => phase(true) }), fromTable ? 'in' : null);
     /* the next 3D scene is built while the poster comes in, and Start appears only once it is ready: a tap during the
        build used to land on a frozen page and seemed lost (user, 30 Nov: "buttons react only after repeated presses") */
-    /* DEC-110: in round 1 too the table is built first, behind the resting poster; only then the names are drawn (DEC-032: building
-       during the draw made the flaps stutter), so Start can stand there the moment the last name has landed */
-    const r1 = C.ES.round === 1 && !at; Promise.all([warm(), new Promise(r => setTimeout(r, D.reduced ? 0 : r1 ? 700 : 950))]).then(() => { if (T.kind === 'round') prebuild(true); ready(); }); }
+    /* DEC-123: round 1's names are drawn as the disc lands, whether the table stands or not. It is built before the draw if its
+       geometry is ready by then, otherwise after it: never during it, which made the flaps stutter (DEC-032) */
+    const r1 = C.ES.round === 1 && !at, t0 = performance.now(), poster = cur; Promise.all([warm(), new Promise(r => setTimeout(r, D.reduced ? 0 : r1 ? 700 : 950))]).then(() => performance.now() - t0 > 850 ? poster.drawn : null).then(() => { if (T.kind === 'round') prebuild(true); ready(); }); }
   function phase(fromPoster) { const r0 = C.ES.round; T.r0 = r0; save(); T.played = true; const usePre = T.pre && T.preFor === phaseOf(C.ES);
     try { swap(phaseOf(C.ES), usePre ? 'pre' : () => mountScreen(host, screenOpts(r0, false, fromPoster ? false : undefined)), fromPoster ? 'out' : T.kind && T.kind !== 'start' && T.kind !== 'round' ? 'gate' : null); } catch (e) { console.error(e); fail(); } }
   /* a screen that cannot go on says so instead of standing still; the game itself is safe in the engine's state */

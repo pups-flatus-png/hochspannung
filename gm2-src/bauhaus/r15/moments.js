@@ -59,17 +59,18 @@ const A = (el, kf, ms, o = {}) => el.animate(kf, { duration: D.reduced ? 1 : ms,
 function game(cond, seed = 2027) { const C = createController({ players: 4, humans: [0], seed }); const AI = createAI(C.E); let g = 0;
   while (!cond(C.ES) && C.ES.fsm !== 'GAME_OVER' && g++ < 9000) C.ES = C.E.apply(C.ES, AI.decide(C.ES, C.E.actor(C.ES))).state; return C; }
 
-/* split-flap names for the round-1 order draw (~1.2 s for four companies, DEC-117). Each letter is its own flap; it turns over to random letters and
-   stops on its own, left to right, row after row; the bar keeps a neutral ink until its name stands, then flips into colour */
-function flap(root, ready) { const AZ = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'; const bars = [...root.querySelectorAll('.mr10-bar')];
+/* split-flap names for the round-1 order draw (DEC-117, DEC-123). Each letter is its own flap; it turns from the moment the poster flies in (an endless
+   transform, so it keeps turning while the table is built) and, once the disc has landed, stops on its own, left to right, row after row; the bar keeps a neutral ink until its name stands, then flips into colour */
+function flap(root, landed) { const AZ = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'; const bars = [...root.querySelectorAll('.mr10-bar')];
   return Promise.all(bars.map((b, row) => new Promise(res => { const nm = b.querySelector('.mr-nm'), mk = b.querySelector('.mr-nm')?.previousElementSibling, txt = nm.textContent;
     const c0 = b.style.getPropertyValue('--c'), k0 = b.style.getPropertyValue('--k'); b.style.setProperty('--c', '#2B2A28'); b.style.setProperty('--k', '#F3EFE6'); b.classList.add('fl15'); if (mk) mk.style.opacity = '0';
     nm.innerHTML = [...txt].map(ch => `<i class="fl15c">${ch === ' ' ? '&nbsp;' : AZ[Math.random() * 26 | 0]}</i>`).join('');
     const cells = [...nm.children]; let left = cells.length;
-    cells.forEach((c, i) => { const ch = txt[i], stop = 400 + row * 180 + i * 30; if (ch === ' ') { if (!--left) land(); return; }
-      let t0; const tk = () => { const done = performance.now() - t0 >= stop; c.textContent = done ? ch : AZ[Math.random() * 26 | 0];
-        c.animate([{ transform: 'rotateX(80deg)' }, { transform: 'none' }], { duration: 70, easing: 'cubic-bezier(.3,0,.6,1)' });
-        if (done) { if (!--left) land(); } else setTimeout(tk, 75 + Math.random() * 30); }; Promise.resolve(ready).then(() => setTimeout(() => { t0 = performance.now(); tk(); }, 80 + Math.random() * 60)); });
+    cells.forEach((c, i) => { const ch = txt[i], stop = row * 130 + i * 25; if (ch === ' ') { if (!--left) land(); return; }
+      const turn = [{ transform: 'rotateX(80deg)' }, { transform: 'none' }], spin = c.animate(turn, { duration: 80 + Math.random() * 30, iterations: Infinity });
+      let t0 = Infinity; const tk = () => { const done = performance.now() - t0 >= stop; c.textContent = done ? ch : AZ[Math.random() * 26 | 0];
+        if (done) { spin.cancel(); c.animate(turn, { duration: 70, easing: 'cubic-bezier(.3,0,.6,1)' }); if (!--left) land(); } else if (c.isConnected) setTimeout(tk, 75 + Math.random() * 30); };
+      tk(); landed.then(() => { t0 = performance.now(); }); });
     function land() { b.style.setProperty('--c', c0); b.style.setProperty('--k', k0); b.classList.remove('fl15'); nm.textContent = txt; if (mk) mk.style.opacity = '';
       b.animate([{ transform: 'perspective(600px) rotateX(-70deg)', filter: 'brightness(.7)' }, { transform: 'none', filter: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' }); res(); } }))); }
 
@@ -89,14 +90,15 @@ export function mountMoment(host, kind = 'round', o = {}) {
       <ol class="mr10-ph" aria-label="This round">${PHASES.map((p, i) => `<li class="${i === at ? 'now' : i < at ? 'fin' : ''}">${shapeSVG(p.shape, PAL.ink, 26)}<b>${p.name}</b>${i === at ? `<span class="lbl">${at ? 'Now' : 'First'}</span>` : ''}</li>`).join('')}</ol>
       ${o.onDone ? `<button class="mr-go">${o.auto ? '<i class="g-tm"></i>' : ''}<span>${at ? 'Continue' : 'Start'} ${PHASES[at].name}</span><svg viewBox="0 0 40 16" width="40" height="16" aria-hidden="true"><path d="M0 8 H32" stroke="currentColor" stroke-width="4"/><path d="M28 1 L38 8 L28 15 Z" fill="currentColor"/></svg></button>` : ''}`;
     /* round 7: the poster comes down like a curtain and goes back up the same way */
-    A(root.querySelector('.mr-circle'), [{ transform: 'translate(-40%, 40%) scale(.6)' }, { transform: 'none' }], 900);
+    const disc = A(root.querySelector('.mr-circle'), [{ transform: 'translate(-40%, 40%) scale(.6)' }, { transform: 'none' }], 900);
     root.querySelectorAll('.mr14 i:not(.mr-circle)').forEach((e, i) => A(e, [{ opacity: 0, translate: '0 60px' }, { opacity: 1, translate: '0 0' }], 600, { delay: 250 + i * 90 }));
     A(root.querySelector('.mr10-in'), [{ transform: 'translateY(40%)', clipPath: 'inset(0 0 100% 0)' }, { transform: 'none', clipPath: 'inset(0)' }], 700, { delay: 300 });
-    root.querySelectorAll('.mr-bar').forEach((b, i) => A(b, [{ transform: 'translateX(40px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 600, { delay: 700 + i * 140 }));
+    const R1 = V.round === 1 && !D.reduced && !o.at; /* round 1: the order flies in with the disc, already turning */
+    root.querySelectorAll('.mr-bar').forEach((b, i) => A(b, [{ transform: 'translateX(40px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 600, { delay: R1 ? 150 + i * 70 : 700 + i * 140 }));
     /* round 1: the order is drawn by lot (rules; the engine shuffles it). Shown like a departures board: every name flaps
        through letters on a neutral bar, then, top to bottom, settles into the company in its drawn place and takes its colour */
-    const R1 = V.round === 1 && !D.reduced && !o.at; const drawn = R1 ? flap(root, o.ready) : null; /* resolves as the last name lands */
-    root.querySelectorAll('.mr10-ph li').forEach((b, i) => A(b, [{ transform: 'translateY(16px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 500, { delay: 1200 + i * 110 }));
+    const drawn = T.drawn = R1 ? flap(root, disc) : null; /* resolves as the last name lands */
+    root.querySelectorAll('.mr10-ph li').forEach((b, i) => A(b, [{ transform: 'translateY(16px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 500, { delay: (R1 ? 600 : 1200) + i * 110 }));
     /* the why line comes last, once the order (and the round-1 draw) has settled */
     const why = root.querySelector('.mr10-why'); why.style.visibility = 'hidden'; Promise.resolve(drawn).then(() => { why.style.visibility = ''; A(why, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], 400, { delay: R1 ? 0 : 1700 }); });
     const go = root.querySelector('.mr-go'); const t0 = performance.now();
