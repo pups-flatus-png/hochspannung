@@ -521,3 +521,24 @@ rl-i { display: block; text-align: center; height: 1lh; }
 .screen .bid9 .b14-w .pm18 { gap: 6px; }
 .screen .bid9 .b14-w .pm18 .b-st { width: 56px; background: var(--white) !important; color: var(--ink) !important; box-shadow: inset 0 0 0 2.5px var(--ink); }
 .screen .bid9 .b14-w .pm18 .b-st.p5 { background: var(--yellow) !important; box-shadow: inset 0 0 0 2.5px var(--ink); }
+/* GM-39/40 (DEC-143): the uranium sale market, and the sell/hold question never under another block */
+.um19 { display: grid; gap: 6px; padding: 10px 12px; background: var(--white); border: 2px solid var(--ink); }
+.um19-h { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; } .um19-h b { font: 700 17px var(--f-d); } .um19-h small { font-size: 12px; font-weight: 600; margin-left: auto; }
+.um19-r { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3px; }
+.um19-r > span { display: grid; justify-items: center; gap: 2px; padding: 4px 0 2px; box-shadow: inset 0 0 0 1px var(--paper3); }
+.um19-r > span > span { display: flex; gap: 1px; } .um19-r i { display: block; line-height: 0; }
+.um19-r b { font-size: 13px; line-height: 1.2; }
+.um19-r > span.now { background: var(--yellow); box-shadow: inset 0 0 0 2.5px var(--ink); }
+.um19-r > span.nx { box-shadow: inset 0 0 0 2.5px var(--red); }
+.um19-f { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; margin: 0; font-size: 13px; line-height: 1.3; } .um19-f b { font-size: 17px; } .um19-f i { font-style: normal; }
+.um17 .um19-r, .um17 .um19-f { grid-column: 1 / -1; }
+.um17 { row-gap: 8px; position: static; }
+/* while the sale question shows, the power screen tightens so nothing has to scroll: the chart folds to its total */
+.screen.ph-power .dec:has(.um17) .pw15-h { display: none; }
+.screen.ph-power .dec:has(.um17) .pay.pw16 { display: block; min-height: 0 !important; background: none; }
+.screen.ph-power .dec:has(.um17) .pw15-i { display: flex; justify-content: space-between; align-items: center; padding: 4px 14px; }
+.screen.ph-power .dec:has(.um17) .pw15-i b { font-size: 30px; }
+.screen.ph-power .dec:has(.um17) .pw { gap: 4px; } .screen.ph-power .dec:has(.um17) .pw-r, .screen.ph-power .dec:has(.um17) .pw-r .po.sm { min-height: 0 !important; height: 47px !important; } .screen.ph-power .dec:has(.um17) .pw15-sw { width: 40px; height: 40px; } .screen.ph-power .dec:has(.um17) .po-t { display: none; }
+.screen.ph-power .dec:has(.um17) .d-p { display: none; } .screen.ph-power .dec:has(.um17) .pw15-foot { margin-top: 6px; } .screen.ph-power .dec:has(.um17) .pw14-all { width: 44px; height: 44px; }
+.screen.ph-power .dec:has(.um17) .um17 { margin-top: 6px; padding: 8px 10px; row-gap: 6px; }
+.screen.ph-power .dec:has(.um17) .um19-r i svg { width: 13px; height: 13px; }
