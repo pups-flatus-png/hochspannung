@@ -824,8 +824,16 @@ export function mountScreen(host, o = {}) {
     const showSel = () => { W.preview(sel.flatMap(x => x.route || [])); W.mark?.(sel.map(x => x.city)); };
     /* LS06: one instrument, three characters. The stage opens the next building slot of every city; its price is printed when it opens (10 → 15 → 20) */
     const stepInst = () => { const st = St().step || 1; return `<div class="st16" role="img" aria-label="Stage ${st} of 3: ${st} ${st === 1 ? 'company' : 'companies'} per city">${[10, 15, 20].map((p, i) => `<span class="${i < st ? 'on' : ''}${i === st - 1 && C._st16 !== st ? ' new' : ''}"><b class="num">${i < st ? '€' + p : ''}</b></span>`).join('')}<small>Stage ${st}</small></div>`; };
+    /* DEC-138 (GM-25): the field on a rival's turn. Who builds, what they hold, and each city as it lands with its price (newest first) */
+    const dossier = (pid, got = [], cash = St().players[pid].money, none = false) => { const p = St().players[pid], c = CO_BH[p.co];
+      return `<div class="bld-w" style="--c:${c.col};--k:${c.ink || '#FFFFFF'}"><div class="rd-h">${coMark(p.co, 40)}<b>${c.name}</b></div>
+        <div class="rd-figs"><div><small>Cash</small><b class="num">${eur(cash)}</b></div><div><small>Powers / cities</small><b class="num">${Q.capacity(p)} / ${liveC[pid] ?? p.cities.length}</b></div></div>
+        <p class="rd-t"><span>${got.length ? 'Built this turn' : none ? 'Builds nothing' : 'Choosing where to build'}</span>${got.length ? `<b class="num">${eur(got.reduce((t, x) => t + x.cost, 0))}</b>` : ''}</p>
+        <ul class="rd-l">${got.map(x => `<li><i></i><span>${cityName(x.city)}</span><b class="num">${eur(x.cost)}</b></li>`).join('')}</ul>
+        <div class="rd-pl">${p.plants.map(n => `<span><small>Plant</small><b class="num">${pn(n)}</b></span>`).join('')}</div></div>`; };
+    const showDossier = (...x) => { const el = dec.querySelector('.bld-w'); if (el) el.outerHTML = dossier(...x); };
     render = () => { const s = St(), a = E.actor(s), mine = a === ME;
-      if (!mine) { pins.replaceChildren(); tags.replaceChildren(); setReach(null); nameInfo = {}; drawNames(); dec.innerHTML = `${head(`${nameOf(s.players[a].co)} builds`)}<div class="bld-w" style="--c:${CO_BH[s.players[a].co].col}">${coMark(s.players[a].co, 132)}</div>`; waiting(a); return; }
+      if (!mine) { pins.replaceChildren(); tags.replaceChildren(); setReach(null); nameInfo = {}; drawNames(); dec.innerHTML = `${head(`${nameOf(s.players[a].co)} builds`)}${dossier(a)}`; waiting(a); return; }
       recompute(); const l = left(); const reach = opts.filter(x => x.cost <= l).length; const tot = sel.reduce((a2, x) => a2 + x.cost, 0);
       dec.innerHTML = `${head(built.length ? `${built.length} built · go on or finish` : 'Grow your grid', sel.length ? null : 'Tap cities on the map or in the list. You can choose several.')}${stepInst()}<div class="budget"><span class="lbl">Budget</span><b class="num">${eur(l)}</b>${sel.length ? `<span class="tot15" aria-live="polite"><small>${sel.length} ${sel.length === 1 ? 'city' : 'cities'} · total</small><b class="num">${eur(tot)}</b></span>` : `<span>${reach} ${reach === 1 ? 'city' : 'cities'} within reach</span>`}</div>${step2Note()}
         <ol class="opts">${[...sniped18.map(x => `<li class="sn18" style="--c:${CO_BH[x.co].col}"><s>${cityName(x.city)}</s><span>taken by ${nameOf(x.co)}</span></li>`), ...built.map((x, i) => row(x, i)), ...sel.map(x => row(x, -1, true)), ...opts.filter(x => !sel.some(y => y.city === x.city)).map(x => row(x, -1))].join('')}</ol>`;
@@ -880,10 +888,13 @@ export function mountScreen(host, o = {}) {
     async function done() { if (busyB) return; const list = built.map(x => x.city);
       { const a = { type: 'BUILD', pid: ME, cities: list }, trig = endgameCheck(E, C.ES, a); if (trig?.kind === 'idle') { busyB = true; const go = await endNotice(root, C, trig, { own: true, ES: E.apply(C.ES, a).state }); busyB = false; if (!go) return; } }
       sel = []; focus = null; pins.replaceChildren(); tags.replaceChildren(); W.clearPreview(); W.mark?.([]); setReach(null); nameInfo = {}; drawNames(); human({ type: 'BUILD', cities: list }); }
-    post.build = async (a, ev) => { const cs = ev.filter(x => x.type === 'CityConnected'); if (!cs.length) { if (a.pid !== ME) tick('Builds nothing'); return; } const co = St().players[a.pid].co;
+    post.build = async (a, ev) => { const cs = ev.filter(x => x.type === 'CityConnected'); if (!cs.length) { if (a.pid !== ME) { tick('Builds nothing'); showDossier(a.pid, [], undefined, true); } return; } const co = St().players[a.pid].co;
       if (a.pid === ME && cs.every(c => shown.has(c.city))) { built = []; shown.clear(); delete liveC[ME]; drawOrder(); nameInfo = {}; drawNames(); await cam.fly(W.frameAll(asp()), 900); return; }
-      let n = St().players[a.pid].cities.length - cs.length; bump(a.pid, n); if (a.pid !== ME) tick(cs.length ? `Builds ${cs.length} ${cs.length === 1 ? 'city' : 'cities'} · €${cs.reduce((t, c) => t + c.cost, 0)}` : 'Builds nothing');
+      let n = St().players[a.pid].cities.length - cs.length; bump(a.pid, n);
+      /* the money leaves city by city, so the field and the map tell the same story */
+      const got = []; let cash = St().players[a.pid].money + cs.reduce((t, c) => t + c.cost, 0); if (a.pid !== ME) showDossier(a.pid, got, cash); if (a.pid !== ME) tick(cs.length ? `Builds ${cs.length} ${cs.length === 1 ? 'city' : 'cities'} · €${cs.reduce((t, c) => t + c.cost, 0)}` : 'Builds nothing');
       for (const c of cs) { if (a.pid === ME && shown.has(c.city)) { bump(a.pid, ++n); continue; } const path = c.path || []; const ids = path.length ? [...new Set(path.flat())] : [c.city]; void ids; const f = W.frameIds([c.city], asp()); await cam.fly(side(f, .5), fast() ? 500 : 800); /* user, 10 Dec: the camera always closes in on the new city itself, rivals' builds too */ await lay(co, c.city, path); bump(a.pid, ++n);
+        if (a.pid !== ME) { got.unshift(c); cash -= c.cost; showDossier(a.pid, got, cash); A(dec.querySelector('.rd-l li'), [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], 400); }
         if (a.pid !== ME && plan18.has(c.city) && !optsFor([]).all.some(x => x.city === c.city)) { plan18.delete(c.city); sniped18.push({ city: c.city, co }); tick(`Takes ${cityName(c.city)}, a city on your way`); await snipe18(c.city, co); } }
       delete liveC[a.pid]; built = a.pid === ME ? [] : built; await wait(fast() ? 150 : 500); nameInfo = {}; drawNames(); drawOrder(); await cam.fly(W.frameAll(asp()), 900); };
     T.enter = async () => { const p = St().players[ME]; if (p.cities.length) { recompute(); await cam.fly(W.frameIds([...p.cities, ...opts.map(x => x.city)], asp()), 1000); } };

@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rival field mockups · GM-25</title>
+<style>
+  body { margin: 0; background: #2b2a28; color: #EEEDE8; font: 500 15px/1.4 'Avenir Next', sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 14px; background: #2b2a28; }
+  button { font: 600 15px 'Avenir Next', sans-serif; min-height: 44px; padding: 0 16px; border: 0; background: #EEEDE8; color: #161616; cursor: pointer; }
+  button[aria-pressed="true"] { background: #F2C200; }
+  header p { margin: 0 0 0 8px; flex: 1 1 260px; color: #C9C6BD; }
+  #box { position: relative; margin: 0 auto; overflow: hidden; }
+  iframe { width: 1180px; height: 820px; border: 0; transform-origin: 0 0; }
+</style>
+<header>
+  <button data-v="a">A · Rival dossier</button><button data-v="b">B · Race to the end</button><button data-v="c">C · Threat to you</button>
+  <button id="hold" aria-pressed="true">Hold after build</button><button id="next">Next rival turn</button>
+  <p id="note" aria-live="polite">Loading the game…</p>
+</header>
+<div id="box"><iframe id="f" title="Grid Master"></iframe></div>
+<script>
+/* Mockups for GM-25: the real game plays; only the content of the rival build field (.bld-w) is replaced. The game files are untouched. */
+const $ = (s) => document.querySelector(s), f = $('#f'), box = $('#box');
+const saved = Object.entries(localStorage).filter(([k]) => k.startsWith('gm2-'));
+addEventListener('pagehide', () => { Object.keys(localStorage).filter(k => k.startsWith('gm2-')).forEach(k => localStorage.removeItem(k)); saved.forEach(([k, v]) => localStorage.setItem(k, v)); });
+const fit = () => { const k = Math.min(1, innerWidth / 1180, (innerHeight - $('header').offsetHeight) / 820); f.style.transform = `scale(${k})`; box.style.width = 1180 * k + 'px'; box.style.height = 820 * k + 'px'; };
+addEventListener('resize', fit); fit();
+
+const NOTES = { a: 'Who is building: cash, powered against built, this turn’s cities with their price, plants.', b: 'Every company on one scale: cities now, Stage 2 line, end line.', c: 'Only what touches you: cities next to your grid and who has taken them.' };
+let v = location.hash.slice(1) in NOTES ? location.hash.slice(1) : 'a';
+let w, g, D, CO, turn = null, held = false, key = '', jumping = false;
+const NAME = { kohle: 'Brown', eco: 'Green', atom: 'Yellow', petro: 'Blue', netz: 'Red', recy: 'Orange' };
+const show = (x) => { v = x; location.hash = x; key = ''; document.querySelectorAll('[data-v]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === x)); $('#note').textContent = NOTES[x]; };
+document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => show(b.dataset.v));
+$('#hold').onclick = (e) => { const on = e.target.getAttribute('aria-pressed') !== 'true'; e.target.setAttribute('aria-pressed', on); if (!on && D) D.paused = false; };
+const rivalBuild = (S) => S.fsm === 'PHASE_4_BUILD_CITIES' && g.C.E.actor(S) !== 0;
+function next() { if (!g) return; D.paused = false; held = false; turn = null; key = ''; const round = g.C.ES.round + (rivalBuild(g.C.ES) ? 1 : 0); jumping = true; try { w.jump(S => rivalBuild(S) && S.round >= Math.max(3, round) && AI.decide(S, g.C.E.actor(S)).cities?.length >= 2); } finally { jumping = false; turn = null; } }
+$('#next').onclick = next;
+
+const CSS = `
+.bld-w.rf { flex: 1; display: flex; flex-direction: column; place-items: stretch; align-items: stretch; justify-content: flex-start; min-height: 0; background: var(--paper); box-shadow: inset 0 0 0 2px var(--ink); }
+.rf-h { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--c); color: var(--k); }
+.rf-h .mark { box-shadow: 0 0 0 2px var(--k); }
+.rf-h b { font: 700 24px/1.1 var(--f-d); } .rf-h span.n { margin-left: auto; font: 600 26px var(--f-n); }
+.rf-figs { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 2px solid var(--ink); }
+.rf-figs > div { padding: 7px 14px; } .rf-figs > div + div { border-left: 2px solid var(--ink); }
+.rf-figs small, .rf-t { display: block; font: 600 13px var(--f-t); color: var(--grey); }
+.rf-figs b { font: 600 30px var(--f-n); }
+.rf-t { padding: 7px 14px 3px; }
+.rf-l { list-style: none; margin: 0; padding: 0 14px; overflow: hidden; }
+.rf-l li { display: flex; align-items: center; gap: 10px; min-height: 32px; border-bottom: 1px solid var(--paper3); font-weight: 600; font-size: 17px; }
+.rf-l li > b { margin-left: auto; font: 600 16px var(--f-n); text-align: right; }
+.rf-l li.new { background: color-mix(in srgb, var(--c) 18%, transparent); }
+.rf-dot { width: 16px; height: 16px; flex: none; background: var(--d, transparent); box-shadow: inset 0 0 0 2px var(--d, var(--ink)); }
+.rf-pl { display: flex; gap: 8px; margin-top: auto; padding: 8px 14px; }
+.rf-pl span { flex: 1; min-width: 0; padding: 6px; box-shadow: inset 0 0 0 2px var(--ink); font: 600 20px var(--f-n); text-align: center; }
+.rf-pl small { display: block; font: 600 12px var(--f-t); color: var(--grey); }
+.rf-race { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; padding: 8px 14px; min-height: 0; }
+.rf-r { display: grid; grid-template-columns: 34px 1fr 46px; gap: 10px; align-items: center; }
+.rf-r > b { font: 600 24px var(--f-n); text-align: right; }
+.rf-tr { position: relative; height: 30px; display: flex; gap: 1px; background: var(--paper2); }
+.rf-tr i { flex: 1; } .rf-tr i.on { background: var(--c); } .rf-tr i.pw { box-shadow: inset 0 -7px 0 var(--ink); }
+.rf-tr em { position: absolute; top: -5px; bottom: -5px; width: 3px; margin-left: -2px; background: var(--ink); } .rf-tr em.s2 { width: 2px; opacity: .45; }
+.rf-r.me > .mark { outline: 3px solid var(--ink); outline-offset: 2px; }
+.rf-key { display: flex; justify-content: space-between; gap: 8px; padding: 10px 14px; border-top: 2px solid var(--ink); font: 600 13px var(--f-t); color: var(--grey); }
+.rf-big { padding: 14px; font: 700 22px/1.2 var(--f-d); border-bottom: 2px solid var(--ink); }
+`;
+
+const eur = (n) => '€' + n;
+/* the engine's own events carry each city's price; buildOne's end check also calls apply, but never for a rival */
+function watch(E) { if (E._rf) return; E._rf = true; const orig = E.apply;
+  E.apply = (S, a) => { const r = orig(S, a); if (a.type === 'BUILD' && a.pid !== 0 && !jumping) { turn = { pid: a.pid, round: S.round, cities: r.events.filter(x => x.type === 'CityConnected') }; key = ''; if ($('#hold').getAttribute('aria-pressed') === 'true' && turn.cities.length) setTimeout(() => { if (turn?.pid === a.pid) { D.paused = true; held = true; $('#note').textContent = 'Held. “Next rival turn” or switch “Hold after build” off to go on.'; } }, 3200); } return r; }; }
+
+function draw(el) {
+  const E = g.C.E, Q = g.C.Q, S = g.C.ES, a = E.actor(S);
+  const pid = turn && turn.round === S.round && (held || a === 0 || turn.pid === a) ? turn.pid : a; const p = S.players[pid], me = S.players[0];
+  if (p == null) return;
+  const built = turn && turn.pid === pid && turn.round === S.round ? turn.cities : [];
+  const col = (id) => CO[S.players[id].co].col, mk = (id, s) => w.__mk(S.players[id].co, s), name = (c) => E.CITY[c].name, cap = (x) => Q.capacity(x);
+  const k = [v, pid, S.round, p.cities.length, p.money, me.cities.length, built.length].join(); if (k === key && el.dataset.k === k) return; key = k; el.dataset.k = k;
+  el.classList.add('rf'); el.style.setProperty('--c', col(pid)); el.style.setProperty('--k', CO[p.co].ink);
+  if (v === 'a') el.innerHTML = `<div class="rf-h">${mk(pid, 40)}<b>${NAME[p.co]}</b></div>
+    <div class="rf-figs"><div><small>Cash</small><b>${eur(p.money)}</b></div><div><small>Powers / cities</small><b>${cap(p)} / ${p.cities.length}</b></div></div>
+    <span class="rf-t">${built.length ? `Built this turn · ${eur(built.reduce((t, c) => t + c.cost, 0))}` : 'Choosing where to build'}</span>
+    <ul class="rf-l">${built.slice(-3).map(c => `<li class="new"><i class="rf-dot" style="--d:var(--c)"></i>${name(c.city)}<b>${eur(c.cost)}</b></li>`).join('')}</ul>
+    <div class="rf-pl">${p.plants.map(n => `<span><small>Plant</small>${n}</span>`).join('')}</div>`;
+  else if (v === 'b') { const R = E_RULES(S), max = Math.max(R.end, ...S.players.map(x => x.cities.length));
+    const order = S.players.map((x, i) => i).sort((i, j) => S.players[j].cities.length - S.players[i].cities.length);
+    const lead = S.players[order[0]].cities.length;
+    el.innerHTML = `<div class="rf-big">${lead >= R.end ? 'The end has been reached' : `${R.end - lead} ${R.end - lead === 1 ? 'city' : 'cities'} until the game ends`}</div>
+    <div class="rf-race">${order.map(i => { const x = S.players[i]; return `<div class="rf-r${i === 0 ? ' me' : ''}" style="--c:${col(i)}" aria-label="${NAME[x.co]}${i === 0 ? ' (you)' : ''}: ${x.cities.length} cities, powers ${cap(x)}">${mk(i, 34)}
+      <span class="rf-tr">${Array.from({ length: max }, (_, n) => `<i class="${n < x.cities.length ? 'on' : ''}${n < Math.min(cap(x), x.cities.length) ? ' pw' : ''}"></i>`).join('')}<em class="s2" style="left:${(R.s2 - 1) / max * 100}%"></em><em style="left:${R.end / max * 100}%"></em></span><b>${x.cities.length}</b></div>`; }).join('')}</div>
+    <div class="rf-key"><span>Black underline: can be powered</span><span>Stage 2 at ${R.s2} · end at ${R.end}</span></div>`; }
+  else { const mine = new Set(me.cities); const near = new Set(); me.cities.forEach(c => (E.ADJ[c] || []).forEach(e => { const n = typeof e === 'string' ? e : e.to ?? e.city ?? e[0]; if (!mine.has(n) && E.CITY[n]) near.add(n); }));
+    const owners = (c) => S.players.map((x, i) => x.cities.includes(c) ? i : -1).filter(i => i > 0);
+    const open = new Set(Q.buildOptions(S, me).map(o => o.city)); const fresh = new Set(built.map(c => c.city));
+    const rows = [...near].map(c => ({ c, o: owners(c), full: !open.has(c), neu: fresh.has(c) })).sort((x, y) => y.neu - x.neu || y.full - x.full || y.o.length - x.o.length);
+    const shut = rows.filter(r => r.full).length, hit = built.filter(c => near.has(c.city)).length;
+    el.innerHTML = `<div class="rf-big">${hit ? `${NAME[p.co]} moved in next to you` : built.length ? 'This build stays away from you' : `${NAME[p.co]} is choosing`}</div>
+    <span class="rf-t">${rows.length} cities next to your grid · ${shut} closed to you</span>
+    <ul class="rf-l">${rows.slice(0, 5).map(r => `<li class="${r.neu ? 'new' : ''}">${r.o.length ? r.o.map(i => `<i class="rf-dot" style="--d:${col(i)}" title="${NAME[S.players[i].co]}"></i>`).join('') : '<i class="rf-dot"></i>'}${name(r.c)}<b>${r.full ? 'Closed' : 'Open'}</b></li>`).join('') || '<li>Build a first city to see your neighbours</li>'}</ul>`; }
+}
+let E_RULES, AI;
+f.onload = async () => {
+  w = f.contentWindow;
+  const wait = setInterval(async () => {
+    if (!w.game?.C) return void f.contentDocument.querySelector('.m20-go, .d15-go, .p9-play')?.click();
+    clearInterval(wait); g = w.game; g.prefs.rivals = 'watch';
+    D = (await w.eval(`import('${new URL('studio/director.js', w.location.href)}')`)).D;
+    const T = await w.eval(`import('${new URL('bauhaus/r15/tokens.js', w.location.href)}')`); CO = T.CO_BH; w.__mk = T.coMark;
+    const EN = await w.eval(`import('${new URL('engine/engine.js', w.location.href)}')`); E_RULES = (S) => { const R = EN.RULES_N[S.n] || EN.RULES_N[4]; return { ...R, s2: g.C.E.X.s2?.[S.n] ?? R.s2 }; };
+    const st = f.contentDocument.createElement('style'); st.textContent = CSS; f.contentDocument.head.appendChild(st);
+    AI = (await w.eval(`import('${new URL('bauhaus/r15/ai15.js', w.location.href)}')`)).createAI(g.C.E);
+    watch(g.C.E);
+    setInterval(() => { if (w.game !== g) g = w.game; watch(g.C.E); const el = f.contentDocument.querySelector('.bld-w'); if (el) draw(el); }, 150);
+    next(); show(v);
+  }, 400);
+};
+f.src = '../../game15.html?auto=classic&seed=4242&map=de&guide=0&nogate=1';
+</script>
+</html>

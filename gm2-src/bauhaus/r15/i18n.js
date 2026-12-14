@@ -3,6 +3,7 @@
    original so switching back restores it. Exact strings first, then patterns for strings with numbers or names.
    shortcut: strings missing from WORDS stay English; add them here when they turn up. */
 const WORDS = {
+  'Powers / cities': 'Strom für / Städte', 'Built this turn': 'In diesem Zug gebaut', 'Choosing where to build': 'Wählt den Bauplatz', 'Builds nothing': 'Baut nichts',
   'The table stopped': 'Der Tisch hängt', 'Your game is saved. Try again, or let the computer make this one move.': 'Dein Spiel ist gespeichert. Versuch es noch einmal oder lass den Computer diesen einen Zug machen.', 'Try again': 'Noch einmal versuchen', 'Make this move for me': 'Diesen Zug für mich machen',
   'Tap the plant you give up, then confirm. Its fuel moves to your other plants if they have room.': 'Tippe auf das Kraftwerk, das du abgibst, dann bestätige. Sein Brennstoff geht auf deine anderen Kraftwerke, wenn dort Platz ist.',
   'Moves to your other plants:': 'Geht auf deine anderen Kraftwerke:', 'No room, goes back:': 'Kein Platz, geht zurück:', 'Promo cards in this game': 'Promokarten in diesem Spiel', 'Tap one to read it.': 'Tippe eine an, um sie zu lesen.', 'Coal or oil plant': 'Kohle-Öl-Kraftwerk', 'Any fuel plant': 'Flux-Generator', 'Every plant can run': 'Jedes Kraftwerk kann laufen', 'Within your cash': 'Dein Geld reicht',

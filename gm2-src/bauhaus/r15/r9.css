@@ -619,7 +619,24 @@
 .dsc { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; } .dsc-b .po { pointer-events: none; } .dsc-b .po.md { height: 150px; }
 .dsc-b:hover .po, .dsc-b:focus-visible .po { box-shadow: inset 0 0 0 5px var(--red); }
 /* build: a rival builds */
-.bld-w { flex: 1; display: grid; place-items: center; background: repeating-linear-gradient(-45deg, var(--paper2) 0 14px, var(--paper) 14px 28px); box-shadow: inset 0 -8px 0 var(--c); }
+/* DEC-138: the rival dossier */
+.bld-w { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; background: var(--paper); box-shadow: inset 0 0 0 2px var(--ink); }
+.rd-h { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--c); color: var(--k); }
+.bh3 .rd-h .mark { box-shadow: 0 0 0 2px var(--k); }
+.rd-h b { font: 700 24px/1.1 var(--f-d); }
+.rd-figs { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 2px solid var(--ink); }
+.rd-figs > div { padding: 7px 14px; } .rd-figs > div + div { border-left: 2px solid var(--ink); }
+.rd-figs small { display: block; font: 600 13px var(--f-t); color: var(--grey); }
+.rd-figs b { font-size: 30px; }
+.rd-t { display: flex; justify-content: space-between; margin: 0; padding: 7px 14px 3px; font: 600 13px var(--f-t); color: var(--grey); }
+.rd-l { flex: 1; min-height: 0; overflow: hidden; list-style: none; margin: 0; padding: 0 14px; }
+.rd-l li { display: flex; align-items: center; gap: 10px; min-height: 32px; border-bottom: 1px solid var(--paper3); background: color-mix(in srgb, var(--c) 18%, transparent); font-weight: 600; font-size: 17px; }
+.rd-l li i { width: 16px; height: 16px; flex: none; background: var(--c); }
+.rd-l li b { margin-left: auto; font-size: 16px; }
+.rd-pl { display: flex; gap: 8px; padding: 8px 14px; }
+.rd-pl > span { flex: 1; min-width: 0; padding: 6px; box-shadow: inset 0 0 0 2px var(--ink); text-align: center; }
+.rd-pl small { display: block; font: 600 12px var(--f-t); color: var(--grey); }
+.rd-pl b { font-size: 20px; }
 /* resources: taller columns, square light keys, purchases in the buyer's colour */
 .lad6 { gap: 8px; }
 .lad6 .lr-h { grid-template-columns: 28px 86px 152px 60px minmax(0, 1fr) auto; gap: 8px; min-height: 44px; }
