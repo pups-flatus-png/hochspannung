@@ -6,6 +6,7 @@ Sources: `BAUHAUS-BRIEF.md` (B), `studio/refs/*/notes.md` (N), `MOTION-TILES.md`
 
 | ID | Date | Decision | State | Refs | Source |
 |---|---|---|---|---|---|
+| DEC-122 | 2026-12-14 | **Map selection is spatial again.** The plinth-rail map has its relief, bevel, shadow and rising regions back. Region selection (step 5) stays flat. Narrows DEC-115. | implemented: `r15/rail15.js` | DEC-115, DEC-053 | User, chat (14 Dec) |
 | DEC-121 | 2026-12-14 | **The New game door always shows Germany**, whatever map was played last. The opening draws Germany too, because its map flies into that door. | implemented: `mapdata.js` GERMANY, `home.js`, `draft15.js` | DEC-118, DEC-119 | User, chat |
 | DEC-120 | 2026-12-14 | **Quick start deals a new table every time**: random map (never the one loaded now), 3 to 6 players, your colour, rivals and regions. Always Expert, no promo cards. Replaces the fixed Germany / 4 players of DEC-083. | implemented: `start.js` quick | DEC-083, DEC-118 | User, chat |
 | DEC-119 | 2026-12-14 | **Opening is "Line, outline, body"** (Opening Studio no. 4); the Sun (DEC-029, DEC-118) is no longer the default, still reachable with `?opening=1`. Timing as in the studio (4.6 s, a tap skips). Because the three-door menu has no large map, the map flies into the New game door (600 ms, Mechanical) instead of sliding right. | implemented: `draft15.js`, `r16.css` | REF-007, REF-004, REF-003, REF-202, P-M02, P-M06, DEC-027, DEC-037, DEC-118 | User, Decision Studio (changed 14 Dec) |
