@@ -542,3 +542,24 @@ rl-i { display: block; text-align: center; height: 1lh; }
 .screen.ph-power .dec:has(.um17) .d-p { display: none; } .screen.ph-power .dec:has(.um17) .pw15-foot { margin-top: 6px; } .screen.ph-power .dec:has(.um17) .pw14-all { width: 44px; height: 44px; }
 .screen.ph-power .dec:has(.um17) .um17 { margin-top: 6px; padding: 8px 10px; row-gap: 6px; }
 .screen.ph-power .dec:has(.um17) .um19-r i svg { width: 13px; height: 13px; }
+/* GM-45 (DEC-144): one grid for the fuel screen. Every column runs from the same top line to the same bottom line, the
+   spare height goes into the fuel, plant and rival cards, and the keys span the whole desk. */
+.screen.ph-resources.rs19 .desk.ws13on > .commit { margin-right: 0; grid-template-columns: 330px minmax(0, 1fr); column-gap: 52px; }
+.screen.ph-resources.rs19 .desk.ws13on > .commit.one { grid-template-columns: minmax(0, 1fr); }
+.screen.ph-resources.rs19 .desk.ws13on > .dec > .r14-main { align-self: stretch; min-height: 0; }
+.screen.ph-resources.rs19 .desk.ws13on .ws13 { flex: 1 0 auto; align-items: stretch; }
+.screen.ph-resources.rs19 .desk.ws13on .ws13-col { justify-content: flex-start; }
+.screen.ph-resources.rs19 .desk.ws13on .ws13-r, .screen.ph-resources.rs19 .desk.ws13on .ws13-col > .um19 { flex: 1 0 auto; display: flex; flex-direction: column; justify-content: space-between; }
+.screen.ph-resources.rs19 .desk.ws13on .ws13-p { flex: 1 0 auto; max-height: 220px; }
+.screen.ph-resources.rs19 .desk.ws13on .ws13-pb { justify-content: space-between; }
+.screen.ph-resources.rs19 .desk.ws13on .ws13-pc > .cd16 { margin-top: auto; }
+.screen.ph-resources.rs19 .desk.ws13on > .dec { grid-template-rows: minmax(0, 1fr); }
+.screen.ph-resources.rs19 .desk > .dec > .rv-strip.rs14 { align-self: stretch; min-height: 0; }
+.screen.ph-resources.rs19 .desk.ws13on > .dec > .rv-strip.rs14 { height: 100%; overflow: hidden auto; scrollbar-width: none; }
+.screen.ph-resources.rs19 .desk .rs14.rv-strip > .rs6-c { flex: 1 0 auto; grid-template-rows: auto minmax(0, 1fr); }
+.screen.ph-resources.rs19 .desk .rs14.rv-strip:not(:has(> :nth-child(3 of .rs6-c))) .rs6-p { grid-auto-rows: minmax(24px, 44px); align-content: start; }
+.screen.ph-resources.rs19 .desk .rs14.rv-strip > .cash19 { margin-top: auto; }
+.screen.ph-resources.rs19 .desk.ws13on .ws13-col > .um19 { gap: 3px; padding: 6px 10px; }
+.screen.ph-resources.rs19 .desk.ws13on .um19-r > span { padding: 2px 0 1px; gap: 0; }
+.screen.ph-resources.rs19 .desk.ws13on .um19-r i svg { width: 13px; height: 13px; }
+.screen.ph-resources.rs19 .desk.ws13on .um19-f { font-size: 12px; } .screen.ph-resources.rs19 .desk.ws13on .um19-f b { font-size: 14px; }
