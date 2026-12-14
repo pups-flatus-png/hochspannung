@@ -6,6 +6,7 @@ Sources: `BAUHAUS-BRIEF.md` (B), `studio/refs/*/notes.md` (N), `MOTION-TILES.md`
 
 | ID | Date | Decision | State | Refs | Source |
 |---|---|---|---|---|---|
+| DEC-130 | 2026-12-14 | **The three start doors no longer share one caption style**: each label is filled with its picture's colour (blue with white type, yellow with ink, ink with paper), replacing three identical white labels with black type. | implemented: `r16.css` | DEC-118 | User, chat |
 | DEC-129 | 2026-12-14 | Auction: 'Bid up to' raises by €1 for you until your maximum is passed; Stop ends it. Auction rules unchanged. | approved, impl (`screen.js`, `r16.css`) | — | user |
 | DEC-128 | 2026-12-14 | Resource desk is split at the rival column: only the field left of it turns over; on your turn your cash slides in under the rivals; the bottom band keeps to the left field. | approved, impl (`screen.js` turn19, `res19.css`) | P-M06 | user |
 | DEC-127 | 2026-12-14 | Build: no dead 'Choose a city' key; the build key rises from the bottom once a city is picked. | approved, impl (`screen.js`, `r16.css`) | — | user |
