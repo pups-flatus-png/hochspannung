@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "/Users/marius/Documents/Grid Master/hochspannung/gm2-src/prototypes/product-studio/index.html"
+        ],
+        "createdAt": "2026-12-15T10:25:52.728Z",
+        "reason": "GM2 identity: paper #EEEDE8 is PAL.paper in bauhaus/r15/tokens.js (DEC-003, CLAUDE.md Bauhaus philosophy); studio must match the game, not a reflex default"
+      }
+    ]
+  }
+}

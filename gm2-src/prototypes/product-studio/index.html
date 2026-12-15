@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Grid Master · Product Development Studio</title>
+<style>
+@font-face{font-family:BC;font-weight:700;src:url(../../fonts/barlow-condensed-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:BC;font-weight:600;src:url(../../fonts/barlow-condensed-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:Bw;font-weight:400;src:url(../../fonts/barlow-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:Bw;font-weight:600;src:url(../../fonts/barlow-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:Mono;font-weight:500;src:url(../../fonts/ibm-plex-mono-latin-500-normal.woff2) format('woff2')}
+:root{--paper:#EEEDE8;--p2:#E3E0D7;--p3:#D5D1C6;--stone:#B3AD9F;--grey:#6A665F;--ink:#161616;--red:#D7301F;--yel:#F1BE00;--blu:#1E4D9F;--grn:#1D7F55;--org:#E26B12;--vio:#653C93}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.45 Bw,'Helvetica Neue',Arial,sans-serif}
+h1,h2,h3,.bc{font-family:BC,'Arial Narrow',sans-serif;font-weight:700;letter-spacing:.02em;text-transform:uppercase;margin:0}
+.mono{font-family:Mono,ui-monospace,monospace;font-weight:500}
+header{background:var(--ink);color:var(--paper);display:flex;align-items:center;gap:18px;padding:14px 28px}
+.mark{width:34px;height:34px;background:var(--red);flex:none}
+header h1{font-size:26px}header small{color:var(--stone);display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.hl{margin-left:auto;display:flex;gap:10px;align-items:center;font-size:12px;color:var(--stone)}
+nav{display:flex;flex-wrap:wrap;gap:0;background:var(--p2);border-bottom:2px solid var(--ink);padding:0 20px;position:sticky;top:0;z-index:5}
+nav button{font:700 16px BC,sans-serif;letter-spacing:.06em;text-transform:uppercase;border:0;background:none;padding:12px 14px;cursor:pointer;color:var(--grey);border-bottom:4px solid transparent;margin-bottom:-2px}
+nav button.on{color:var(--ink);border-color:var(--red)}
+main{padding:24px 28px 60px;max-width:1500px;margin:auto}
+section{display:none}section.on{display:block}
+h2{font-size:30px;margin-bottom:6px}h3{font-size:19px;margin:18px 0 6px}
+.lede{color:var(--ink);max-width:900px;margin:0 0 16px}
+.grid{display:grid;gap:14px}.g2{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g5{grid-template-columns:repeat(5,1fr)}
+.card{background:#fff;border:1.5px solid var(--ink);padding:14px 16px}
+.card.flat{background:var(--p2);border-color:var(--p3)}
+.tag{display:inline-block;font:600 11px Mono,monospace;padding:2px 6px;border:1px solid currentColor;margin-right:4px;vertical-align:middle}
+.t-v{color:var(--grn)}.t-d{color:var(--blu)}.t-a{color:var(--org)}
+.t-crit{color:#fff;background:var(--red);border-color:var(--red)}.t-hi{color:var(--org)}.t-md{color:var(--grey)}.t-lo{color:var(--stone)}
+table{border-collapse:collapse;width:100%;background:#fff;border:1.5px solid var(--ink)}
+th{font:700 13px BC,sans-serif;letter-spacing:.08em;text-transform:uppercase;text-align:left;background:var(--ink);color:var(--paper);padding:7px 10px}
+td{padding:8px 10px;border-top:1px solid var(--p3);vertical-align:top;font-size:14px}
+.bar{height:12px;background:var(--p3);position:relative;min-width:80px}.bar i{position:absolute;inset:0 auto 0 0;background:var(--ink)}
+.note{font-size:13px;color:var(--grey)}
+select,input[type=number]{font:600 13px Bw,sans-serif;border:1.5px solid var(--ink);background:#fff;padding:3px 4px;border-radius:0}
+button.btn{font:700 15px BC,sans-serif;letter-spacing:.06em;text-transform:uppercase;border:2px solid var(--ink);background:var(--ink);color:var(--paper);padding:8px 16px;cursor:pointer}
+button.btn.alt{background:#fff;color:var(--ink)}button.btn.red{background:var(--red);border-color:var(--red)}
+.dot{display:inline-block;width:10px;height:10px;margin-right:6px}
+.cols{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(250px,1fr);gap:12px;overflow-x:auto;padding-bottom:10px}
+.col{background:var(--p2);border-top:6px solid var(--ink);padding:10px;min-height:200px}
+.col h3{margin:0;font-size:24px}.col .sub{font-size:12px;color:var(--grey);text-transform:uppercase;letter-spacing:.06em}
+.chip{background:#fff;border:1.5px solid var(--ink);border-left-width:8px;padding:5px 7px;margin:6px 0;font-size:13px}
+.chip.bad{outline:2px solid var(--red)}
+.chip .r{display:flex;gap:6px;align-items:center;margin-top:3px;flex-wrap:wrap;font-size:12px;color:var(--grey)}
+details{margin:6px 0}summary{cursor:pointer;font:700 13px BC,sans-serif;letter-spacing:.07em;text-transform:uppercase}
+ul{margin:4px 0;padding-left:18px}li{margin:2px 0}
+.warn{background:var(--red);color:#fff;padding:6px 10px;font-weight:600;margin:8px 0}
+.ok{background:var(--grn);color:#fff;padding:6px 10px;font-weight:600;margin:8px 0}
+svg text{font-family:Bw,Arial,sans-serif}
+.node{cursor:pointer}
+.opt{display:block;border:1.5px solid var(--ink);background:#fff;padding:8px 10px;margin:6px 0;cursor:pointer}
+.opt.sel{background:var(--ink);color:var(--paper)}.opt b{font-family:BC;text-transform:uppercase;letter-spacing:.04em;font-size:16px}
+.rec{background:var(--yel);color:var(--ink);font:700 11px Mono,monospace;padding:1px 5px;margin-left:6px}
+.lane{display:grid;grid-template-columns:150px repeat(6,1fr);gap:4px;margin:3px 0;align-items:stretch}
+.lane>div{background:#fff;border:1px solid var(--p3);padding:4px;min-height:40px;font-size:12px}
+.lane .h{background:var(--ink);color:var(--paper);font:700 14px BC;text-transform:uppercase;border:0}
+pre{background:#fff;border:1.5px solid var(--ink);padding:14px;white-space:pre-wrap;font:12px/1.5 Mono,monospace;max-height:520px;overflow:auto}
+.pipe{display:flex;flex-wrap:wrap;gap:0}.pipe div{background:var(--ink);color:var(--paper);font:700 15px BC;letter-spacing:.06em;padding:10px 14px;clip-path:polygon(0 0,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,0 100%,12px 50%);margin-right:-6px}
+.pipe div:nth-child(4){background:var(--red)}
+@media(max-width:900px){.g2,.g3,.g5{grid-template-columns:1fr}.lane{grid-template-columns:110px repeat(6,minmax(90px,1fr));overflow-x:auto}}
+</style>
+</head>
+<body>
+<header><div class="mark"></div><div><h1>Grid Master · Product Development Studio</h1><small>Audit + plan · state of 15 Dec 2026 · nothing here changes the game</small></div>
+<div class="hl"><span id="dirty"></span><button class="btn alt" id="reset">Reset to proposal</button></div></header>
+<nav id="nav"></nav>
+<main id="main"></main>
+
+<script>
+/* ---------- DATA ---------- */
+const MS=[
+ {id:'2.1',name:'Foundation',pitch:'Prove it on the iPad, make every change cheap to test and safe to ship.',
+  obj:['Retire the VERIFY pile: every built item checked on a real iPad (GM-01 and ~24 rows)','One command runs rules + UI + all 19 maps; one controlled test channel for Mac and iPad','Save games survive versions; documented performance baseline'],
+  cx:'M',risk:['The iPad has never been used to verify anything: findings may reopen settled screens','Needs your hands-on time; the work cannot be done by the agent alone','Archiving old rounds can break files r15 still loads'],
+  acc:['All VERIFY rows are DONE or reopened with a cause','Regression command is green on 19 maps','A test build reaches the iPad without touching production'],
+  dod:['Backlog has no VERIFY older than one release','TESTING.md names every gate','Baseline numbers (load time, fps, memory) are written down, not claimed']},
+ {id:'2.2',name:'Signature Experience',pitch:'Make it feel like a collectible Bauhaus object: opening, motion, grid, material.',
+  obj:['One grid and one motion language across every phase screen','Intro, endgame and transitions at Tier-1 feel, with a calm reduced-motion twin','Board material fidelity with quality tiers for A-series iPads'],
+  cx:'L',risk:['Design rework loops: DESIGN tasks have no natural stop','Material pass can cost frame rate (GM-02 history of GPU loss)','Taste decisions wait on you'],
+  acc:['Every phase screen shares the grid (GM-45)','No unannounced screen jump (GM-38 list closed)','60 fps target met on the baseline iPad, or tiers documented'],
+  dod:['Each shipped design change has a DEC entry and DRS patterns marked impl','Reduced-motion checked per change','You approved each major look in a review studio']},
+ {id:'2.3',name:'Intelligence',pitch:'Opponents worth losing to, and a way to learn why.',
+  obj:['Measured AI strength per level and map, not felt','Auction, routing and endgame timing improved against the baseline','Difficulty ladder with hidden styles revealed after play (DEC-080)'],
+  cx:'L',risk:['AI quality is easy to overfit to the benchmark','Think time on iPad can stall turns','Founders abilities will force an AI rewrite if not designed for now'],
+  acc:['aibench shows a recorded win-rate gain over baseline, zero illegal moves','Slowest AI turn under an agreed budget on the iPad'],
+  dod:['Benchmark results written in docs with seed and date','Levels named by measured strength']},
+ {id:'3.0',name:'Founders Era',pitch:'Six companies with real abilities. Today they are only names and colours.',
+  obj:['Ability system in the engine','Balance proven in simulation before any UI','Company mats, feedback, AI that uses abilities'],
+  cx:'XL',risk:['Largest rules change since the engine exists','Balance is unproven in this engine (older v293 spec is the only reference)','External designer input not yet received'],
+  acc:['Six companies playable, each ability covered by a test','Simulated win-rate spread inside an agreed band'],
+  dod:['Classic is unchanged and still passes all tests','Founders rules written in one spec file']},
+ {id:'3.1',name:'Connected',pitch:'Play with people who are not at the same table.',
+  obj:['Asynchronous turn-based play first','Hidden information stays hidden; resume after absence','Optional cloud save'],
+  cx:'XL',risk:['Needs a backend: new cost, privacy and operation burden','PWA cannot do push notifications like a native app; may force a wrapper','Determinism must hold on every device'],
+  acc:['A two-device game completes with identical state on both','Cheating by editing the client is not possible'],
+  dod:['Server validates every move with the shared engine','Privacy statement exists before any account']},
+ {id:'4.0',name:'Living World',pitch:'The world around the board keeps changing.',
+  obj:['Ambient world per masterprompt 5.4','Live content: events, daily challenge growth','Map tooling'],
+  cx:'L',risk:['Low confidence: nothing here is verified as wanted','Audio stays out unless you lift the rule (DEC-002)'],
+  acc:['To be set when 3.1 ships'],dod:['To be set when 3.1 ships']},
+ {id:'later',name:'Parked',pitch:'Not assigned. Revisit at each release.',obj:[],cx:'-',risk:[],acc:[],dod:[]}];
+const MSIDX=Object.fromEntries(MS.map((m,i)=>[m.id,i]));
+const WS={A:['Core game & rules','#161616'],B:['Experience & design','#D7301F'],C:['Intelligence','#1E4D9F'],D:['Platform & quality','#1D7F55'],E:['Founders Era','#E26B12'],F:['Connected & world','#653C93']};
+const PTS={S:1,M:3,L:5,XL:8};
+/* i: id, n: name, w: workstream, m: proposed milestone, v: value 1-5, e: effort, d: deps, ev: V/D/A, you: needs your device or decision, why */
+const I=[
+['F01','iPad verification campaign (GM-01 and every VERIFY row)','D','2.1',5,'M',['F02'],'D',1,'~24 backlog rows are VERIFY; none checked on the target device.'],
+['F02','Controlled test deployment for Mac and iPad (staging path, generated service-worker file list, build stamp)','D','2.1',5,'M',[],'V',0,'sw15.js FILES is a hand-kept list of ~130 paths; production is one push away.'],
+['F03','One-command regression: engine tests + UI test on all 19 maps (GM-08)','D','2.1',5,'M',[],'V',0,'54 engine tests pass (run today). UI test covers 3 of 19 maps.'],
+['F04','Rules compliance audit against the official rulebook, per map','A','2.1',4,'M',[],'A',1,'No compliance checklist found in the docs. Engine tests are internal agreement, not proof of official rules.'],
+['F05','Save versioning, migration and corrupt-save recovery','D','2.1',4,'S',[],'V',0,'Several save keys (gm2-save, gm2-14-save, gm2-15-next); no schema version found in game.js.'],
+['F06','iPad performance baseline (fps, memory, load time, quality tiers)','D','2.1',4,'M',['F01'],'A',1,'Only headless Chrome numbers exist; masterprompt requires tiers for A-series.'],
+['F07','Close German gaps (GM-35, 36, 48) and add a missing-string test','B','2.1',2,'S',[],'D',0,'Three open backlog rows.'],
+['F08','Six-player poster overlap (GM-37)','B','2.1',3,'S',[],'D',0,'Masterprompt: overlap is a test failure.'],
+['F09','Repository hygiene: archive r2-r14 and old prototypes out of the served build, 25 untracked paths','D','2.1',3,'M',['F02'],'V',0,'bauhaus 6.7 MB, prototypes 28 MB; r15 still loads some older files, so this needs care.'],
+['F10','Docs consolidation (see Operating model)','D','2.1',3,'S',[],'V',1,'HANDOVER holds a changelog paragraph; needs your approval.'],
+['F11','Deterministic action log and golden replays','A','2.1',3,'M',['F03'],'A',0,'Seeded runs exist; no replay format found. Enabler for balance, analysis and online.'],
+['S01','Integrate the recreated intro (GM-49)','B','2.2',4,'M',['F01'],'D',1,'Built, not checked on iPad.'],
+['S02','Roll the shared grid out to every phase screen (GM-45)','B','2.2',4,'L',['F01'],'D',1,'Built on the fuel screen only (DEC-144), awaiting your verdict.'],
+['S03','No-jump transitions: build what you pick from GM38-JUMPS.md','B','2.2',4,'L',['S02'],'D',1,'List delivered; build waits for picks.'],
+['S04','Motion language consolidated: Mechanical tokens, reduced-motion twin per pattern','B','2.2',3,'M',[],'D',0,'Motion library exists (P-M##); parity not audited.'],
+['S05','Material fidelity pass on the 3D board with quality tiers','B','2.2',4,'L',['F06'],'A',1,'Philosophy principle 3; GPU context loss was real (GM-02, GM-14).'],
+['S06','Endgame: poster export and iPad check','B','2.2',3,'S',['F01'],'D',0,'Built 14.12., unchecked on iPad.'],
+['S07','Exploded city / "what if" gesture (GM-07)','B','2.2',2,'M',[],'D',1,'DECISION REQUIRED in backlog.'],
+['S08','Accessibility pass: contrast, 44 pt targets, identity not by colour alone','B','2.2',3,'M',['S02'],'A',1,'Masterprompt demands it; DEC-089 refused a colour-blind option. Conflict to decide.'],
+['S09','Onboarding: guided first game polish','B','2.2',3,'M',[],'D',0,'Guided mode exists (DEC-084).'],
+['I01','AI measurement baseline: publish aibench results per level and map','C','2.3',5,'S',['F03'],'V',0,'aibench.mjs exists, validates every move; no recorded results found in docs.'],
+['I02','Stronger AI: auction valuation, routing, resource denial, endgame timing','C','2.3',5,'L',['I01'],'A',0,'ai15.js is 270 lines on a 104-line base AI; strength vs good humans unknown.'],
+['I03','Difficulty ladder calibrated to measured strength','C','2.3',4,'M',['I01'],'A',0,'Levels and hidden styles exist.'],
+['I04','AI think-time budget on iPad (worker if needed)','C','2.3',4,'M',['F06'],'A',0,'Unmeasured on device.'],
+['I05','Post-game analysis: why the AI did what it did','C','2.3',3,'M',['F11'],'A',0,'Needs the action log.'],
+['I06','Optional coach hints','C','2.3',3,'M',['I02'],'A',0,'Extension of the guided game.'],
+['X01','Founders Era design spec (balance targets, ability list)','E','3.0',5,'L',[],'D',1,'Design track can start early: it needs no code. Engine applies no abilities today (FOUNDERS_ERA_CONTEXT).'],
+['X02','Ability hook architecture in the engine','E','3.0',5,'L',['F03','F11'],'A',0,'Engine is 429 lines with no modifier layer.'],
+['X03','Headless balance simulation of six companies','E','3.0',4,'M',['X02','I02'],'A',0,'Needs abilities and an AI that uses them.'],
+['X04','Founders UI: mats, ability feedback, setup','E','3.0',4,'L',['S02','X01'],'A',1,''],
+['X05','AI that plays abilities','E','3.0',4,'L',['X02','I02'],'A',0,''],
+['C01','Connected architecture spike: backend, identity, PWA vs native wrapper','F','3.1',5,'M',['F11'],'A',1,'Decision-heavy; no backend exists (HANDOVER: no online multiplayer).'],
+['C02','Server-validated action log, async turns','F','3.1',5,'XL',['C01'],'A',0,''],
+['C03','Hidden-information views and resume after absence','F','3.1',4,'L',['C02'],'A',0,''],
+['C04','Invites and turn notifications','F','3.1',3,'L',['C02'],'A',0,'Push may need a native wrapper.'],
+['C05','Cloud save and statistics sync','F','3.1',2,'M',['C01'],'A',0,''],
+['L01','Ambient world: day/night, weather (masterprompt 5.4)','F','4.0',3,'L',['S05'],'D',1,'Dusk exists (DEC-063).'],
+['L02','Live content: events, bigger daily challenge','F','4.0',3,'L',['C02'],'A',0,''],
+['L03','Map editor and shared maps','F','4.0',2,'XL',['F03'],'A',0,'Maps are JSON, a good base.'],
+['L04','Audio (rule currently: none)','F','later',1,'M',[],'D',1,'DEC-002. Listed only so the gate is explicit.']
+].map(a=>({id:a[0],n:a[1],w:a[2],m:a[3],v:a[4],e:a[5],d:a[6],ev:a[7],you:!!a[8],why:a[9]}));
+
+const AUDIT=[
+['Core gameplay & official rule compliance',4,'V','19 maps load; 54 engine tests pass (run in this audit); AI-only games end cleanly on every map and player count.','Official-rules compliance is not independently audited: tests check the engine against itself. Promo cards and scenarios are additions to the classic rules.'],
+['Game engine & architecture',3,'V','engine.js is 429 lines, pure and tested. UI is large single files: screen.js 182 KB, board15.js 115 KB, start.js 67 KB, maps.js 122 KB.','No modifier layer for Founders; no action log; no bundler (by design).'],
+['Map completeness & playability',4,'V','19 JSON maps incl. regional deck/market rules; per-map engine tests.','UI test passed on 3 maps only (13.12.); 16 maps never UI-tested by script. Layout check done on a few maps.'],
+['AI opponents',3,'D','ai15.js (270 lines) over ai.js/ai2.js; personas, hidden styles, levels; aibench validates every move.','No recorded benchmark results found. Strength unmeasured; Founders will require a rewrite of valuation.'],
+['UI/UX & visual consistency',3,'D','Strong identity (DEC-003 Bauhaus). The backlog holds ~25 design VERIFY rows.','Grid built on one screen of five; German incomplete (GM-35/36/48); six-player overlaps (GM-37).'],
+['Motion & interaction quality',3,'D','Motion library, Mechanical direction chosen (DEC-118), rolling counters, magnetic lock.','Never felt on the iPad. GM-38 jump list not built.'],
+['Performance (desktop and iPad)',2,'A','Headless Chrome at 4x CPU slowdown measured Start at 3.2 s. gm2_perf.py exists.','No iPad numbers anywhere. GPU context loss occurred (GM-02, GM-14). Quality tiers not verified.'],
+['Testing & regression',2,'V','54 engine tests (green), one browser UI page, ~25 Python screenshot scripts.','No CI (no .github folder), no single command, 16 maps uncovered, results are not stored.'],
+['Save/load & state',3,'V','Autosave and resume exist; separate keys for prefs, stats, guide.','Legacy keys (gm2-14-save, gm2-15-next); no schema version found; no corruption test.'],
+['Deployment & release',2,'V','Static PWA on GitHub Pages; manual push to two branches; sw15.js caches by build stamp.','Hand-kept ~130-file list; no staging; production is the only target; releases are not logged in one place.'],
+['Founders Era readiness',1,'V','Companies exist as names, colours, text. Per FOUNDERS_ERA_CONTEXT the engine applies none of the abilities. Dormant by DEC-078.','Everything: spec, engine hooks, balance, UI, AI.'],
+['Technical debt',2,'V','Archive rounds r2-r14 stay in the tree (bauhaus 6.7 MB); prototypes 28 MB; 25 untracked paths; HANDOVER still points to DEC-121 as latest while DEC-147 exists.','See Debt register.']];
+
+const DEBT=[
+['TD-01','crit','Target device never used for verification (GM-01)','V','Every built change is judged in desktop Chrome. Layout bugs reported from iPad photos already exist (DEC-110 to 114).','F01'],
+['TD-02','hi','Service worker file list is hand-kept (~130 paths, includes old studio/ files)','V','A forgotten file means a broken offline start or a stale cache. HANDOVER step: "new files go in FILES".','F02'],
+['TD-03','hi','No CI, no one-command regression; UI test covers 3 of 19 maps','V','Regressions surface only when someone plays. GM-08 open.','F03'],
+['TD-04','hi','Production is the only deployment target','V','Pushing to main goes live. No way to test an iPad build first.','F02'],
+['TD-05','hi','No save schema version or migration','V','A rules change can strand or corrupt a resumed game. (Assumption: no migration exists elsewhere; grep of game.js found none.)','F05'],
+['TD-06','md','Monolithic UI files: screen.js 182 KB, board15.js 115 KB, start.js 67 KB','V','Every design change risks side effects (layout fixes already regress each other, see GM-33/34/45 "same area").','S02'],
+['TD-07','md','Archive rounds r2-r14 and 28 MB of prototypes in the served tree','V','r15 still loads some older CSS/JS, so deletion needs a dependency check.','F09'],
+['TD-08','hi','Engine has no ability or modifier layer','V','Blocks Founders Era; also limits scenario variety.','X02'],
+['TD-09','md','AI strength is unmeasured in the docs','D','Cannot say if "Expert" is expert. aibench exists to answer it.','I01'],
+['TD-10','md','Docs mix status and changelog: HANDOVER "Aktive Version" and BACKLOG rows carry release prose; decision pointer is stale (DEC-121 vs DEC-147)','V','Cost: every session pays tokens to read history. Records conflict.','F10'],
+['TD-11','md','No deterministic action log','A','Blocks golden replays, post-game analysis and online play.','F11'],
+['TD-12','lo','German strings missing in places (GM-35, 36, 48)','D','Visible, low harm.','F07'],
+['TD-13','md','Quality tiers for A-series iPads not verified','A','Masterprompt non-negotiable; unknown if implemented.','F06'],
+['TD-14','lo','25 untracked paths (prototype studios, graphify output, screenshots)','V','git status in hochspannung: all 25 entries untracked, none modified.','F09'],
+['TD-15','md','Accessibility conflict: DEC-089 (no colour-blind option) vs masterprompt "identity not by colour alone"','V','Two instruction sources disagree. Needs your ruling.','S08']];
+
+const DECS=[
+{id:'D1',n:'Release structure',q:'Keep the six provisional milestones or adopt the revised structure?',before:1,
+ o:[['Revised (recommended)','2.1 becomes Verify and Harden, not features. Founders design spec starts early as a no-code track. 3.1 is asynchronous play only. 4.0 stays unscoped.',1],['Original as given','Same names, Foundation is mostly engineering with no iPad gate.',0],['Fewer milestones','Merge 2.2 and 2.3 into one release. Faster, but design and AI risk land together.',0]]},
+{id:'D2',n:'iPad gate and test channel',q:'Will every milestone pass an iPad check before release, using a separate test path?',before:1,
+ o:[['Yes: staging path, Publish only on your word (recommended)','Adds a /staging/ copy beside production, built by a script that prints the publish command and never pushes. Needs you to test on the iPad per milestone. Assumption: GitHub Pages can serve it; not verified.',1],['Local network only','Mac serves the iPad over Wi-Fi. No publish risk. Service worker and install need HTTPS, so offline behaviour is not covered.',0],['Keep production only','Cheapest. Keeps the current risk (TD-04).',0]]},
+{id:'D3',n:'Architecture investment',q:'Split the big UI files now, later, or only when touched?',before:1,
+ o:[['Only when touched (recommended)','Extract a module whenever a design task edits it; no refactor milestone. Controls cost and keeps look stable.',1],['Dedicated refactor in 2.1','Cleaner, delays verification, risks visual regressions with no test net yet.',0],['Never','Debt grows with each design round.',0]]},
+{id:'D4',n:'Founders Era timing',q:'When does Founders Era start?',before:1,
+ o:[['Design now, build after 2.3 (recommended)','Spec and balance targets from your external designer start in parallel. Engine work waits for the regression harness, action log and a measured AI.',1],['Pull build into 2.2','Earlier headline feature, but on an engine with no hooks and a rules audit still open.',0],['Keep dormant (DEC-078)','Safest for Classic. 3.0 loses its anchor.',0]]},
+{id:'D5',n:'Connected scope and platform',q:'What does 3.1 mean?',before:1,
+ o:[['Async turn-based, decide wrapper in the spike (recommended)','One spike (C01) settles backend, identity and PWA versus native wrapper for notifications before any commitment.',1],['Real-time online','Highest expectation, highest cost, hard with hidden information on one device layout.',0],['Pass-and-play only, drop 3.1','Saves a backend and its operation. Replaces 3.1 with more depth.',0]]},
+{id:'D6',n:'Accessibility rule conflict',q:'DEC-089 (no colour-blind option) versus masterprompt (identity not by colour alone). Which holds?',before:0,
+ o:[['Keep DEC-089, add non-colour marks only (recommended)','Shapes and initials already carry identity; no extra mode.',1],['Add a colour-blind palette','Directly meets the masterprompt, reverses DEC-089.',0]]},
+{id:'D7',n:'Sound',q:'Does the no-sound rule hold through 3.1?',before:0,
+ o:[['Yes, hold (recommended)','Keeps DEC-002. Re-ask at 4.0.',1],['Open sound in 2.2','Reopens a confirmed decision.',0]]}];
+
+const DOCS=[
+['CLAUDE.md','keep','Routing, philosophy, hierarchy. No change until you approve.','Every session (already)','-'],
+['grid-master-2-masterprompt.md','keep','Governing: mission, non-negotiables, gameplay. Also acts as vision.','Load for BUILD/AUDIT touching requirements','Vision lives here (section 0)'],
+['ROADMAP.md','new, 1 page','Vision pillars, milestones, per-milestone objectives, DoD, status. Replaces this studio as the lasting record.','PLAN and sprint start only','Nothing duplicated: items link to BACKLOG IDs'],
+['BACKLOG.md','slim down','Tasks only: ID, status, goal, acceptance, milestone tag. Release prose moves out.','Mode BATCH, or when an ID is named','Release prose goes to RELEASES.md'],
+['hochspannung/gm2-src/HANDOVER.md','slim down','Short snapshot: active version, how to run, how to publish, pitfalls.','Every session start (already)','"Aktive Version" paragraph becomes one line + link'],
+['ARCHITECTURE.md','new, 1 page','Layers, files, data flow, save keys. Promote section 1 of FOUNDERS_ERA_CONTEXT instead of rewriting.','BUILD touching engine or state','Replaces scattered file lists in HANDOVER'],
+['TESTING.md','new, 1 page','Gates per milestone, commands, coverage matrix, what is verified on which device.','Before VALIDATE and RELEASE','Replaces HANDOVER step 4'],
+['RELEASES.md','new, append-only','One line per release: build stamp, date, DEC and GM IDs, what was verified where.','RELEASE only','Absorbs HANDOVER prose and the studio LOG const as source of record'],
+['design-system/DECISION_LOG.md','keep','All product and design decisions. Add an Area tag column (Design, Gameplay, Platform, Product).','DESIGN, and decisions','Product decisions live here, not in a new file'],
+['design-system/*','keep','DRS as is.','DESIGN only','-'],
+['founders-era/FOUNDERS_ERA_CONTEXT.md','keep until 3.0','Becomes the seed of the Founders spec.','3.0 work only','-']];
+
+/* ---------- STATE ---------- */
+const KEY='gm-product-studio-v1';
+const base=()=>({items:Object.fromEntries(I.map(x=>[x.id,{m:x.m,v:x.v}])),dec:{},cap:14,skip:{}});
+let S=Object.assign(base(),JSON.parse(localStorage.getItem(KEY)||'{}'));
+const save=()=>{localStorage.setItem(KEY,JSON.stringify(S));document.getElementById('dirty').textContent=changed().length?changed().length+' changes from proposal':'proposal unchanged'};
+const get=id=>I.find(x=>x.id===id);
+const cur=id=>({...get(id),...S.items[id]});
+const changed=()=>I.filter(x=>S.items[x.id].m!==x.m||S.items[x.id].v!==x.v);
+const conflicts=()=>{const o=[];I.forEach(x=>{const c=cur(x.id);c.d.forEach(d=>{const dc=cur(d);if(MSIDX[c.m]<MSIDX[dc.m]||(c.m!=='later'&&dc.m==='later'))o.push([x.id,d])})});return o};
+const pts=x=>PTS[x.e];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const evTag=e=>`<span class="tag t-${e.toLowerCase()}" title="${{V:'Verified in this audit (read or run)',D:'Documented by the project, not re-checked',A:'Assumption'}[e]}">${{V:'VERIFIED',D:'DOCUMENTED',A:'ASSUMED'}[e]}</span>`;
+const msSel=(id)=>`<select data-ms="${id}">${MS.map(m=>`<option value="${m.id}" ${S.items[id].m===m.id?'selected':''}>${m.id==='later'?'Parked':m.id}</option>`).join('')}</select>`;
+const valSel=(id)=>`<select data-v="${id}">${[1,2,3,4,5].map(n=>`<option ${S.items[id].v===n?'selected':''}>${n}</option>`).join('')}</select>`;
+
+/* ---------- VIEWS ---------- */
+const V={};
+V.overview=()=>{
+ const sc=AUDIT.map(a=>a[1]);const avg=(sc.reduce((a,b)=>a+b,0)/sc.length).toFixed(1);
+ const pil=[['Core Game Excellence','Rules complete on 19 maps, engine tested. Unverified against official rules and on the iPad.','Audited, proven on device','2.1'],['Signature Design & Experience','Strong identity, much built, ~25 changes awaiting your eyes on the iPad.','One grid, one motion language, material depth','2.2'],['Strategic Depth','Scenarios, promo cards, daily challenge exist. Founders abilities absent.','Founders Era with measured balance','3.0'],['Intelligent Opponents','AI with levels and hidden styles. Strength unmeasured.','Measured, calibrated, explainable','2.3'],['Platform & Longevity','Offline PWA. Single production target, hand-kept cache list, no CI.','Staged releases, versioned saves, async online','2.1 / 3.1']];
+ return `<h2>Where the product stands</h2>
+ <p class="lede"><b>Assessment: a complete Classic game on a vertical slice of quality, proven only on a desktop browser.</b> The rules engine is in good shape (54 of 54 tests green today). The weakest points are not features but proof: no iPad verification, no CI, one production target. The next milestone should buy certainty before it buys more look.</p>
+ <div class="grid g3"><div class="card"><div class="bc" style="font-size:54px">${avg}<span style="font-size:22px;color:var(--grey)"> / 5</span></div><div class="note">Mean of 12 audit dimensions (judgement, see Audit)</div></div>
+ <div class="card"><div class="bc" style="font-size:54px">${I.length}</div><div class="note">Work items in the plan, ${I.filter(x=>x.ev==='A').length} resting on assumptions</div></div>
+ <div class="card"><div class="bc" style="font-size:54px;color:var(--red)">${conflicts().length}</div><div class="note">Dependency conflicts in your current release assignment</div></div></div>
+ <h3>Product vision: five pillars</h3>
+ <table><tr><th>Pillar</th><th>Today</th><th>Target</th><th>Carried by</th></tr>${pil.map(p=>`<tr><td><b>${p[0]}</b></td><td>${p[1]}</td><td>${p[2]}</td><td class="mono">${p[3]}</td></tr>`).join('')}</table>
+ <p class="note">Identity stays: Contemporary Bauhaus and Material Fidelity. iPad-only, landscape-first, no sound, Founders dormant until you say otherwise (DEC-078) are treated as fixed constraints.</p>
+ <h3>How to read the evidence tags</h3><p>${evTag('V')} read or run during this audit &nbsp; ${evTag('D')} stated in project documents, not re-checked &nbsp; ${evTag('A')} assumption, no source found. No test or performance result in this studio is invented; numbers shown were produced in this session or are quoted from the backlog.</p>`};
+
+V.audit=()=>`<h2>Current-state audit</h2><p class="lede">Scores are my judgement from 0 (absent) to 5 (excellent for a premium release). The evidence column is what supports them.</p>
+ <table><tr><th>Dimension</th><th>Score</th><th></th><th>Evidence</th><th>Gaps</th></tr>${AUDIT.map(a=>`<tr><td><b>${a[0]}</b></td><td class="bc" style="font-size:22px">${a[1]}</td><td style="width:120px"><div class="bar"><i style="width:${a[1]*20}%;background:${a[1]<=2?'var(--red)':a[1]==3?'var(--yel)':'var(--grn)'}"></i></div><br>${evTag(a[2])}</td><td>${a[3]}</td><td>${a[4]}</td></tr>`).join('')}</table>
+ <h3>Complete · incomplete · fragile · missing</h3><div class="grid g2">
+ <div class="card"><b class="bc">Complete</b><ul><li>Rules engine and 19 maps (internally tested)</li><li>Hot-seat, scenarios, daily game, guided game, undo, statistics, German/English</li><li>Offline PWA with versioned cache</li><li>Design reference system with decision log</li></ul></div>
+ <div class="card"><b class="bc">Incomplete</b><ul><li>German strings (3 rows)</li><li>Grid rollout (1 of ~5 phase screens)</li><li>Intro integration, jump removal (GM-38), endgame iPad check</li></ul></div>
+ <div class="card"><b class="bc" style="color:var(--red)">Fragile</b><ul><li>Layout: one fix often disturbs a neighbouring screen</li><li>Hand-kept cache file list</li><li>GPU context (loss seen on India, North America)</li><li>Save compatibility across versions</li></ul></div>
+ <div class="card"><b class="bc" style="color:var(--red)">Missing</b><ul><li>iPad verification and performance baseline</li><li>CI and a one-command regression</li><li>Staging channel</li><li>Founders abilities, online play</li><li>Official-rules compliance audit</li></ul></div></div>
+ <p class="note">Not inspected in this audit (to keep it cheap): rendering code quality, CSS volume, the 16 maps beyond their tests, actual AI play quality, accessibility in practice.</p>`;
+
+V.roadmap=()=>{const cf=conflicts();return `<h2>Release roadmap</h2>
+ <p class="lede">Assign items to releases with the dropdowns. Red outline: the item is placed before something it depends on. Effort is in points (S=1, M=3, L=5, XL=8); no calendar dates, because your pace is not known.</p>
+ ${cf.length?`<div class="warn">${cf.length} dependency conflict(s): ${cf.map(c=>c[0]+' needs '+c[1]).join(' · ')}</div>`:'<div class="ok">No dependency conflicts</div>'}
+ <div class="cols">${MS.map(m=>{const its=I.filter(x=>S.items[x.id].m===m.id).sort((a,b)=>cur(b.id).v-cur(a.id).v);const tot=its.reduce((a,x)=>a+pts(x),0);const bad=new Set(cf.map(c=>c[0]));
+ return `<div class="col"><h3>${m.id==='later'?'Parked':m.id}</h3><div class="sub">${m.name} · ${tot} pts · complexity ${m.cx}</div><p style="font-size:13px">${m.pitch}</p>
+ ${its.map(x=>`<div class="chip ${bad.has(x.id)?'bad':''}" style="border-left-color:${WS[x.w][1]}"><b class="mono">${x.id}</b> ${esc(x.n)}<div class="r">value ${valSel(x.id)} · ${x.e} · ${msSel(x.id)} ${x.you?'<span class="tag t-hi">needs you</span>':''}</div></div>`).join('')||'<p class="note">empty</p>'}
+ ${m.obj.length?`<details><summary>Objectives</summary><ul>${m.obj.map(o=>`<li>${o}</li>`).join('')}</ul></details><details><summary>Risks</summary><ul>${m.risk.map(o=>`<li>${o}</li>`).join('')}</ul></details><details><summary>Acceptance</summary><ul>${m.acc.map(o=>`<li>${o}</li>`).join('')}</ul></details><details><summary>Definition of Done</summary><ul>${m.dod.map(o=>`<li>${o}</li>`).join('')}</ul></details>`:''}</div>`}).join('')}</div>
+ <h3>What I changed from your provisional structure, and why</h3><ul>
+ <li><b>2.1 Foundation = Verify and Harden.</b> The repository already has features; what it lacks is proof on the iPad and a safe way to ship.</li>
+ <li><b>Founders design spec starts early (X01), build stays at 3.0.</b> Design needs no code and is the longest-lead dependency. Engine work waits for the test harness and action log.</li>
+ <li><b>Action log and golden replays are pulled into 2.1 (F11).</b> Cheap now, required by analysis, balance simulation and online.</li>
+ <li><b>3.1 is async-only until a spike proves a backend and a wrapper decision.</b> The game is iPad-only, offline and hidden-information; real-time is a different product.</li>
+ <li><b>4.0 stays deliberately thin.</b> Nothing there is verified as wanted.</li></ul>`};
+
+V.matrix=()=>{const W=760,H=460,p=50;const xs=e=>p+({S:0.5,M:1.5,L:2.5,XL:3.5}[e])*(W-2*p)/4,ys=v=>H-p-(v-.5)*(H-2*p)/5;
+ return `<h2>Feature prioritization</h2><p class="lede">Value (your call, 1-5) against effort. Change a value in the list; the dot moves. Quick wins sit top-left.</p>
+ <svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:900px;background:#fff;border:1.5px solid var(--ink)">
+ <rect x="${p}" y="${p}" width="${(W-2*p)/2}" height="${(H-2*p)/2*0.8}" fill="#1D7F5522"/>
+ ${['S','M','L','XL'].map(e=>`<text x="${xs(e)}" y="${H-p+22}" text-anchor="middle" font-size="12">${e} (${PTS[e]})</text>`).join('')}
+ ${[1,2,3,4,5].map(v=>`<text x="${p-14}" y="${ys(v)+4}" font-size="12">${v}</text><line x1="${p}" x2="${W-p}" y1="${ys(v)}" y2="${ys(v)}" stroke="#E3E0D7"/>`).join('')}
+ <text x="${p+6}" y="${p+14}" font-size="11" fill="#1D7F55" font-weight="700">QUICK WINS</text><text x="${W-p-6}" y="${p+14}" font-size="11" text-anchor="end" font-weight="700">BIG BETS</text><text x="${p+6}" y="${H-p-6}" font-size="11" fill="#6A665F">FILL-INS</text><text x="${W-p-6}" y="${H-p-6}" text-anchor="end" font-size="11" fill="#D7301F">QUESTION MARKS</text>
+ ${(()=>{const seen={};return I.map(x=>{const c=cur(x.id);const k=c.e+c.v;const n=seen[k]=(seen[k]||0)+1;const dx=((n-1)%5-2)*17,dy=Math.floor((n-1)/5)*17;return `<g class="node"><circle cx="${xs(c.e)+dx}" cy="${ys(c.v)+dy}" r="8" fill="${WS[x.w][1]}" stroke="#fff" stroke-width="1.5"><title>${x.id} ${esc(x.n)} · value ${c.v} · ${c.e} · ${c.m}</title></circle></g>`}).join('')})()}
+ <text x="${W/2}" y="${H-6}" text-anchor="middle" font-size="12">Effort →</text></svg>
+ <p>${Object.entries(WS).map(([k,v])=>`<span class="dot" style="background:${v[1]}"></span>${v[0]} &nbsp;`).join('')}</p>
+ <table><tr><th>ID</th><th>Item</th><th>Value</th><th>Effort</th><th>Score</th><th>Release</th><th>Basis</th></tr>
+ ${[...I].sort((a,b)=>cur(b.id).v/pts(b)-cur(a.id).v/pts(a)).map(x=>{const c=cur(x.id);return `<tr><td class="mono">${x.id}</td><td>${esc(x.n)}</td><td>${valSel(x.id)}</td><td>${x.e}</td><td>${(c.v/pts(x)).toFixed(1)}</td><td>${msSel(x.id)}</td><td>${evTag(x.ev)}</td></tr>`}).join('')}</table>
+ <p class="note">Score = value / effort points. It orders, it does not decide: dependencies and risk override it.</p>`};
+
+V.deps=()=>{const colW=185,rowH=44,top=48;const rows={};const pos={};
+ MS.forEach((m,ci)=>{I.filter(x=>S.items[x.id].m===m.id).forEach((x,ri)=>{pos[x.id]=[10+ci*colW,top+ri*rowH]})});
+ const maxR=Math.max(...MS.map(m=>I.filter(x=>S.items[x.id].m===m.id).length));const H=top+maxR*rowH+20,W=colW*MS.length+20;
+ const bad=new Set(conflicts().map(c=>c.join('>')));
+ const edges=I.flatMap(x=>x.d.map(d=>[d,x.id]));
+ return `<h2>Dependencies</h2><p class="lede">Arrows point from prerequisite to dependent. Click an item to isolate its chain. Red arrows violate your release assignment.</p>
+ <div style="overflow:auto;background:#fff;border:1.5px solid var(--ink)"><svg id="dg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+ <defs><marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0L8,4L0,8z" fill="#161616"/></marker><marker id="arb" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0L8,4L0,8z" fill="#D7301F"/></marker></defs>
+ ${MS.map((m,ci)=>`<text x="${10+ci*colW}" y="28" font-family="BC" font-weight="700" font-size="22">${m.id==='later'?'PARKED':m.id}</text>`).join('')}
+ ${edges.map(([a,b])=>{const [x1,y1]=pos[a],[x2,y2]=pos[b];const bd=bad.has(b+'>'+a);const sx=x1+(colW-30),sy=y1+14,ex=x2,ey=y2+14;const same=x1===x2;return `<path class="ed" data-a="${a}" data-b="${b}" d="M${same?x1+(colW-30):sx},${sy} C${sx+40},${sy} ${ex-40},${ey} ${ex},${ey}" fill="none" stroke="${bd?'#D7301F':'#161616'}" stroke-opacity=".45" stroke-width="${bd?2.5:1.3}" marker-end="url(#${bd?'arb':'ar'})"/>`}).join('')}
+ ${I.map(x=>{const [px,py]=pos[x.id];return `<g class="node dn" data-id="${x.id}"><rect x="${px}" y="${py}" width="${colW-30}" height="28" fill="#fff" stroke="${WS[x.w][1]}" stroke-width="2.5"/><text x="${px+6}" y="${py+18}" font-size="11"><tspan font-weight="700">${x.id}</tspan> ${esc(x.n.slice(0,24))}${x.n.length>24?'…':''}</text><title>${esc(x.n)}</title></g>`}).join('')}</svg></div>
+ <h3>Critical path</h3><p>F02 test channel → F01 iPad campaign → F06 performance baseline → S05 material pass. In parallel: F03 harness → F11 action log → X02 ability hooks → X03 balance. Founders and Connected both queue behind <b>F03 + F11</b>: those two items carry the most downstream weight.</p>
+ <h3>Independent versus sequential</h3><div class="grid g2"><div class="card"><b class="bc">Can run in parallel</b><ul><li>Design track (S-items) alongside platform track (F-items), except where a design item needs an iPad verdict</li><li>X01 Founders spec, from day one, owned by the external designer</li><li>I01 AI baseline once F03 exists</li><li>F05 save versioning, F07 German, F08 overlap fix: no dependencies</li></ul></div><div class="card"><b class="bc">Must be sequential</b><ul><li>F02 → F01 → F06: you cannot measure what you cannot deploy</li><li>S02 grid → S03 no-jump → S08 accessibility: one layout system first</li><li>I01 → I02 → I03: measure before improving</li><li>X02 → X03 → X05: hooks, then balance, then AI</li><li>C01 → C02 → C03/C04: spike decides everything after</li></ul></div></div>`};
+V.ws=()=>`<h2>Workstreams</h2><p class="lede">Each lane is a stream of work. Lanes can advance independently unless a dependency arrow says otherwise.</p>
+ <div class="lane"><div class="h">Workstream</div>${MS.slice(0,6).map(m=>`<div class="h">${m.id}</div>`).join('')}</div>
+ ${Object.entries(WS).map(([k,w])=>`<div class="lane"><div class="h" style="border-left:8px solid ${w[1]}">${w[0]}</div>${MS.slice(0,6).map(m=>`<div>${I.filter(x=>x.w===k&&S.items[x.id].m===m.id).map(x=>`<div class="mono" title="${esc(x.n)}" style="margin:2px 0">${x.id} <span style="color:var(--grey)">${x.e}</span></div>`).join('')}</div>`).join('')}</div>`).join('')}
+ <h3>Design and gameplay streams: how each runs</h3><div class="grid g2">
+ <div class="card"><b class="bc">Design (B)</b><p>Runs on DISCOVER → EXPLORE → PROTOTYPE → APPROVE in a review studio. Cheap to explore in parallel; every APPROVE needs you. Constraint: nothing ships unverified on iPad after 2.1.</p></div>
+ <div class="card"><b class="bc">Gameplay (A, E)</b><p>Engine work is testable without a screen, so it can run in autonomous BATCH once F03 exists. Rule changes always carry a test first. Founders is the one stream that needs your game-design approvals before any code.</p></div>
+ <div class="card"><b class="bc">Intelligence (C)</b><p>Fully headless, measured by aibench. The best candidate for unattended work after I01.</p></div>
+ <div class="card"><b class="bc">Platform (D)</b><p>Mostly tooling; the iPad campaign is the single task that cannot be delegated.</p></div></div>`;
+
+V.debt=()=>`<h2>Technical debt register</h2><p class="lede">Each row names the roadmap item that retires it.</p>
+ <table><tr><th>ID</th><th>Severity</th><th>Debt</th><th>Evidence</th><th>Basis</th><th>Retired by</th></tr>${DEBT.map(d=>`<tr><td class="mono">${d[0]}</td><td><span class="tag t-${d[1]}">${{crit:'CRITICAL',hi:'HIGH',md:'MEDIUM',lo:'LOW'}[d[1]]}</span></td><td><b>${d[2]}</b></td><td>${d[4]}</td><td>${evTag(d[3])}</td><td class="mono">${d[5]} <span class="note">(${cur(d[5]).m})</span></td></tr>`).join('')}</table>`;
+
+V.ops=()=>`<h2>Operating model</h2><p class="lede">Principle: <b>one fact, one home.</b> Four new short files, three slimmed, nothing rewritten without your approval. Every file has a load rule so sessions stay cheap.</p>
+ <table><tr><th>File</th><th>Action</th><th>Holds</th><th>Load when</th><th>Absorbs / avoids duplication</th></tr>${DOCS.map(d=>`<tr><td class="mono">${d[0]}</td><td>${d[1]}</td><td>${d[2]}</td><td>${d[3]}</td><td>${d[4]}</td></tr>`).join('')}</table>
+ <h3>Workflow for substantial features and creative decisions</h3>
+ <div class="pipe">${['DISCOVER','EXPLORE','PROTOTYPE','APPROVE','IMPLEMENT','VALIDATE','RELEASE'].map(s=>`<div>${s}</div>`).join('')}</div>
+ <table style="margin-top:14px"><tr><th>Stage</th><th>Output</th><th>Gate</th></tr>
+ <tr><td>Discover</td><td>Backlog row with goal and acceptance; DRS lookup by tag</td><td>Row exists</td></tr>
+ <tr><td>Explore</td><td>2-4 options in an isolated studio under prototypes/</td><td>None</td></tr>
+ <tr><td>Prototype</td><td>Interactive, not wired into the game</td><td>None</td></tr>
+ <tr><td class="bc" style="color:var(--red)">Approve</td><td>Your pick, logged as DEC-###</td><td><b>Your word</b></td></tr>
+ <tr><td>Implement</td><td>PATCH or BATCH per CLAUDE.md</td><td>Smallest diff, no scope creep</td></tr>
+ <tr><td>Validate</td><td>F03 regression, targeted browser check, iPad per milestone</td><td>Green gates in TESTING.md</td></tr>
+ <tr><td>Release</td><td>Build bump, staging copy, RELEASES.md line, publish command printed</td><td><b>Your "Publish"</b>; never an automatic commit or push</td></tr></table>
+ <h3>Controlled test deployment (proposal, F02)</h3><p>A script (no model, no network) regenerates the service-worker file list from the page, bumps the build stamp, and copies the game to a <span class="mono">staging/</span> folder. It then prints, but does not run, the two commands that would publish staging and production. A local server serves the Mac and the iPad on the same Wi-Fi for instant checks. Unverified assumption: GitHub Pages serves a second path from the same repository; it needs a one-time check.</p>
+ <h3>Skills and subagents: where they would pay off</h3><table><tr><th>Candidate</th><th>Worth it?</th><th>Why</th></tr>
+ <tr><td>Rules auditor (read-only subagent)</td><td><b>Yes, for F04 and 3.0</b></td><td>Compares engine against a rule checklist; independent eyes catch what self-tests share as blind spots.</td></tr>
+ <tr><td>Release gate skill</td><td><b>Yes</b></td><td>Runs F03, checks cache list, bumps build, writes RELEASES line, prints publish commands. Removes the most error-prone manual routine.</td></tr>
+ <tr><td>iPad verification sheet skill</td><td><b>Yes, small</b></td><td>Turns VERIFY rows into a tap-through checklist and writes results back to BACKLOG.</td></tr>
+ <tr><td>AI benchmark runner</td><td>Script, not agent</td><td>aibench.mjs already exists. Add a results file.</td></tr>
+ <tr><td>Per-milestone or per-screen agents</td><td>No</td><td>Cold start per spawn; design work needs the shared DRS context and your approval anyway.</td></tr>
+ <tr><td>More design skills</td><td>No</td><td>The routing table already covers them.</td></tr></table>
+ <p class="note">All existing token rules stay: no repo scans, graph sync after game-JS changes, routine replies short, hooks untouched, PATCH protocol for trivial work.</p>`;
+
+V.dec=()=>`<h2>Decisions for you</h2><p class="lede">Five are needed before development starts. Two can wait. Click to choose; choices go into the export.</p>
+ ${DECS.map(d=>`<div class="card" style="margin:12px 0"><span class="tag ${d.before?'t-crit':'t-md'}">${d.before?'BEFORE DEVELOPMENT':'CAN WAIT'}</span><h3 style="margin:6px 0 2px">${d.id} · ${d.n}</h3><p>${d.q}</p>
+ ${d.o.map((o,i)=>`<label class="opt ${S.dec[d.id]===i?'sel':''}" data-d="${d.id}" data-i="${i}"><b>${o[0]}</b>${o[2]?'<span class="rec">RECOMMENDED</span>':''}<div style="font-size:13px">${o[1]}</div></label>`).join('')}</div>`).join('')}`;
+
+const sprintList=()=>{const pool=I.filter(x=>S.items[x.id].m==='2.1').sort((a,b)=>(cur(b.id).v-cur(a.id).v)||(pts(a)-pts(b)));let used=0;const inS=[];const done=new Set();let moved=true;const rest=pool.filter(x=>!S.skip[x.id]);
+ while(moved){moved=false;for(const x of rest){if(done.has(x.id))continue;const ok=x.d.filter(d=>S.items[d].m==='2.1').every(d=>done.has(d));if(ok&&used+pts(x)<=S.cap){inS.push(x);done.add(x.id);used+=pts(x);moved=true;break}}}
+ return {inS,used,left:pool.filter(x=>!done.has(x.id))}};
+V.sprint=()=>{const sp=sprintList();return `<h2>Recommended next sprint</h2><p class="lede">Built from whatever is assigned to 2.1, highest value first, only items whose prerequisites are already in the sprint. Capacity is in effort points; set it to what you can review.</p>
+ <p>Capacity <input type="number" id="cap" value="${S.cap}" min="1" max="60" style="width:60px"> points · used <b>${sp.used}</b></p>
+ <table><tr><th>Do</th><th>ID</th><th>Item</th><th>Pts</th><th>Needs you</th><th>Why now</th></tr>${I.filter(x=>S.items[x.id].m==='2.1').map(x=>{const on=sp.inS.includes(x);return `<tr style="${on?'':'opacity:.5'}"><td><input type="checkbox" data-sk="${x.id}" ${S.skip[x.id]?'':'checked'}></td><td class="mono">${x.id}</td><td>${esc(x.n)}</td><td>${pts(x)}</td><td>${x.you?'yes':'-'}</td><td>${on?esc(x.why):'<span class="note">not in sprint: capacity or prerequisite</span>'}</td></tr>`}).join('')}</table>
+ <h3>Why this order</h3><ol><li>F02 first: nothing else can be checked on the iPad without it.</li><li>F03 in parallel: cheap, unblocks AI, Founders and Connected.</li><li>F05, F07, F08: independent, small, remove visible risk.</li><li>F01 as soon as F02 lands: it is your time, so schedule it explicitly.</li></ol>
+ <p class="note">Excluded on purpose: any new look or gameplay. The sprint ends when a build you did not have to trust sits on the iPad.</p>`};
+
+const summary=()=>{const L=[];const sp=sprintList();L.push('# Grid Master: product development decision summary','',`Generated by Product Development Studio, ${new Date().toISOString().slice(0,10)}.`,'','## Decisions');
+ DECS.forEach(d=>{const i=S.dec[d.id];L.push(`- **${d.id} ${d.n}:** ${i===undefined?'UNDECIDED (recommended: '+d.o.find(o=>o[2])[0].replace(' (recommended)','')+')':d.o[i][0].replace(' (recommended)','')}`)});
+ L.push('','## Release assignment');
+ MS.forEach(m=>{const its=I.filter(x=>S.items[x.id].m===m.id);if(!its.length)return;L.push(`### ${m.id==='later'?'Parked':m.id+' '+m.name} (${its.reduce((a,x)=>a+pts(x),0)} pts)`);its.sort((a,b)=>cur(b.id).v-cur(a.id).v).forEach(x=>L.push(`- ${x.id} ${x.n} [value ${cur(x.id).v}, ${x.e}${x.you?', needs you':''}]`))});
+ const ch=changed();L.push('','## Changes from the proposal',...(ch.length?ch.map(x=>`- ${x.id}: ${x.m}→${S.items[x.id].m}, value ${x.v}→${S.items[x.id].v}`):['- none']));
+ const cf=conflicts();L.push('','## Dependency conflicts',...(cf.length?cf.map(c=>`- ${c[0]} placed before its prerequisite ${c[1]}`):['- none']));
+ L.push('',`## Next sprint (${sp.used}/${S.cap} pts)`,...sp.inS.map(x=>`- ${x.id} ${x.n}`),'','## Constraints carried','- No automatic commits or pushes; publish only on explicit word.','- iPad-only, no sound, Contemporary Bauhaus identity, Founders dormant until approved.');return L.join('\n')};
+V.export=()=>`<h2>Decision summary</h2><p class="lede">Live view of your current choices. Copy it into chat or save it as a file; I will treat it as your instruction.</p>
+ <p><button class="btn red" id="cp">Copy</button> <button class="btn alt" id="dl">Download .md</button> <span id="cpm" class="note"></span></p><pre id="sum">${esc(summary())}</pre>`;
+
+/* ---------- SHELL ---------- */
+const TABS=[['overview','Overview'],['audit','Audit'],['roadmap','Roadmap'],['matrix','Priorities'],['deps','Dependencies'],['ws','Workstreams'],['debt','Debt'],['ops','Operating model'],['dec','Decisions'],['sprint','Next sprint'],['export','Export']];
+let tab=location.hash.slice(1)||'overview';
+function render(){const t=V[tab]?tab:'overview';document.getElementById('nav').innerHTML=TABS.map(([k,l])=>`<button data-t="${k}" class="${k===t?'on':''}">${l}${k==='dec'?' ('+DECS.filter(d=>S.dec[d.id]===undefined).length+')':''}</button>`).join('');
+ document.getElementById('main').innerHTML=`<section class="on">${V[t]()}</section>`;save();bind()}
+function bind(){
+ document.querySelectorAll('[data-ms]').forEach(e=>e.onchange=()=>{S.items[e.dataset.ms].m=e.value;render()});
+ document.querySelectorAll('[data-v]').forEach(e=>e.onchange=()=>{S.items[e.dataset.v].v=+e.value;render()});
+ document.querySelectorAll('.opt').forEach(e=>e.onclick=()=>{S.dec[e.dataset.d]=+e.dataset.i;render()});
+ document.querySelectorAll('[data-sk]').forEach(e=>e.onchange=()=>{S.skip[e.dataset.sk]=!e.checked;render()});
+ const cap=document.getElementById('cap');if(cap)cap.onchange=()=>{S.cap=Math.max(1,+cap.value||14);render()};
+ const cp=document.getElementById('cp');if(cp){cp.onclick=()=>{navigator.clipboard.writeText(summary()).then(()=>document.getElementById('cpm').textContent='copied',()=>{const r=document.createRange();r.selectNodeContents(document.getElementById('sum'));getSelection().removeAllRanges();getSelection().addRange(r);document.getElementById('cpm').textContent='selected: press Cmd+C'})};
+  document.getElementById('dl').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([summary()],{type:'text/markdown'}));a.download='gm-decision-summary.md';a.click()}}
+ document.querySelectorAll('.dn').forEach(g=>g.onclick=()=>{const id=g.dataset.id;const chain=new Set([id]);let ch=true;while(ch){ch=false;I.forEach(x=>x.d.forEach(d=>{if(chain.has(x.id)&&!chain.has(d)){chain.add(d);ch=true}if(chain.has(d)&&!chain.has(x.id)){chain.add(x.id);ch=true}}))}
+  const on=g.classList.toggle('sel');document.querySelectorAll('.dn').forEach(n=>n.style.opacity=on&&!chain.has(n.dataset.id)?.15:1);document.querySelectorAll('.ed').forEach(p=>p.style.opacity=on&&!(chain.has(p.dataset.a)&&chain.has(p.dataset.b))?.05:1);if(!on)document.querySelectorAll('.dn').forEach(n=>n.classList.remove('sel'))})}
+document.getElementById('nav').onclick=e=>{const b=e.target.closest('button');if(b){tab=b.dataset.t;location.hash=tab;render()}};
+document.getElementById('reset').onclick=()=>{if(confirm('Reset all priorities, releases, decisions and sprint settings to the proposal?')){S=base();render()}};
+render();
+</script>
+</body>
+</html>

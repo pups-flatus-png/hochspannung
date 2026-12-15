@@ -1,0 +1,73 @@
+[
+ {
+  "id": "win",
+  "title": "You end it and win",
+  "note": "Germany, 4 players. You connect city 17; two rivals still build. Clear win by 3.",
+  "map": "de",
+  "mapName": "Germany",
+  "seed": 34,
+  "n": 4,
+  "pushy": 1
+ },
+ {
+  "id": "tie",
+  "title": "You end it, cash decides",
+  "note": "France, 4 players. Three companies power 17 cities each. Cash decides, and you come third.",
+  "map": "fr",
+  "mapName": "France",
+  "seed": 43,
+  "n": 4,
+  "pushy": 0
+ },
+ {
+  "id": "last",
+  "title": "You end it and finish last",
+  "note": "Germany, 4 players. 17 cities, but fuel for only 9.",
+  "map": "de",
+  "mapName": "Germany",
+  "seed": 50,
+  "n": 4,
+  "pushy": 1
+ },
+ {
+  "id": "rival",
+  "title": "A rival ends it, you win",
+  "note": "Germany, 4 players. A rival connects city 17 while you still have to build. You win by one.",
+  "map": "de",
+  "mapName": "Germany",
+  "seed": 29,
+  "n": 4,
+  "pushy": 0,
+  "lv": "normal"
+ },
+ {
+  "id": "six",
+  "title": "Six companies",
+  "note": "Italy, 6 players. A rival ends it with four builders to come, you among them. You come second.",
+  "map": "it",
+  "mapName": "Italy",
+  "seed": 8,
+  "n": 6,
+  "pushy": 0
+ },
+ {
+  "id": "duel",
+  "title": "Two players, cash decides",
+  "note": "Japan, 2 players. Both power 20. You win on cash.",
+  "map": "jp",
+  "mapName": "Japan",
+  "seed": 5,
+  "n": 2,
+  "pushy": 0
+ },
+ {
+  "id": "idle",
+  "title": "Nobody builds any more",
+  "note": "UK and Ireland, 4 players. Three rounds without a new city end the game.",
+  "map": "uk",
+  "mapName": "UK & Ireland",
+  "seed": 2,
+  "n": 4,
+  "pushy": 0
+ }
+]

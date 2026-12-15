@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Grid Master · Motion Identity</title>
+<!-- review studio only: the game does not load anything from here -->
+<script type="importmap">{"imports":{"../../studio/data-de.js":"../../bauhaus/r15/mapdata.js"}}</script>
+<link rel="stylesheet" href="studio.css">
+<body>
+<header>
+  <h1>Grid Master <i>Motion Identity</i></h1>
+  <nav id="tabs" role="tablist"></nav>
+  <button id="present">Presentation</button>
+</header>
+<main>
+  <div id="stage">
+    <div id="frame">
+      <canvas id="c"></canvas>
+      <div id="title" aria-hidden="true"><h2>Grid<br>Master</h2><p class="tag">Build. Connect. Power.</p><p class="hint">Tap the map to start</p></div>
+      <p id="load">Building the stage…</p>
+    </div>
+    <div id="bar">
+      <button id="play" aria-label="Play or pause">Play</button>
+      <button id="replay">Replay</button>
+      <input id="scrub" type="range" min="0" max="1" step="0.001" value="0" aria-label="Timeline">
+      <output id="time">0.00 s</output>
+      <div id="speed" role="group" aria-label="Playback speed"></div>
+      <button id="full">Fullscreen</button>
+    </div>
+    <p id="perf"></p>
+  </div>
+  <aside id="notes"></aside>
+</main>
+<section id="compare"></section>
+<script type="module" src="studio.js"></script>
+</body>
+</html>

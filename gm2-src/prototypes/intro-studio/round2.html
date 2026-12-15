@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script type="importmap">{"imports":{"../../studio/data-de.js":"../../bauhaus/r15/mapdata.js"}}</script>
+<title>Intro Studio · Grid Master</title>
+<style>
+  @font-face { font-family: 'Barlow'; src: url('../../fonts/barlow-latin-600-normal.woff2') format('woff2'); font-weight: 600; }
+  :root { --paper: #EEEDE8; --ink: #161616; }
+  html, body { margin: 0; height: 100%; background: #121212; font: 600 14px/1.2 'Barlow', 'Avenir Next', sans-serif; }
+  body { display: flex; flex-direction: column; }
+  main { flex: 1; min-height: 0; position: relative; }
+  canvas { position: absolute; inset: 8px; width: calc(100% - 16px); height: calc(100% - 16px); object-fit: contain; cursor: pointer; }
+  nav { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; padding: 10px; color: var(--paper); }
+  button { min-height: 44px; padding: 0 16px; border: 1.5px solid var(--paper); background: none; color: var(--paper); font: inherit; cursor: pointer; }
+  button[aria-pressed="true"] { background: var(--paper); color: var(--ink); }
+  input[type="range"] { width: 260px; height: 44px; }
+  p { margin: 0; width: 100%; text-align: center; opacity: .75; }
+</style>
+</head>
+<body>
+<main><canvas id="c" aria-label="Grid Master intro preview. Tap to replay."></canvas></main>
+<nav>
+  <button data-v="1">1 · Unfold</button><button data-v="2">2 · Turn</button><button id="replay">Replay</button><button id="slow" aria-pressed="false">¼ speed</button>
+  <input id="scrub" type="range" min="0" max="3" step="0.01" aria-label="Time in seconds"><output id="time"></output>
+  <p id="note"></p>
+</nav>
+<script type="module">
+/* Two intros after REF-036, in real 3D. One scene, one perspective camera over a sheet of paper; world units are the
+   sheet's pixels, so with the camera straight down the last frame is the flat opening sheet. The shapes end in a red
+   square that covers the view (1) or the country (2) and draws back to uncover the grid and map, becoming the plant.
+   ?v=2 picks a version, &t=1.9 freezes a moment. shortcut: own 60-line renderer for a study; on a pick, move the
+   chosen take into draft15.js. */
+import { M4, hex } from '../../bauhaus/r15/gl.js';
+import { earcut } from '../../studio/geo.js';
+import { GERMANY as DE } from '../../bauhaus/r15/mapdata.js';
+
+const W = 1180, H = 820, END = 3, TAU = Math.PI * 2;
+const C = { paper: '#EEEDE8', side: '#BDB8AC', ink: '#1B1B1B', red: '#D7301F', yellow: '#F1BE00', blue: '#1E4D9F' };
+const clamp = (x) => x < 0 ? 0 : x > 1 ? 1 : x;
+const span = (t, a, b) => clamp((t - a) / (b - a));
+const lerp = (a, b, p) => a + (b - a) * p;
+const out = (p) => 1 - (1 - p) ** 4;
+const inn = (p) => p * p * p;
+const inOut = (p) => p < .5 ? 4 * p * p * p : 1 - (-2 * p + 2) ** 3 / 2;
+const back = (p) => 1 + 2.4 * (p - 1) ** 3 + 1.4 * (p - 1) ** 2;
+
+const cv = document.getElementById('c'), g2 = cv.getContext('2d');
+const DPR = Math.min(2, window.devicePixelRatio || 1);
+cv.width = W * DPR; cv.height = H * DPR;
+const glc = document.createElement('canvas'); glc.width = cv.width; glc.height = cv.height;
+const gl = glc.getContext('webgl2', { antialias: true });
+
+/* ---------- renderer: flat paint, one sun, soft shadows that widen with height ---------- */
+const FOV = Math.PI / 6, DIST = H / 2 / Math.tan(FOV / 2), SUN = (() => { const v = [-.42, .52, .74], l = Math.hypot(...v); return v.map(x => x / l); })();
+if (!gl) { document.getElementById('note').textContent = 'This browser has no WebGL: open the page in Safari or Chrome.'; throw new Error('no WebGL2'); }
+function program(vs, fs) {
+  const pr = gl.createProgram();
+  for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
+    const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh));
+    gl.attachShader(pr, sh);
+  }
+  gl.linkProgram(pr); return pr;
+}
+const main = program(`#version 300 es
+layout(location=0) in vec3 p; layout(location=1) in vec3 n; uniform mat4 M, VP, L; out vec3 N; out vec4 S;
+void main(){ vec4 w = M * vec4(p, 1.); N = transpose(inverse(mat3(M))) * n; S = L * w; gl_Position = VP * w; }`,
+`#version 300 es
+precision highp float; precision highp sampler2D; in vec3 N; in vec4 S; uniform vec3 col, sun; uniform sampler2D map; out vec4 o;
+void main(){
+  vec3 n = normalize(N), q = S.xyz / S.w * .5 + .5; float lit = 1.;
+  if (q.x > 0. && q.x < 1. && q.y > 0. && q.y < 1.) {
+    float far = 0., k = 0.;
+    for (int i = 0; i < 12; i++) { float a = float(i) * 2.4; vec2 d = vec2(cos(a), sin(a)) * sqrt(float(i) / 12.) * .03; float z = texture(map, q.xy + d).r; if (z < q.z - .003) { far += q.z - z; k++; } }
+    if (k > 0.) {
+      float r = clamp(far / k * .12, .0012, .034), s = 0., turn = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) * 6.283;
+      for (int i = 0; i < 20; i++) { float a = float(i) * 2.4 + turn; vec2 d = vec2(cos(a), sin(a)) * sqrt((float(i) + .5) / 20.) * r; s += step(q.z - .003, texture(map, q.xy + d).r); }
+      lit = s / 20.;
+    }
+  }
+  float face = max(dot(n, sun), 0.), f = .56 + .44 * min(face / sun.z, 1.12) * mix(.3, 1., lit);
+  o = vec4(col * f + vec3(.012, .004, 0.) * (1. - lit), 1.);
+}`);
+const depth = program(`#version 300 es
+layout(location=0) in vec3 p; uniform mat4 M, L; void main(){ gl_Position = L * M * vec4(p, 1.); }`,
+`#version 300 es
+precision highp float; void main(){}`);
+const U = (pr, n) => gl.getUniformLocation(pr, n);
+const SM = 1024, tex = gl.createTexture(), fbo = gl.createFramebuffer();
+gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, SM, SM, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
+for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, tex, 0);
+const LIGHT = M4.mul(M4.ortho(-1100, 1100, -1100, 1100, 100, 4600), M4.look(SUN.map(x => x * 2200), [0, 0, 0], [0, 1, 0]));
+
+/* ---------- shapes: every solid is a prism (a flat outline with depth), centred on z ---------- */
+function mesh(tris) { /* tris: [[a, b, c, normal]] */
+  const data = new Float32Array(tris.flatMap(([a, b, c, n]) => [...a, ...n, ...b, ...n, ...c, ...n]));
+  const vao = gl.createVertexArray(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+  for (const i of [0, 1]) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 3, gl.FLOAT, false, 24, i * 12); }
+  return { vao, n: data.length / 6 };
+}
+function walls(poly, z0, z1) {
+  let area = 0; poly.forEach((p, i) => { const q = poly[(i + 1) % poly.length]; area += p[0] * q[1] - q[0] * p[1]; });
+  return poly.flatMap((p, i) => {
+    let q = poly[(i + 1) % poly.length], a = p; if (area < 0) [a, q] = [q, a];
+    const dx = q[0] - a[0], dy = q[1] - a[1], l = Math.hypot(dx, dy) || 1, n = [dy / l, -dx / l, 0];
+    return [[[a[0], a[1], z0], [q[0], q[1], z0], [q[0], q[1], z1], n], [[a[0], a[1], z0], [q[0], q[1], z1], [a[0], a[1], z1], n]];
+  });
+}
+const lid = (poly, z) => earcut(poly).map(t => [...t.map(i => [poly[i][0], poly[i][1], z]), [0, 0, 1]]);
+const prism = (poly, z0 = -.5, z1 = .5) => [...lid(poly, z1), ...lid(poly, z0).map(([a, b, c]) => [a, c, b, [0, 0, -1]]), ...walls(poly, z0, z1)];
+const arcPts = (r, a0, a1, n = 48) => Array.from({ length: n + 1 }, (_, i) => { const a = lerp(a0, a1, i / n); return [Math.cos(a) * r, Math.sin(a) * r]; });
+const SQ = [[-.5, -.5], [.5, -.5], [.5, .5], [-.5, .5]];
+const CUBE = mesh(prism(SQ)), SLAB = mesh(prism(SQ, 0, 1)), BAR = mesh(prism([[0, -.5], [1, -.5], [1, .5], [0, .5]], 0, 1));
+const HALF = mesh(prism(arcPts(1, 0, Math.PI)));
+const ARC = mesh(prism([...arcPts(1, 0, 4.4, 90), ...arcPts(.972, 0, 4.4, 90).reverse()]));
+
+/* model matrix: move, turn about x, y, z (in that order), size */
+function M({ x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, s = 1, sx = s, sy = s, sz = s }) {
+  const [a, b, c, d, e, f] = [Math.cos(rx), Math.sin(rx), Math.cos(ry), Math.sin(ry), Math.cos(rz), Math.sin(rz)];
+  return new Float32Array([
+    e * c * sx, f * c * sx, -d * sx, 0,
+    (e * d * b - f * a) * sy, (f * d * b + e * a) * sy, c * b * sy, 0,
+    (e * d * a + f * b) * sz, (f * d * a - e * b) * sz, c * a * sz, 0,
+    x, y, z, 1]);
+}
+
+/* ---------- the country, once ---------- */
+const BOX = [560, 110, 540, 610];
+const pts = DE.land.flat(), xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), x0 = Math.min(...xs), y0 = Math.min(...ys);
+const mw = Math.max(...xs) - x0, mh = Math.max(...ys) - y0, sc = Math.min(BOX[2] / mw, BOX[3] / mh);
+const P = (x, y) => [BOX[0] + (BOX[2] - mw * sc) / 2 + (x - x0) * sc - W / 2, H / 2 - (BOX[1] + (BOX[3] - mh * sc) / 2 + (y - y0) * sc)];
+const rings = DE.land.map(pl => pl.map(([x, y]) => P(x, y)).filter((p, i, a) => i === 0 || Math.hypot(p[0] - a[i - 1][0], p[1] - a[i - 1][1]) > .4));
+const LAND_TOP = mesh(rings.flatMap(r => lid(r, 1))), LAND_SIDE = mesh(rings.flatMap(r => walls(r, 0, 1)));
+const COAST = mesh(rings.flatMap(r => r.flatMap((a, i) => {
+  const b = r[(i + 1) % r.length], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l, w = 1.1;
+  const p = [a[0] + nx * w, a[1] + ny * w, 0], q = [a[0] - nx * w, a[1] - ny * w, 0], u = [b[0] - nx * w, b[1] - ny * w, 0], v = [b[0] + nx * w, b[1] + ny * w, 0];
+  return [[p, q, u, [0, 0, 1]], [p, u, v, [0, 0, 1]]];
+})));
+const at = Object.fromEntries(DE.cities.map(c => [c.id, P(c.x, c.y)]));
+const SRC = (DE.cities.find(c => c.name === 'Kassel') || DE.cities[0]).id; /* central, so the grid fills evenly */
+const dist = { [SRC]: 0 }, queue = [SRC];
+while (queue.length) { const a = queue.shift(); for (const [x, y] of DE.edges) { const b = x === a ? y : y === a ? x : null; if (b && dist[b] == null) { dist[b] = dist[a] + 1; queue.push(b); } } }
+const maxD = Math.max(...Object.values(dist));
+const [KX, KY] = at[SRC], MID = [BOX[0] + BOX[2] / 2 - W / 2, H / 2 - BOX[1] - BOX[3] / 2];
+
+/* ---------- the shared ending: country, grid, cities, the plant ---------- */
+function country(t, add, from) {
+  const rise = out(span(t, from, from + .5)), h = 1 + 15 * rise;
+  add(LAND_SIDE, C.side, { sz: h }); add(LAND_TOP, C.paper, { z: 0, sz: h }); add(COAST, C.ink, { z: h + .4 });
+  const start = from + .2, step = .34 / maxD;
+  for (const [a, b] of DE.edges) {
+    const [u, v] = dist[a] <= dist[b] ? [a, b] : [b, a], p = out(span(t, start + dist[u] * step, start + dist[u] * step + .26));
+    if (p <= 0) continue;
+    const [ax, ay] = at[u], [bx, by] = at[v];
+    add(BAR, C.ink, { x: ax, y: ay, z: h, rz: Math.atan2(by - ay, bx - ax), sx: Math.hypot(bx - ax, by - ay) * p, sy: 2.4, sz: 3 });
+  }
+  for (const c of DE.cities) if (c.id !== SRC) {
+    const when = start + dist[c.id] * step + .06, p = span(t, when, when + .3); if (p <= 0) continue;
+    const [x, y] = at[c.id], drop = 110 * (1 - out(p)), s = 14 * Math.min(1, p * 3);
+    add(SLAB, C.ink, { x, y, z: h + drop, sx: s, sy: s, sz: 7 });
+    add(SLAB, dist[c.id] <= 2 && p > .7 ? C.yellow : C.paper, { x, y, z: h + drop + 7, sx: s - 4, sy: s - 4, sz: 1.5 });
+  }
+  return h;
+}
+function plant(add, o) { add(CUBE, C.red, o); }
+
+/* ---------- 1 · Unfold: a block falls from the lens, a city of blocks unfolds, folds back, the red face rushes the eye ---------- */
+const PARTS = [ /* dx, dy, w, d, height, colour: units of 74 around the core */
+  [0, 1.3, 1, 1.6, 70, C.yellow], [1.25, 1.1, 1, 2.2, 190, C.blue], [2.15, .1, .8, .8, 120, C.ink], [1.6, -.95, 1.8, .9, 46, C.red],
+  [.2, -1.45, 1, 1.4, 150, C.blue], [-1.2, -1.05, 1.1, 2.1, 96, C.red], [-2.3, -.2, .9, .9, 210, C.blue], [-1.45, .65, 1.4, .7, 40, C.ink],
+  [-1.15, 1.6, .8, .8, 130, C.paper], [-2.25, -1.55, .8, .8, 62, C.yellow], [1.55, -2, .9, .9, 100, C.yellow], [-.55, -2.35, .7, .7, 170, C.ink],
+  [2.6, 1.6, .7, .7, 54, C.paper]];
+const HIT = .42, FLY = 1.42, COVER = 1.9;
+function unfold(t, add) {
+  const cam = { tilt: lerp(.98, 0, inOut(span(t, .9, 1.85))), yaw: lerp(-.75, .5, out(span(t, 0, 1.5))) * (1 - inOut(span(t, 1.2, 1.85))), zoom: lerp(1.45, 1, inOut(span(t, .9, 1.8))), tz: 90 * (1 - inOut(span(t, 1.2, 1.85))) };
+  if (t < COVER) {
+    const fall = inn(span(t, 0, HIT)), squash = Math.sin(Math.PI * span(t, HIT, HIT + .2)), lift = inOut(span(t, 1.05, FLY + .05));
+    const coreS = 150, z = lerp(430, coreS / 2, fall) - squash * 14 + lift * 150, spin = (1 - out(span(t, 0, HIT))) * 2.4 + lift * TAU;
+    PARTS.forEach(([dx, dy, w, d, h, col], i) => {
+      const o = back(span(t, HIT + i * .018, HIT + .34 + i * .018)), home = inn(span(t, 1.02 + i * .012, 1.36 + i * .012)), k = o * (1 - home);
+      if (k <= .002) return;
+      const a = home * 2.1, x = dx * 82, y = dy * 82; /* spiral home */
+      add(SLAB, col, { x: (x * Math.cos(a) - y * Math.sin(a)) * k, y: (x * Math.sin(a) + y * Math.cos(a)) * k, z: home * 190, rz: a, rx: home * 2.4, sx: w * 74 * (1 - home * .7), sy: d * 74 * (1 - home * .7), sz: Math.max(2, h * out(span(t, HIT + .08 + i * .018, HIT + .55 + i * .018)) * (1 - home * .8)) });
+    });
+    const shock = span(t, HIT, HIT + .45);
+    if (shock > 0 && shock < 1) { const r = 90 + 620 * out(shock), w = 7 * (1 - shock); for (const [x, y, sx, sy] of [[0, r / 2, r, w], [0, -r / 2, r, w], [r / 2, 0, w, r], [-r / 2, 0, w, r]]) add(SLAB, C.ink, { x, y, sx, sy, sz: 2 }); }
+    /* the core: an ink cube whose front face is red; after the lift it rushes the lens and turns into the square */
+    const fly = span(t, FLY, COVER), s = 8 ** inn(fly), side = lerp(coreS, 200, out(fly));
+    const o = { x: 0, y: 0, z: fly > 0 ? lerp(z, DIST * (1 - 1 / s), inOut(span(t, FLY, FLY + .2))) : z, rx: spin, ry: spin * .5 * (1 - lift) + .7 * Math.sin(Math.PI * fly), rz: (1 - fall) * 1.2 - .25 * Math.sin(Math.PI * fly) };
+    const depthS = lerp(side * (1 + .22 * squash), side, 1) * lerp(1, .3, inOut(fly));
+    add(CUBE, C.ink, { ...o, sx: side * (1 + .16 * squash), sy: side * (1 + .16 * squash), sz: depthS * (1 - .3 * squash) });
+    const red = span(t, 1.12, 1.4);
+    if (red > 0) add(CUBE, C.red, { ...o, sx: side * 1.012 * (fly > 0 ? 1 : red), sy: side * 1.012 * (fly > 0 ? 1 : red), sz: depthS * 1.04 });
+  } else {
+    country(t, add, COVER);
+    const p = out(span(t, COVER, 2.55)), s = 8 ** (1 - p), side = lerp(200, 24, inOut(span(t, COVER, 2.5)));
+    const z = DIST * (1 - 1 / s) + lerp(0, 30, p);
+    plant(add, { x: lerp(0, KX, inOut(span(t, COVER, 2.45))), y: lerp(0, KY, inOut(span(t, COVER, 2.45))), z, rz: (1 - p) * -.5, sx: side, sy: side, sz: lerp(16, 24, p) });
+  }
+  return cam;
+}
+
+/* ---------- 2 · Turn: a gyroscope spins up around the red cube, slams shut; the square spreads and spins away ---------- */
+const SHUT = 1.42, SPREAD = 1.86;
+function turn(t, add) {
+  const cam = { tilt: lerp(.9, 0, inOut(span(t, 1.1, 2.45))), yaw: lerp(.7, -.45, inOut(span(t, 0, 1.6))) * (1 - inOut(span(t, 1.5, 2.4))), zoom: lerp(.8, 1, inOut(span(t, 1.3, 2.3))), tz: 220 * (1 - inOut(span(t, 1.2, 2.2))) };
+  if (t < SHUT) {
+    const a = 2.2 * t + 1.9 * t ** 3, close = inn(span(t, 1.05, SHUT)), Z = 230;
+    const part = (m, col, r, th, delay, from, rot) => {
+      const come = out(span(t, delay, delay + .55)), k = r * (1 - close);
+      if (come <= 0 || k < 1) return;
+      add(m, col, { x: from[0] * (1 - come), y: from[1] * (1 - come), z: Z + from[2] * (1 - come), ...rot, sx: k, sy: k, sz: th * (1 - close * .6) });
+    };
+    part(HALF, C.ink, 280, 56, 0, [-1100, 250, 300], { rx: a * .9, ry: .5, rz: a * .6 });
+    part(HALF, C.blue, 196, 50, .08, [950, -300, 500], { rx: .7, ry: -a * 1.25, rz: -a * .4 });
+    part(HALF, C.yellow, 130, 42, .16, [200, 900, 250], { rx: -a * 1.6, ry: a * .3, rz: 1.2 });
+    part(ARC, C.ink, 360, 14, .04, [500, 700, 600], { rx: 1.15, ry: a * .7, rz: a });
+    part(ARC, C.ink, 325, 10, .12, [-700, -600, 400], { rx: a * .55, ry: 1.2, rz: -a * 1.3 });
+    const s = 120 * back(span(t, 0, .36));
+    add(CUBE, C.red, { z: lerp(s / 2, Z, inOut(span(t, .05, .7))), rx: a * .8, ry: a * .55, s: s * (1 + .35 * close) });
+  } else {
+    if (t >= SPREAD) country(t, add, SPREAD);
+    /* square off, spread over the country, then spin once while drawing in to the plant */
+    const flat = out(span(t, SHUT, SPREAD)), spread = inOut(span(t, SHUT + .06, SPREAD)), draw = inOut(span(t, SPREAD, 2.55));
+    const x = lerp(lerp(0, MID[0], spread), KX, draw), y = lerp(lerp(0, MID[1], spread), KY, draw);
+    const squash = Math.sin(Math.PI * span(t, SHUT, SHUT + .22));
+    const w = lerp(lerp(162, 640, spread), 24, draw), hh = lerp(lerp(162, 700, spread), 24, draw);
+    const z = lerp(lerp(230, 46, flat), 28, draw) + 420 * Math.sin(Math.PI * draw);
+    plant(add, { x, y, z, rx: (1 - flat) * 2.6, ry: TAU * draw, sx: w * (1 + .2 * squash), sy: hh * (1 + .2 * squash), sz: lerp(lerp(162, 22, flat), 24, draw) });
+  }
+  return cam;
+}
+
+const VERSIONS = {
+  1: { scene: unfold, note: 'A block falls from the lens, a city of blocks unfolds and folds back; its red face rushes you and draws back to uncover the grid.' },
+  2: { scene: turn, note: 'A 3D gyroscope spins up around a red cube and slams shut; the square spreads over the country, then spins away into the plant.' },
+};
+
+/* ---------- drawing ---------- */
+function render(v, t) {
+  const list = [], add = (m, col, o) => list.push([m, col, M(o)]);
+  const { tilt, yaw, zoom, tz } = VERSIONS[v].scene(t, add);
+  const d = DIST / zoom, eye = [Math.sin(yaw) * Math.sin(tilt) * d, -Math.cos(yaw) * Math.sin(tilt) * d, Math.cos(tilt) * d + tz];
+  const VP = M4.mul(M4.persp(FOV, W / H, 20, 9000), M4.look(eye, [0, 0, tz], [0, 1, 0]));
+  gl.enable(gl.DEPTH_TEST);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, SM, SM); gl.clear(gl.DEPTH_BUFFER_BIT);
+  gl.useProgram(depth); gl.uniformMatrix4fv(U(depth, 'L'), false, LIGHT);
+  for (const [m, , model] of list) { gl.uniformMatrix4fv(U(depth, 'M'), false, model); gl.bindVertexArray(m.vao); gl.drawArrays(gl.TRIANGLES, 0, m.n); }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, glc.width, glc.height);
+  gl.clearColor(...hex(C.paper)); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.useProgram(main); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.uniform1i(U(main, 'map'), 0); gl.uniform3fv(U(main, 'sun'), SUN);
+  gl.uniformMatrix4fv(U(main, 'VP'), false, VP); gl.uniformMatrix4fv(U(main, 'L'), false, LIGHT);
+  const paint = (m, col, model) => { gl.uniform3fv(U(main, 'col'), hex(col).slice(0, 3)); gl.uniformMatrix4fv(U(main, 'M'), false, model); gl.bindVertexArray(m.vao); gl.drawArrays(gl.TRIANGLES, 0, m.n); };
+  paint(SLAB, C.paper, M({ z: -2, sx: 12000, sy: 12000, sz: 1.6 })); /* the sheet: receives shadows, casts none */
+  for (const item of list) paint(...item);
+}
+
+function words(t) {
+  const line = (y, a, fn) => { if (a <= 0) return; g2.save(); g2.beginPath(); g2.rect(0, y - 80, 560, 86); g2.clip(); fn(y + 92 * (1 - out(a))); g2.restore(); };
+  g2.textBaseline = 'alphabetic'; g2.fillStyle = C.ink;
+  g2.font = "700 92px Futura, 'Futura PT', 'Century Gothic', sans-serif";
+  line(298, span(t, 2.3, 2.8), (y) => g2.fillText('GRID', 78, y));
+  line(383, span(t, 2.42, 2.92), (y) => g2.fillText('MASTER', 78, y));
+  g2.globalAlpha = span(t, 2.7, END);
+  g2.font = "600 16px 'Barlow', 'Avenir Next', sans-serif"; g2.letterSpacing = '3.2px'; g2.fillText('BUILD. CONNECT. POWER.', 82, 434);
+  g2.font = "600 18px 'Barlow', 'Avenir Next', sans-serif"; g2.letterSpacing = '2px'; g2.fillText('TAP THE MAP TO START', 82, 650);
+  g2.letterSpacing = '0px'; g2.globalAlpha = 1;
+}
+
+/* ---------- playback ---------- */
+const q = new URLSearchParams(location.search);
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const scrub = document.getElementById('scrub'), time = document.getElementById('time'), slow = document.getElementById('slow');
+let v = VERSIONS[q.get('v')] ? q.get('v') : '1', t = 0, last = 0, playing = false;
+
+function draw() {
+  /* motion blur: average a few moments inside the shutter; a resting frame stays sharp */
+  const N = t >= END ? 1 : 4;
+  g2.setTransform(1, 0, 0, 1, 0, 0);
+  for (let i = 0; i < N; i++) { render(v, Math.max(0, t - i / N / 100)); g2.globalAlpha = 1 / (i + 1); g2.drawImage(glc, 0, 0); }
+  g2.globalAlpha = 1; g2.setTransform(DPR, 0, 0, DPR, 0, 0); words(t);
+  scrub.value = t; time.textContent = t.toFixed(2) + ' s';
+}
+function tick(now) {
+  if (!playing) return;
+  t = Math.min(END, t + Math.min(.05, (now - last) / 1000) * (slow.getAttribute('aria-pressed') === 'true' ? .25 : 1));
+  last = now; draw();
+  if (t < END) requestAnimationFrame(tick); else playing = false;
+}
+function play() {
+  if (still) { t = END; draw(); return; }
+  t = 0; draw(); const was = playing; playing = true; last = performance.now(); if (!was) requestAnimationFrame(tick);
+}
+function pick(n) {
+  v = n; document.querySelectorAll('[data-v]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === n));
+  document.getElementById('note').textContent = VERSIONS[n].note; play();
+}
+document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => pick(b.dataset.v));
+document.getElementById('replay').onclick = play;
+cv.onclick = play;
+slow.onclick = () => { slow.setAttribute('aria-pressed', slow.getAttribute('aria-pressed') !== 'true'); play(); };
+scrub.oninput = () => { playing = false; t = +scrub.value; draw(); };
+addEventListener('keydown', (e) => { if (VERSIONS[e.key]) pick(e.key); });
+await document.fonts.load("600 18px 'Barlow'").catch(() => {});
+pick(v);
+if (q.has('t')) { playing = false; t = +q.get('t'); draw(); }
+window.intro = { at(n, s) { playing = false; v = String(n); t = s; draw(); } };
+</script>
+</body>
+</html>

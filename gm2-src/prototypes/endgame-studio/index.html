@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#EEEDE8">
+<title>GM2 · Endgame Design Studio</title>
+<link rel="stylesheet" href="studio.css">
+</head>
+<body>
+<header class="bar">
+  <h1>Endgame Design Studio</h1>
+  <nav id="tabs" role="tablist" aria-label="Ending concepts"></nav>
+  <label class="pick">Outcome <select id="outcome"></select></label>
+  <button id="notesBtn" aria-expanded="true" aria-controls="notes">Notes</button>
+  <button id="full">Full screen</button>
+</header>
+<main>
+  <section class="view" id="view">
+    <div id="stage" tabindex="-1">
+      <canvas id="cv" role="img" aria-label="Ending preview"></canvas>
+      <button id="hit" hidden></button>
+      <div id="dlg" hidden></div>
+      <button id="skip" hidden>Skip</button>
+      <div id="acts" hidden><button class="go" data-a="again">Play again</button><button data-a="map">See the final map</button><button data-a="poster" hidden>Save as poster</button></div>
+      <i class="grain" aria-hidden="true"></i>
+    </div>
+    <div id="over" hidden></div>
+  </section>
+  <aside id="notes" aria-label="About this concept"></aside>
+</main>
+<footer class="tp" role="toolbar" aria-label="Playback">
+  <div class="seg" id="phases" role="group" aria-label="Part of the sequence"></div>
+  <button id="replay">Replay</button><button class="pri" id="play">Pause</button>
+  <div class="tl"><input id="scrub" type="range" min="0" max="1000" value="0" step="1" aria-label="Timeline"><div id="marks"></div></div>
+  <output id="time">0.0 s</output>
+  <div class="seg" id="speeds" role="group" aria-label="Speed"></div>
+  <label class="rm"><input type="checkbox" id="rm"> Reduced motion</label>
+  <output id="cost" title="Time this device needs to draw one frame"></output>
+</footer>
+<div id="live" class="vh" aria-live="polite"></div><div id="table" class="vh"></div>
+<script type="module" src="studio.js"></script>
+</body>
+</html>
