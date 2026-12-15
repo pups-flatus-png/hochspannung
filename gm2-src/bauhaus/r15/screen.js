@@ -120,7 +120,7 @@ export function mountScreen(host, o = {}) {
   function drawYou() { xf.cancel(); const p = me(), P = St().players[ME]; const sm = phase === 'auction' ? 'sm' : 'md'; const open = !!desk.querySelector('.co-pop');
     you.innerHTML = `<div class="mat5 mat6"><button class="mat-mk" aria-expanded="${open}" aria-label="${nameOf(p.co)}: company card">${coMark(p.co, 60)}</button>
         <div class="mat-id">${phase === 'resources' && St().seq?.includes(ME) ? `<i class="ord19" title="Buying order" aria-label="Buys number ${St().seq.indexOf(ME) + 1}">${St().seq.indexOf(ME) + 1}</i>` : ''}<b>${nameOf(p.co)}</b><small>You</small></div>
-        <div class="mat-cash"><span class="lbl">Cash</span><b class="num" data-cash data-roll="cash${ME}">${eur(p.money)}</b></div>
+        <div class="mat-cash"><span class="lbl">Cash</span><b class="num" data-cash data-roll="mycash${ME}">${eur(p.money)}</b></div>
         <dl class="mat-sub"><div><dt class="lbl">Income</dt><dd class="num" data-inc data-roll="inc${ME}">${eur(income())}</dd></div><div><dt class="lbl">Cities</dt><dd class="num" data-cities data-roll="cit${ME}">${liveC[ME] ?? p.cities.length}</dd></div><div><dt class="lbl">Power for</dt><dd class="num">${Q.capacity(P)}</dd></div></dl></div>
       ${founders ? `<div class="mat-bm"><span class="up">${up(1)}${c7(p.co).ability}</span><span class="dn">${up(0)}${c7(p.co).malus}</span></div>` : ''}${promoChips(St(), P, E, p.wh)}<div class="mine-r" style="grid-template-columns:repeat(${Math.max(3, p.plants.length)}, minmax(0, 1fr))">${p.plants.map(pl => poster(E, pl.n, { store: pl.store, size: sm, sub: P.sub === pl.n })).join('')}${Array.from({ length: Math.max(0, 3 - p.plants.length) }, () => '<div class="po empty"><span>Empty slot</span></div>').join('')}</div>`;
     if (T.sweep16 != null) { const n = T.sweep16; T.sweep16 = null; requestAnimationFrame(() => F.sweep(you.querySelector(`.mine-r .po[data-n="${n}"]`))); }
@@ -981,6 +981,7 @@ export function mountScreen(host, o = {}) {
       /* DEC-113 (user; replaces the plate over the map, DEC-040): the cash plate is the only money on screen. It turns into the
          income plate, counts up with every city that lights, then becomes the cash plate again and adds the income */
       const cash = you.querySelector('[data-cash]'), plate = cash.closest('.mat-cash'), pl = plate.querySelector('.lbl'), nAll = Math.max(1, ids.length);
+      cash.dataset.still = ''; /* GM-68: no reels while the plate counts the payout itself; own roll key, as the order strip shows the old sum until it has landed */
       const bar = h('i', 'inc20'); plate.appendChild(bar); plate.classList.add('inc16'); pl.textContent = 'Income'; desk.classList.add('pay20');
       const step = (i) => { cells.forEach((c, j) => { c.classList.remove('tgt'); c.classList.toggle('cur', j < i); }); if (cells[i - 1]) A(cells[i - 1], [{ transform: 'scaleY(.3)', transformOrigin: 'bottom' }, { transform: 'scaleY(1.25)', transformOrigin: 'bottom', offset: .6 }, { transform: 'none', transformOrigin: 'bottom' }], 360);
         /* LS10: the figure and the bar are one value: both move on the same 240 ms curve */
@@ -998,6 +999,7 @@ export function mountScreen(host, o = {}) {
       cash.innerHTML = '+' + eur(income); await wait(D.reduced ? 0 : 500); plate.classList.remove('inc16'); bar.remove(); pl.innerHTML = `+${eur(income)}`; cash.innerHTML = eur(m0);
       await tween(D.reduced ? 0 : 760, k => { cash.innerHTML = eur(Math.round(m0 + income * k * k * k)); }, { ease: 'linear' });
       cash.innerHTML = eur(m0 + income); await A(plate, [{ transform: 'none' }, { transform: 'translateY(3px)', offset: .35 }, { transform: 'none' }], 260, { easing: 'ease-out' });
+      delete cash.dataset.still;
       setTimeout(() => { pl.textContent = 'Cash'; desk.classList.remove('pay20'); }, D.reduced ? 0 : 700); drawYou.cash = m0 + income;
       await cam.fly(W.frameAll(asp()), 1000); }
     post.power = async (a, ev, before) => { const e = ev.find(x => x.type === 'IncomePaid' && x.pid === a.pid); if (!e) return; const p = before.players[a.pid]; const ids = p.cities.slice(0, e.powered);
@@ -1007,7 +1009,7 @@ export function mountScreen(host, o = {}) {
       else if (ids.length) { /* a rival's grid lights the same way yours does: current runs out from its first city, link by link */
         const adj = {}; (p.links || []).forEach(([x, y]) => { (adj[x] ??= []).push(y); (adj[y] ??= []).push(x); });
         const depth = { [p.cities[0]]: 0 }, q = [p.cities[0]]; while (q.length) { const c = q.shift(); for (const n of adj[c] || []) if (depth[n] == null) { depth[n] = depth[c] + 1; q.push(n); } }
-        await cam.fly({ ...W.frameIds(ids, asp()), yaw: -.6, pitch: .6 }, 800); await W.flow(ids, p.co, depth); await wait(350); } };
+        await cam.fly(W.frameAll(asp()), 600); /* GM-70: one still view of the whole map for every rival; no move when it already stands */ await W.flow(ids, p.co, depth); await wait(350); } };
     T.powerSeq = () => commit.querySelector('.go')?.click();
   }
 
