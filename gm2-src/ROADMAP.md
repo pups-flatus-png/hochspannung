@@ -20,11 +20,12 @@ Status of a milestone = status of its tasks. Items without a `GM-` id are not in
 - **4.0 Living World:** ambient world, live content, map tooling. Unscoped.
 
 ## Sprints
-- **Current sprint (Sprint 01, Foundation):** GM-50 to GM-57. Built; waiting for your decisions (GM-50), the iPad (GM-54, GM-55) and first staging publish (GM-51).
-- **Next sprint (preparation):** GM-58 to GM-62, then GM-54 results, GM-35, GM-36, GM-37, GM-48.
+- **Current sprint (Sprint 01, Foundation), closing:** GM-50 to GM-57. Gates still open: (1) commits validated, (2) `hochspannung-staging` repository created, (3) first staging build published and reachable, (4) Safari and physical iPad verification (GM-51, GM-54, GM-63). Not complete until all four hold.
+- **Next sprint (Sprint 02, preparation, not started):** continuing workstreams GM-62 (map data), GM-65 (rulebook compliance), GM-64 (flaky `na` test), GM-66 (performance); then GM-58 to GM-61, GM-35, GM-36, GM-37, GM-48.
 
 ## Dependencies that matter
 - GM-51 before GM-54: no iPad check without a test channel.
+- GM-54 before GM-66: optimisation targets come from iPad numbers.
 - GM-53 before GM-58: engine changes need the test command first.
 - GM-58 before GM-61: Founders hooks need replayable games.
 - GM-60 before GM-61: abilities need a measured AI.

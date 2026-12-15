@@ -25,6 +25,11 @@ const sandbox = { self: {} };
 new Function('self', readFileSync(join(SRC, 'sw-manifest15.js'), 'utf8'))(sandbox.self);
 const files = [...new Set([...sandbox.self.GM2_FILES, 'sw15.js', 'sw-manifest15.js'])];
 
+/* allowlist: runtime file types only, and never private or development material, whatever the crawler found */
+const OK_EXT = /\.(html|js|mjs|css|json|webmanifest|png|jpe?g|webp|svg|woff2?|ico)$/i, DENY = /(^|\/)(_private|references|prototypes|shots|refs|reviews|tests|design-system|mission-control|graphify-out|\.codegraph|\.stage)(\/|$)|\.(md|mp4|mov|mjs\.map)$/i;
+const bad = files.filter((f) => !OK_EXT.test(f) || DENY.test(f));
+if (bad.length) throw new Error('refusing to stage non-runtime files: ' + bad.slice(0, 5).join(', '));
+
 /* only ever clear a folder that is our own previous output, or a fresh clone with nothing but .git and a README */
 if (existsSync(OUT)) {
   const names = readdirSync(OUT).filter((n) => n !== '.git' && n !== 'README.md');
@@ -43,10 +48,15 @@ edit('game15.html', (h) => h.replace('<head>', '<head>\n' + SHIM + '<script src=
 edit('version15.js', (v) => v + "\nself.GM2_CHANNEL = 'stg';\n");
 edit('manifest15.webmanifest', (m) => m.replace('"Grid Master · Round 15"', '"Grid Master STAGING"').replace('"short_name": "Grid Master"', '"short_name": "GM Staging"').replace('"id": "./game15.html"', '"id": "./game15.html?staging"'));
 
+const dirtyNow = git('status', '--short', '--', 'gm2-src', 'tools').split('\n').filter((l) => l && !l.startsWith('??')).length;
+if (external && dirtyNow && !process.argv.includes('--allow-dirty')) throw new Error('tracked files are modified: commit first so the published staging build is an exact commit (or pass --allow-dirty)');
 const build = /GM2_BUILD = '([^']+)'/.exec(readFileSync(join(SRC, 'version15.js'), 'utf8'))[1];
 const dirty = git('status', '--short', '--', 'gm2-src', 'tools').split('\n').filter((l) => l && !l.startsWith('??')).length;
 const info = { build, builtAt: new Date().toISOString(), sourceBranch: git('rev-parse', '--abbrev-ref', 'HEAD'), sourceCommit: git('rev-parse', '--short', 'HEAD'), modifiedTrackedFilesAtBuild: dirty, files: files.length };
 writeFileSync(join(OUT, 'staging-info.json'), JSON.stringify(info, null, 1) + '\n');
+
+const lp = join(OUT, 'index.html');
+writeFileSync(lp, `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Grid Master STAGING</title><body style="font:16px/1.5 Helvetica,Arial,sans-serif;margin:32px;max-width:520px"><h1 style="margin:0 0 8px">Grid Master STAGING</h1><p>Test channel. Not the production game. Own saves, own offline cache.</p><table cellpadding="4"><tr><td>Build</td><td><b>${build}</b></td></tr><tr><td>Source commit</td><td><b>${info.sourceCommit}</b> (${info.sourceBranch})${dirty ? ' + uncommitted changes' : ''}</td></tr><tr><td>Built</td><td>${info.builtAt}</td></tr><tr><td>Files</td><td>${files.length}</td></tr></table><p><a href="game15.html">Play staging</a> &middot; <a href="game15.html?perf=1">with perf box</a> &middot; <a href="staging-info.json">staging-info.json</a></p></body>`);
 
 const ip = Object.values(networkInterfaces()).flat().find((n) => n && n.family === 'IPv4' && !n.internal)?.address || '<mac-ip>';
 console.log(`\nstaging built in ${OUT}: ${files.length} files, build ${build}, from ${info.sourceBranch}@${info.sourceCommit}${dirty ? ` (+${dirty} modified tracked files: the copy is NOT an exact commit)` : ''}.\nProduction files untouched.\n`);
