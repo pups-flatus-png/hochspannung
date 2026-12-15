@@ -1,0 +1,36 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "design-system-font",
+        "value": "avenir next",
+        "createdAt": "2026-12-09T15:00:48.413Z"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "jost",
+        "createdAt": "2026-12-09T15:00:48.432Z"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "prototypes/opening-studio/index.html"
+        ],
+        "createdAt": "2026-12-09T19:30:21.210Z",
+        "reason": "Project design philosophy (CLAUDE.md, principle 3): GM2's paper #F2EFE7 is the specified ivory mineral board/paper identity, not a reflex default"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "bauhaus/r15/r16.css"
+        ],
+        "createdAt": "2026-12-10T16:03:39.749Z",
+        "reason": "Claude: .me18 is a full-width 4px top line in the player's colour (DEC-060, user approved option C), not a side bar"
+      }
+    ]
+  }
+}

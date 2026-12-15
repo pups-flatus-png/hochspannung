@@ -77,6 +77,36 @@
         ],
         "createdAt": "2026-12-10T17:59:44.769Z",
         "reason": "GM2 paper #EEEDE8 chosen by the user in questionnaire round 18 q45 (DEC-088)"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "bc",
+        "createdAt": "2026-12-15T11:33:42.691Z",
+        "reason": "local @font-face aliases for the game's own shipped Barlow Condensed / Barlow (gm2-src/fonts); same type system as the game; approved in principle by the user 15 Dec (Sprint 01 closeout)"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "bw",
+        "createdAt": "2026-12-15T11:33:42.711Z",
+        "reason": "local @font-face aliases for the game's own shipped Barlow Condensed / Barlow (gm2-src/fonts); same type system as the game; approved in principle by the user 15 Dec (Sprint 01 closeout)"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "gm2-src/mission-control/index.html",
+          "gm2-src/prototypes/product-studio/index.html"
+        ],
+        "createdAt": "2026-12-15T12:00:00.000Z",
+        "reason": "GM2 paper #EEEDE8 is PAL.paper in bauhaus/r15/tokens.js (DEC-003/088): the project's own identity token. Scoped to the two Mission Control / audit pages built 15 Dec; approved in principle by the user 15 Dec (Sprint 01 closeout)"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "mono",
+        "files": [
+          "gm2-src/prototypes/product-studio/index.html"
+        ],
+        "reason": "Internal Creative Lab tool: generic monospace stack for figures, not the game's type system."
       }
     ]
   }
