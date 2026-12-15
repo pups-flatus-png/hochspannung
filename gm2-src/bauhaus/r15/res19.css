@@ -81,6 +81,11 @@
 .rc19 li b:last-child, .rc19 p b { font-size: 16px; }
 .rc19 p { display: flex; justify-content: space-between; align-items: baseline; margin: 0; padding-top: 6px; border-top: 2px solid var(--ink); font-weight: 700; }
 .rs19 .desk.m19:not(.sum13) > .commit .endph .lbl { display: none; }
+/* in this 46px bar the done-line gives way, so Continue's label (BUILD) keeps its full width */
+.rs19 .desk.m19:not(.sum13) > .commit.endc { grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
+.rs19 .desk.m19:not(.sum13) > .commit.endc .endph { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.rs19 .desk.m19:not(.sum13) > .commit.endc .endph b { min-width: 0; white-space: normal; font-size: 13px; line-height: 1.15; }
+.rs19 .desk.m19:not(.sum13) > .commit.endc .un18 { flex: 0 1 auto; max-width: 112px; margin: 0; gap: 4px; font-size: 13px; line-height: 1.15; text-align: left; }
 /* GM-43 (DEC-142): at the end of the fuel phase the done-line and Undo take their own row, and Build gets the full width below */
 .screen.ph-resources .desk > .commit.endc { grid-template-columns: minmax(0, 1fr) !important; gap: 8px; }
 .screen.ph-resources .commit.endc .endph { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px; min-width: 0; }

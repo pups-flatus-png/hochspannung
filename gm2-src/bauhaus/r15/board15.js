@@ -313,7 +313,7 @@ CHROM = CHROMS[opt.chroma?.()] || CHROMS.A;
   LOOK.ldir = nrm([Math.cos(az) * Math.cos(el), -Math.sin(el), Math.sin(az) * Math.cos(el)]); LOOK.key = LIGHT0.key.map((v, i) => v * [1, 1 - .03 * w, 1 - .09 * w][i]); }
 const mk = (g) => R.mesh(g.out()), mkO = (o) => R.mesh(o);
 /* players: the board indexes them by seat; their colours feed the shader's player lights (6 seats) */
-const PL = view.players.map(p => CO_BH[p.co].col), PID = Object.fromEntries(view.players.map((p, i) => [p.co, i]));
+const PL = view.players.map((p, i) => opt.tint?.[i] || CO_BH[p.co].col), PID = Object.fromEntries(view.players.map((p, i) => [p.co, i]));
 LOOK.pcol = Array.from({ length: 6 }, (_, i) => PL[i] ? hex(PL[i]).slice(0, 3) : [1, 1, 1]).flat();
 const WATER = R.add(mk(new G().quad([-40, -.1, -40], [-40, -.1, 40], [40, -.1, 40], [40, -.1, -40], c4(C.water))), M4.id(), [1, 1, 1, 0], ex(MODE.water));
 WATER.m = M4.trs(0, .1 - ARCH.thick, 0, 0, 1);
@@ -471,7 +471,7 @@ function newPiece(p) { const pc = { p, x: 0, y: FY, z: 0, lx: 0, lz: 0, s: 1, sx
   pool: Object.assign(R.add(M_POOL, M4.id(), [1, 1, 1, 0], ex(MODE.pool, 1, 0)), { visible: false }) }; pieces.push(pc); return pc; }
 /* the contact shadow is only the occlusion right under the base: it is tight and dark on contact and is gone within a few
    millimetres of lift, where the soft cast shadow (shadow map, widening with height) takes over */
-function upd(pc) { pc.it.m = pieceM(pc.x, pc.y, pc.z, pc.lx, pc.lz, pc.s * pc.sx, pc.s * pc.sy); pc.it.ex[1] = pc.a; pc.it.ex[0] = pc.glow;
+function upd(pc) { if (pc.place) { pc.place(pieceM(pc.x, pc.y, pc.z, pc.lx, pc.lz, pc.s * pc.sx, pc.s * pc.sy)); return R.invalidate(); } pc.it.m = pieceM(pc.x, pc.y, pc.z, pc.lx, pc.lz, pc.s * pc.sx, pc.s * pc.sy); pc.it.ex[1] = pc.a; pc.it.ex[0] = pc.glow;
   const surf = onFound(pc.x, pc.z) ? FY : 0, h = Math.max(0, pc.y - surf);
   /* only contact occlusion right under the base, gone within a centimetre of lift: in the air the shadow map's cast shadow,
      thrown along the key light, is the only shadow (a disc kept under a hovering piece read as a second, wrong shadow) */
@@ -491,15 +491,17 @@ const guides = { br: [0, 1, 2, 3].map(() => Object.assign(R.add(M_BRACKET, M4.id
 /* the target foundation's gold perimeter brightens with the magnet's pull */
 let lit = null;
 function frameGlow(id, a) { if (lit && lit !== id) F[lit].frame.ex[0] = .12; lit = a > .01 ? id : null; if (id) F[id].frame.ex[0] = .12 * (1 - a); } /* the target's marker gives way to the plateau's own light */
-function showGuides(tx, tz, pc, a, slot = 0, sp = 1) { const on = a > .01, [fw, fd] = FP[slot].map(v => v + .04), al = cl((1.45 - sp) / .45, .15, 1); /* corner light and corner beams come with the alignment */
-  { const r = guides.ray[4]; r.visible = on && !!pc; if (r.visible) { r.m = M4.trs(tx, FY, tz, 0, .55, Math.max(.001, pc.y - FY), .55); r.ex[0] = a * 1.1; } }
-  let near = null, nd = .3; for (const c of SEC) { const d = Math.hypot(P[c.id][0] - tx, P[c.id][1] - tz); if (d < nd) { nd = d; near = c.id; } } frameGlow(on ? near : lit, on ? a : 0);
+/* what the Lock is seating on: a city's plinth, or (seat(), the opening's symbol) a given footprint and surface */
+let SITE = null; const seatY = () => SITE ? SITE.y : FY, footOf = (slot) => SITE ? SITE.fp : FP[slot];
+function showGuides(tx, tz, pc, a, slot = 0, sp = 1) { const on = a > .01, [fw, fd] = footOf(slot).map(v => v + .04), al = cl((1.45 - sp) / .45, .15, 1); /* corner light and corner beams come with the alignment */
+  { const r = guides.ray[4]; r.visible = on && !!pc; if (r.visible) { r.m = M4.trs(tx, seatY(), tz, 0, .55, Math.max(.001, pc.y - seatY()), .55); r.ex[0] = a * 1.1; } }
+  let near = null, nd = SITE ? 0 : .3; for (const c of SEC) { const d = Math.hypot(P[c.id][0] - tx, P[c.id][1] - tz); if (d < nd) { nd = d; near = c.id; } } frameGlow(on ? near : lit, on ? a : 0);
   [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([sx, sz], i) => { const b = guides.br[i], r = guides.ray[i]; b.visible = r.visible = on; if (!on) return;
     /* each L's arms run inwards along the plinth from its corner */
     const ry = sx < 0 ? (sz < 0 ? 0 : Math.PI / 2) : (sz < 0 ? -Math.PI / 2 : Math.PI);
-    b.m = M4.trs(tx + sx * (fw / 2 * sp - .02), FY + .0019, tz + sz * (fd / 2 * sp - .02), ry); b.ex[1] = a * .95 * al;
-    const len = Math.max(.001, (pc ? pc.y : FY) - FY);
-    r.m = M4.trs(pc ? pc.x + sx * FP[slot][0] / 2 * pc.s : tx, FY, pc ? pc.z + sz * FP[slot][1] / 2 * pc.s : tz, 0, .65, len, .65); r.ex[0] = a * .9 * al; });
+    b.m = M4.trs(tx + sx * (fw / 2 * sp - .02), seatY() + .0019, tz + sz * (fd / 2 * sp - .02), ry); b.ex[1] = a * .95 * al;
+    const len = Math.max(.001, (pc ? pc.y : seatY()) - seatY());
+    r.m = M4.trs(pc ? pc.x + sx * footOf(slot)[0] / 2 * pc.s : tx, seatY(), pc ? pc.z + sz * footOf(slot)[1] / 2 * pc.s : tz, 0, .65, len, .65); r.ex[0] = a * .9 * al; });
   R.invalidate(); }
 
 /* ---------- the Magnetic Lock ----------
@@ -510,9 +512,9 @@ function showGuides(tx, tz, pc, a, slot = 0, sp = 1) { const on = a > .01, [fw, 
 const dock = Object.assign(R.add(mk(new G().quad([-.5, 0, -.5], [-.5, 0, .5], [.5, 0, .5], [.5, 0, -.5], [1, 1, 1, 0])), M4.id(), [1, 1, 1, 0], ex(MODE.dock, .99, 0, 0)), { visible: false });
 const RK = 2.6; /* the contour's light on the stone and the city's underside, per unit of plateau intensity */
 function dockSet(tx, tz, slot, I, t) { dock.visible = I > .005; dock.ex[0] = I; dock.ex[2] = t;
-  if (!dock.visible) { R.rectL = [0, 0, 0, 0]; return; } const [fw, fd] = FP[slot].map(v => v + .04), tc = cl(t), r0 = lerp(1.36, 1, tc * tc * (3 - 2 * tc));
-  dock.m = M4.trs(tx, FY + .0016, tz, 0, fw * 1.6, 1, fd * 1.6);
-  R.rect = [tx, tz, fw * .5 * r0, fd * .5 * r0]; R.spot = [tx, tz, .2, R.spot[3]]; R.rectL = [FY + .012, I * RK, .4 + .8 * tc, 0]; R.invalidate(); }
+  if (!dock.visible) { R.rectL = [0, 0, 0, 0]; return; } const [fw, fd] = footOf(slot).map(v => v + .04), tc = cl(t), r0 = lerp(1.36, 1, tc * tc * (3 - 2 * tc));
+  dock.m = M4.trs(tx, seatY() + .0016, tz, 0, fw * 1.6, 1, fd * 1.6);
+  R.rect = [tx, tz, fw * .5 * r0, fd * .5 * r0]; R.spot = [tx, tz, .2, R.spot[3]]; R.rectL = [seatY() + .012, I * RK, .4 + .8 * tc, 0]; R.invalidate(); }
 const focus = (k) => { const L0 = LIGHT0; LOOK.board = (L0.board ?? 1) * (1 - .06 * k); LOOK.vig = (L0.vig ?? .2) + .1 * k; R.spot[3] = .3 * k; R.invalidate(); }; /* the room light falls away around the site */
 async function lockOn(pc, tx, tz, slot, t0 = 0) { if (D.reduced) return;
   const x0 = pc.x, z0 = pc.z, y0 = pc.y, lx0 = pc.lx || .05, lz0 = pc.lz || -.035, I0 = dock.ex[0], tr = performance.now();
@@ -721,6 +723,16 @@ function refresh() {
   for (const k in EDGE) { const o = S.edges[k], E = EDGE[k]; E.inlay.visible = !!o?.length && !E.pending; if (o?.length) E.inlay.tint = c4(PL[o[0]], 1); overheadState(k); }
   R.invalidate();
 }
+async function fallOn(pc, tx, tz, slot, s1) {
+  const floor = seatY(), y0 = pc.y; let vx = pc.vx || 0, vz = pc.vz || 0, vy = 0, vl = 0, vs = 0; pc.a = 1;
+  const kl = 420, cL = 2 * Math.sqrt(kl) * .9;
+  await sim((dt) => { vy -= (30 + 18 * cl((y0 - pc.y) / .1)) * dt; pc.y += vy * dt; if (dock.visible) { const g = pc.y - seatY(); R.rectL[1] = dock.ex[0] * RK * (1 + 1.2 * cl(1 - g / .45)); R.rectL[3] = cl(1 - g / .08); } /* the contour's light concentrates around it as it nears, and is cut off from the seat beneath it as the gap closes */
+    vx += (-kl * (pc.x - tx) - cL * vx) * dt; vz += (-kl * (pc.z - tz) - cL * vz) * dt; pc.x += vx * dt; pc.z += vz * dt;
+    vl += (-300 * pc.lx - 30 * vl) * dt; pc.lx += vl * dt; pc.lz += (-300 * pc.lz) * dt * .1; pc.lz *= 1 - Math.min(1, dt * 14);
+    vs += (-500 * (pc.s - s1) - 40 * vs) * dt; pc.s += vs * dt;
+    if (pc.y <= floor) { pc.y = floor; return true; } upd(pc); showGuides(tx, tz, pc, cl((pc.y - floor) / Math.max(.01, y0 - floor)) * .9, slot); });
+  Object.assign(pc, { x: tx, z: tz, lx: 0, lz: 0, s: s1, vx: 0, vz: 0 }); upd(pc);
+  return D.reduced ? 0 : -vy; }
 async function snap(pc, id, path, added) {
   const slot = pc.slot, n = S.occ[id].length, [cx, cz] = P[id];
   const [ox, oz] = slotXY(n, slot), tx = cx + ox, tz = cz + oz, s1 = SCALE[n - 1];
@@ -731,15 +743,8 @@ async function snap(pc, id, path, added) {
   /* Snap: the magnet takes over. Gravity plus the magnet's pull accelerate it down (no float, no easing curve); stiff
      lateral springs square it over its seat while it falls, carrying whatever momentum the hand gave it */
   await lockOn(pc, tx, tz, slot, dock.visible ? dock.ex[2] : 0);
-  const y0 = pc.y; let vx = pc.vx || 0, vz = pc.vz || 0, vy = 0, vl = 0, vs = 0; pc.a = 1;
-  const kl = 420, cL = 2 * Math.sqrt(kl) * .9;
-  await sim((dt) => { vy -= (30 + 18 * cl((y0 - pc.y) / .1)) * dt; pc.y += vy * dt; if (dock.visible) { const g = pc.y - FY; R.rectL[1] = dock.ex[0] * RK * (1 + 1.2 * cl(1 - g / .45)); R.rectL[3] = cl(1 - g / .08); } /* the contour's light concentrates around it as it nears, and is cut off from the seat beneath it as the gap closes */
-    vx += (-kl * (pc.x - tx) - cL * vx) * dt; vz += (-kl * (pc.z - tz) - cL * vz) * dt; pc.x += vx * dt; pc.z += vz * dt;
-    vl += (-300 * pc.lx - 30 * vl) * dt; pc.lx += vl * dt; pc.lz += (-300 * pc.lz) * dt * .1; pc.lz *= 1 - Math.min(1, dt * 14);
-    vs += (-500 * (pc.s - s1) - 40 * vs) * dt; pc.s += vs * dt;
-    if (pc.y <= FY) { pc.y = FY; return true; } upd(pc); showGuides(tx, tz, pc, cl((pc.y - FY) / Math.max(.01, y0 - FY)) * .9, slot); });
-  Object.assign(pc, { x: tx, z: tz, lx: 0, lz: 0, s: s1, vx: 0, vz: 0 }); upd(pc);
-  const v = D.reduced ? 0 : -vy; showGuides(0, 0, null, 0); cue('city.snap', { id, player: pc.p, v: +v.toFixed(2) });
+  const v = await fallOn(pc, tx, tz, slot, s1);
+  showGuides(0, 0, null, 0); cue('city.snap', { id, player: pc.p, v: +v.toFixed(2) });
   impact(pc, id, v); await connect(path, added, pc.p, id); await energize(pc, id); }
 function sim(fn, maxS = 2) { if (D.reduced || D.speed === 0) { for (let i = 0; i < 400 && !fn(1 / 120); i++); return Promise.resolve(); }
   const stop = R.hold(); let last = performance.now(), acc = 0, t = 0;
@@ -748,18 +753,18 @@ function sim(fn, maxS = 2) { if (D.reduced || D.speed === 0) { for (let i = 0; i
     R.invalidate(); if (done || t > maxS) { stop(); res(); } else requestAnimationFrame(step); }; requestAnimationFrame(step); }); }
 
 /* the landing: a short squash, the plinth gives a millimetre, one thin ring runs out over the board, the camera takes the knock */
-function impact(pc, id, v = 4.5) { const n = Math.max(1, S.occ[id].length), nk = 1 + .14 * (n - 1); /* a fuller city lands heavier */
+function impact(pc, id, v = 4.5) { const site = id ? null : SITE, n = id ? Math.max(1, S.occ[id].length) : 1, nk = 1 + .14 * (n - 1); /* a fuller city lands heavier */
   const vi = cl(v / 4.5, .35, 1.25) * nk; /* the knock scales with the speed it landed at */
   if (D.reduced) { dockSet(0, 0, 0, 0, 0); focus(0); pc.glow = 0; upd(pc); F[id].it.ex[2] = .25; tween(240, k => { F[id].it.ex[2] = .25 * (1 - k); R.invalidate(); }, { hold: R.hold }); return; }
   tween(230, k => { pc.sy = 1 - .07 * vi * (1 - k); pc.sx = 1 + .028 * vi * (1 - k); upd(pc); }, { spring: springCurve(900, 50, 1), hold: R.hold });
-  const f = F[id]; tween(220, k => { f.dip = -.005 * vi * (1 - k); setFound(id); pieces.filter(q => q.city === id).forEach(q => { q.y = FY + f.dip; upd(q); }); }, { spring: springCurve(700, 34, 1), hold: R.hold });
-  tween(760, k => { { f.it.ex[2] = .9 * vi * Math.pow(1 - k, 1.8); R.invalidate(); } }, { ease: 'linear', hold: R.hold });
+  const f = id && F[id]; if (id) { tween(220, k => { f.dip = -.005 * vi * (1 - k); setFound(id); pieces.filter(q => q.city === id).forEach(q => { q.y = FY + f.dip; upd(q); }); }, { spring: springCurve(700, 34, 1), hold: R.hold });
+  tween(760, k => { { f.it.ex[2] = .9 * vi * Math.pow(1 - k, 1.8); R.invalidate(); } }, { ease: 'linear', hold: R.hold }); }
   const ty0 = R.cam.ty; tween(180, k => { R.cam.ty = ty0 - .012 * vi * Math.sin(Math.PI * k) * (1 - k); R.invalidate(); }, { ease: 'linear', hold: R.hold }).then(() => { R.cam.ty = ty0; });
-  tween(420, k => { f.blob.ex[1] = .36 + .18 * vi * (1 - k) * (1 - k); R.invalidate(); }, { hold: R.hold }); /* the plinth beds in: its contact tightens for a moment on the knock */
+  if (id) tween(420, k => { f.blob.ex[1] = .36 + .18 * vi * (1 - k) * (1 - k); R.invalidate(); }, { hold: R.hold }); /* the plinth beds in: its contact tightens for a moment on the knock */
   /* the ripple is scaled to the object: it reaches a little past the plinth (further for a fuller city), decelerates and frays as it spends itself */
-  const [cx, cz] = P[id], R0 = Math.max(f.w, f.d) * .5, RMAX = R0 + .2 * nk * Math.min(1.15, vi / nk + .15), /* born at the plinth's edge */ DUR = 620 * nk, out = k => 1 - (1 - k) * (1 - k);
+  const [cx, cz] = id ? P[id] : [pc.x, pc.z], ground = site ? site.y : 0, R0 = Math.max(...(site ? site.fp : [f.w, f.d])) * .5, RMAX = R0 + .2 * nk * Math.min(1.15, vi / nk + .15), /* born at the plinth's edge */ DUR = 620 * nk, out = k => 1 - (1 - k) * (1 - k);
   rings.forEach((r, i) => { r.visible = i < n; if (i >= n) return; /* one ripple per city already standing there */
-    tween(DUR, k => { const e = out(k); r.m = M4.trs(cx, .0012, cz, 0, (R0 + (RMAX * (1 - i * .18) - R0) * e) / .9); r.ex[1] = Math.pow(1 - k, 1.6) * (1 - i * .3) * Math.min(1, vi); r.ex[2] = k; R.invalidate(); }, { ease: 'linear', delay: i * 110, hold: R.hold }).then(() => { r.visible = false; r.ex[1] = 0; }); });
+    tween(DUR, k => { const e = out(k); r.m = M4.trs(cx, ground + .0012, cz, 0, (R0 + (RMAX * (1 - i * .18) - R0) * e) / .9); r.ex[1] = Math.pow(1 - k, 1.6) * (1 - i * .3) * Math.min(1, vi); r.ex[2] = k; R.invalidate(); }, { ease: 'linear', delay: i * 110, hold: R.hold }).then(() => { r.visible = false; r.ex[1] = 0; }); });
   /* the seat's light is spent in the blow: the plateau flares and goes out */
   tween(360, k => { const I = 1.9 * (1 - k) * (1 - k); dock.ex[0] = I; dock.visible = I > .005; R.rectL = dock.visible ? [R.rectL[0], I * RK * 1.4, R.rectL[2], 0] : [0, 0, 0, 0]; R.invalidate(); }, { hold: R.hold });
   /* the crest runs out through the board at constant speed; each neighbouring building gives a small hop as it passes */
@@ -902,6 +907,11 @@ const W = { R, K, FOV, onFrame: null, netSet: new Set(), inPlay: regOk,
   clearPreview() { PREV = new Set(); R.invalidate(); },
   mark(ids = []) { MARK = new Set(ids); R.invalidate(); },
   reach() {}, /* the gold frames on the buyable plinths already say what is in reach */
+  /* the Magnetic Lock for something that is no city piece (the opening's symbol): it hangs `lift` above surface y at x, z,
+     is taken, dropped and struck home; place(matrix) poses it. Resolves at contact */
+  async seat({ x, z, y, fp, lift: from, place }) { SITE = { y, fp };
+    const pc = { x, z, y: y + from, s: 1, sx: 1, sy: 1, lx: 0, lz: 0, glow: 0, a: 1, place };
+    await lockOn(pc, x, z, 0, 0); const v = await fallOn(pc, x, z, 0, 1); showGuides(0, 0, null, 0); cue('city.snap', { v: +v.toFixed(2) }); impact(pc, null, v); SITE = null; },
   async build(co, from, to, mark = true) { const p = PID[co]; if (p == null || !P[to]) return; const k = from ? ekey(from, to) : null, added = [];
     if (k && EDGE[k]) { const o = (S.edges[k] ??= []); if (!o.includes(p)) { o.push(p); added.push(k); EDGE[k].pending = true; } }
     const path = k && EDGE[k] ? [from, to] : [];

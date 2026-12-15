@@ -1054,7 +1054,7 @@ export function mountScreen(host, o = {}) {
     /* round 14: the tap answers at once (the button presses in), the gate leaves in half a second and play starts as it goes */
     const close = async () => { if (gone) return; gone = true; clearTimeout(tm); A(go, [{ transform: 'scale(.94)' }, { transform: 'none' }], 160); if (first) setTimeout(() => alive && W.rise?.(), 200); setTimeout(res, D.reduced ? 0 : 260);
       await Promise.all([A(sh, [{ transform: 'none' }, { transform: 'translateX(60%) rotate(120deg)', opacity: 0 }], 480), A(g, [{ transform: 'none' }, { transform: 'translateX(100%)' }], 520, { delay: 60, easing: 'cubic-bezier(.6,0,.4,1)' })]); g.remove(); };
-    const tm = auto ? setTimeout(() => { if (alive) close(); }, AUTO) : null; go.onclick = close; g.addEventListener('pointerdown', (e) => { if (!e.target.closest('.g-go')) close(); }); T.closeGate = close; });
+    const tm = auto ? setTimeout(() => { if (alive) close(); }, AUTO) : null; go.onclick = close; g.addEventListener('pointerdown', close); /* iPad: act on touch-down, not on the synthesized click, which can lag behind a busy first round */ T.closeGate = close; });
 
   const unroll = watchRoll(root, C); /* GM-42 */
   T.destroy = () => { alive = false; unroll(); R.destroy(); root.remove(); };
