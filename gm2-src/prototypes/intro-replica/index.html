@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Grid Master · Opening film</title>
+<link rel="stylesheet" href="preview.css">
+<body>
+<div id="stage">
+  <div id="frame">
+    <iframe id="home" src="../../bauhaus/r15/intro16/home.html" title="Home screen" tabindex="-1" aria-hidden="true"></iframe>
+    <canvas id="film"></canvas>
+    <p id="load">Building the stage…</p>
+  </div>
+  <div id="bar">
+    <button id="play">Play</button>
+    <button id="replay">Replay</button>
+    <input id="scrub" type="range" min="0" max="1" step="0.0005" value="0" aria-label="Timeline">
+    <output id="time">0.00 s</output>
+    <div id="speed" role="group" aria-label="Playback speed"></div>
+    <button id="compare" aria-pressed="false">Compare with reference</button>
+    <button id="full">Fullscreen</button>
+  </div>
+  <p id="perf">Play it through once to measure this device.</p>
+  <video id="ref" muted playsinline preload="auto" hidden></video>
+</div>
+<script type="module" src="preview.js"></script>
+</body>
+</html>

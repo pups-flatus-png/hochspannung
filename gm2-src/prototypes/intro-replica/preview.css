@@ -1,0 +1,21 @@
+@font-face { font-family: 'Barlow'; font-weight: 600; font-display: swap; src: url('../../fonts/barlow-latin-600-normal.woff2') format('woff2'); }
+:root { --ink: #161616; --paper: #F7EAE1; --red: #E5212D; --f-d: Futura, 'Century Gothic', sans-serif; --f-t: Barlow, 'Avenir Next', sans-serif; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #2a2826; color: var(--ink); font: 14px/1.4 var(--f-t); -webkit-text-size-adjust: none; }
+#stage { min-height: 100vh; padding: 20px; display: flex; flex-direction: column; align-items: center; background: #EDE7E1; }
+#frame, #bar, #perf, #ref { width: min(100%, (100vh - 140px) * 1180 / 820); }
+#frame { position: relative; aspect-ratio: 1180 / 820; overflow: hidden; background: var(--paper); container-type: inline-size; }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#home { position: absolute; left: 0; top: 0; width: 1180px; height: 820px; border: 0; transform-origin: 0 0; pointer-events: none; }
+#load { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; background: var(--paper); font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+#load[hidden] { display: none; }
+#bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding-top: 12px; }
+button { font: 600 13px/1 var(--f-t); letter-spacing: .08em; text-transform: uppercase; color: var(--ink); background: none; border: 2px solid var(--ink); padding: 0 14px; min-height: 44px; cursor: pointer; }
+#speed { display: flex; } #speed button + button { margin-left: -2px; }
+button[aria-pressed=true] { background: var(--ink); color: #EDE7E1; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+#scrub { flex: 1; min-width: 220px; height: 44px; accent-color: var(--red); }
+#time { min-width: 6.5em; font-variant-numeric: tabular-nums; }
+#perf { margin: 8px 0 0; color: #55534e; }
+#ref { margin-top: 12px; }
+#stage:fullscreen { justify-content: center; }

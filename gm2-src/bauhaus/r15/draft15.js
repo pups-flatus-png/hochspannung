@@ -23,12 +23,13 @@ function sheet() {
   const dist = { [src]: 0 }, q = [src];
   while (q.length) { const a = q.shift(); for (const [x, y] of DE.edges) { const b = x === a ? y : y === a ? x : null; if (b && dist[b] == null) { dist[b] = dist[a] + 1; q.push(b); } } }
   const d = (id) => dist[id] ?? 9, box = (id, r, f) => `<rect x="${at[id][0] - r}" y="${at[id][1] - r}" width="${2 * r}" height="${2 * r}" fill="${f}" data-d="${d(id)}"/>`;
+  const mark = ''; /* the logo no longer lies on the map (user, 15 Dec 2026) */
   return `<svg class="d15-map" viewBox="0 0 ${W} ${H}" aria-hidden="true"><defs><filter id="d15b"><feGaussianBlur stdDeviation="10"/></filter></defs>
       <path class="d15-sh" d="${land}" transform="translate(12 26)" filter="url(#d15b)"/><g class="d15-side"><path d="${land}" transform="translate(0 14)"/></g>
       <g class="d15-land"><path class="d15-fill" d="${land}"/><path class="d15-out" d="${land}" pathLength="1"/></g>
       <g class="d15-net">${DE.edges.map(([a, b]) => `<path d="M${at[a]}L${at[b]}" pathLength="1" data-d="${Math.min(d(a), d(b))}"/>`).join('')}</g>
       <g class="d15-city">${DE.cities.map(c => box(c.id, 6, HC.paper)).join('')}</g>
-      <g class="d15-lit">${DE.cities.filter(c => c.id !== src && d(c.id) <= 3).map(c => box(c.id, 6, HC.yellow)).join('')}${box(src, 10, HC.red).replace('<rect', '<rect class="d15-src"')}</g></svg>`;
+      <g class="d15-lit">${DE.cities.filter(c => c.id !== src && d(c.id) <= 3).map(c => box(c.id, 6, HC.yellow)).join('')}${box(src, 10, HC.red).replace('<rect', '<rect class="d15-src"')}</g>${mark}</svg>`;
 }
 
 export function mountDraft(root, o = {}) {
@@ -43,7 +44,7 @@ export function mountDraft(root, o = {}) {
   const A = (e, kf, duration, delay = 0, easing = DRAW) => runs.push(e.animate(kf, { duration, delay, easing, fill: 'both' }));
   const st = { el, live: true, done: false };
   let film = null, playing = false, wait = 0;
-  const dropFilm = () => { clearTimeout(wait); film?.contentWindow?.intro?.destroy(); film?.remove(); film = null; $('.d15-map').style.opacity = ''; };
+  const dropFilm = () => { clearTimeout(wait); film?.contentWindow?.intro?.destroy(); film?.remove(); film = null; $('.d15-map').style.opacity = ''; $('.d15-lit').style.display = ''; };
   st.finish = () => { if (st.done) return; st.done = true; clearTimeout(wait); if (film) { if (playing) film.contentWindow.intro.skip(); else dropFilm(); }
     runs.forEach(a => a.finish()); if (!D.reduced && !o.still) $('.d15-hint').classList.add('on'); };
   st.destroy = () => { st.live = false; dropFilm(); el.remove(); };
@@ -65,13 +66,14 @@ export function mountDraft(root, o = {}) {
   if (D.reduced || o.still) { flat(); st.finish(); }
   else {
     film = document.createElement('iframe'); film.className = 'd15-film'; film.tabIndex = -1; film.setAttribute('aria-hidden', 'true');
-    $('.d15-map').style.opacity = 0; type(5250); runs.forEach(a => a.pause()); /* the title waits, hidden, for the film's clock */
+    $('.d15-map').style.opacity = 0; $('.d15-lit').style.display = 'none'; /* the film's map is uncoloured: so is the drawing that takes its place */ type(0); runs.forEach(a => a.pause()); /* the title waits, hidden, until the film says the country stands */
     const fail = () => { if (st.done || !film) return; dropFilm(); runs.splice(0).forEach(a => a.cancel()); flat(); };
     film.addEventListener('gm2-intro', (e) => { if (e.detail === 'fail') fail();
-      else if (e.detail === 'play') { playing = true; clearTimeout(wait); runs.forEach(a => a.play()); }
+      else if (e.detail === 'play') { playing = true; clearTimeout(wait); }
+      else if (e.detail === 'title') runs.forEach(a => a.play());
       else st.finish(); });
     wait = setTimeout(fail, 9000); /* a board that never comes */
-    film.src = new URL('./intro15.html?map=de', import.meta.url); el.prepend(film);
+    film.src = new URL('./intro16/film.html', import.meta.url); el.prepend(film);
   }
   el.onclick = () => st.done ? o.onPlay?.() : st.finish();
   return st;
