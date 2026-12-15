@@ -24,6 +24,7 @@ const WORDS = {
   'Bid with care · build to their plants': 'Vorsichtig bieten · passend zu den Kraftwerken bauen', 'Never overpay · plan their routes': 'Nie zu viel zahlen · Routen planen', 'Tight bids · lean reserves · no mistakes': 'Knappe Gebote · schlanke Reserven · keine Fehler',
   'Choose a map': 'Wähle eine Karte', 'Map': 'Karte', 'All maps ›': 'Alle Karten ›', 'Change map ›': 'Karte wechseln ›', 'Back to maps': 'Zurück zu den Karten', 'Play this map': 'Diese Karte spielen', 'Not yet playable': 'Noch nicht spielbar', 'Germany': 'Deutschland',
   'Which regions are in play?': 'Welche Regionen sind im Spiel?', 'Regions': 'Regionen', 'regions': 'Regionen', 'Randomise': 'Zufällig', 'Randomise regions': 'Regionen zufällig', 'These regions must touch each other.': 'Diese Regionen müssen sich berühren.', 'Ready: the regions touch each other.': 'Bereit: die Regionen berühren sich.', 'Ready to play': 'Bereit zum Spielen',
+  'One rule changes the base game on this map.': 'Auf dieser Karte ändert eine Regel das Grundspiel.',
   'Standard rules': 'Grundregeln', 'Rules': 'Regeln', 'No special rules on this map: the classic game, as printed.': 'Keine Sonderregeln auf dieser Karte: das klassische Spiel, wie gedruckt.',
   'Round 15 plays this board with the base rules. Its special rules come in the next round.': 'Runde 15 spielt diese Karte mit den Grundregeln. Ihre Sonderregeln kommen in der nächsten Runde.',
   // settings
@@ -149,6 +150,7 @@ const PAT = [
   [/^(\d+) (city|cities)$/, (m, n, c) => `${n} ${c === 'city' ? 'Stadt' : 'Städte'}`],
   [/^(\w+(?: & \w+)?) won$/, (m, a) => `${w(a)} hat gewonnen`], [/^(Computer · )?(.+) · (\d+) people · Round (\d+)$/, (m, c, mp, n, r) => `${c || ''}${w(mp)} · ${n} Personen · Runde ${r}`],
   [/^(\d+) of (\d+)$/, (m, a, b) => `${a} von ${b}`],
+  [/^(\d+) rules change the base game on this map\.$/, (m, n) => `Auf dieser Karte ändern ${n} Regeln das Grundspiel.`],
   [/^of (\d+)$/, (m, n) => `von ${n}`],
   [/^regions · (\d+) companies$/, (m, n) => `Regionen · ${n} Firmen`],
   [/^Pick (\d+) more$/, (m, n) => `Noch ${n} wählen`],
