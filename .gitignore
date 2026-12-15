@@ -19,3 +19,6 @@ gm2-src/mission-control/data.json
 # third-party reference captures and bulk review screenshots
 gm2-src/studio/refs/
 gm2-src/studio/shots/bauhaus*/
+
+# Reproducible renders of the prototypes (recordings of the studios); kept locally, not versioned
+gm2-src/prototypes/**/*.mp4
