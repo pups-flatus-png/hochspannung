@@ -1,0 +1,40 @@
+# Releases
+
+Append-only, newest first. One line per release: build stamp (date from the stamp), what changed (DEC and GM ids), where it went, what was verified where. "Desktop" means Chrome on the Mac; "iPad" is written only when you checked it.
+Seeded 2026-12-15 from `../BACKLOG.md` and `HANDOVER.md`; earlier releases are in git history. Detail of changes: `prototypes/studio/index.html` (`const LOG`).
+
+| Build | Date | Channel | Contents | Verified |
+|---|---|---|---|---|
+| 1797329123a | 2026-12-15 | production (live matches `main`) | Opening falls back after 3.5 s; China card width | desktop |
+| 1797274872a | 2026-12-14 | production | Fuel screen on one grid (DEC-144, GM-45) | desktop |
+| 1797273886a | 2026-12-14 | production | Counters roll, Australia uranium price, promo bids and effects (DEC-142/143; GM-39 to GM-47) | desktop |
+| 1797264722a | 2026-12-14 | production | Intro A (DEC-140, GM-32) | desktop |
+| 1797255740a | 2026-12-14 | production | Show-map button, no jump after resource buying (DEC-139, GM-33/34) | desktop |
+| 1797255295a | 2026-12-14 | production | Rival dossier (DEC-138, GM-25) | desktop |
+| 1797254228a | 2026-12-14 | production | New endgame, Scorecard (DEC-136, GM-19) | desktop |
+| 1797253312a | 2026-12-14 | production | Opening film DEC-134 (superseded by GM-32) | desktop |
+
+Staging builds are not listed here; they are built by `node tools/stage.mjs` and carry the same build name.
+
+## Staging publication (designed 15 Dec, nothing published or created yet)
+
+**Pages today (verified 15 Dec from the public Actions and Deployments API):** the site `https://pups-flatus-png.github.io/hochspannung/` is built by GitHub's legacy "pages build and deployment" workflow from branch `main`. Remote branches: `main` (production), `gm2-bauhaus` (also holds the two unpublished commits), `gm2-3d-proto`. Pushing `gm2-bauhaus` does not publish. The `/pages` settings endpoint needs a login, so the setting itself is read from its effect only.
+
+**Design: a separate repository `hochspannung-staging`.** Why: it contains only generated output, so an unrelated commit can never be published through it; the staging URL never changes; rollback is one `git revert`; no source is duplicated (the content is generated from this repo by `tools/stage.mjs`); production Pages and its security settings stay untouched.
+- Production URL: unchanged (`.../hochspannung/game15.html`). Staging URL: `https://pups-flatus-png.github.io/hochspannung-staging/game15.html`.
+- Same browser origin as production: the saves (`stg:` prefix) and caches (`gm2s15-`) are kept apart by the build itself; `tools/gm-test.mjs` checks the service-worker half.
+- Mac and iPad: open the same URL; the iPad can Add to Home Screen (installed staging app has its own manifest id and name).
+
+**One-time setup (you; it is outside this repo):**
+1. GitHub: create an empty public repository `hochspannung-staging` (public because Pages on a free account needs it; it holds only a copy of the game files).
+2. Settings > Pages: Source "Deploy from a branch", branch `main`, folder `/ (root)`.
+3. `git clone https://github.com/pups-flatus-png/hochspannung-staging.git ../hochspannung-staging` (next to this repo's parent folder).
+
+**Each staging release (after you say "publish staging"):**
+```
+node tools/stage.mjs --out ../hochspannung-staging
+cd ../hochspannung-staging && git add -A && git commit -m "staging <build>" && git push origin main
+```
+`stage.mjs` refuses an `--out` that is not a clone of a staging repo (empty or holding `staging-info.json`). **Rollback:** `cd ../hochspannung-staging && git revert --no-edit HEAD && git push origin main`. Check: `https://pups-flatus-png.github.io/hochspannung-staging/staging-info.json` shows the build and source commit; Mission Control reads the live `version15.js`.
+
+**Production:** unchanged routine (your "Publish"). The two local commits are on `gm2-bauhaus` only; they reach production only when `main` is updated, and should first be seen on staging.
