@@ -119,7 +119,7 @@ export function mountScreen(host, o = {}) {
     apply: (next) => { C.split[ME] = next; o.onSplit?.(); drawYou(); if (phase === 'resources' || (phase === 'power' && E.actor(St()) === ME)) render(); xf.prime(); } });
   function drawYou() { xf.cancel(); const p = me(), P = St().players[ME]; const sm = phase === 'auction' ? 'sm' : 'md'; const open = !!desk.querySelector('.co-pop');
     you.innerHTML = `<div class="mat5 mat6"><button class="mat-mk" aria-expanded="${open}" aria-label="${nameOf(p.co)}: company card">${coMark(p.co, 60)}</button>
-        <div class="mat-id"><b>${nameOf(p.co)}</b><small>You</small></div>
+        <div class="mat-id">${phase === 'resources' && St().seq?.includes(ME) ? `<i class="ord19" title="Buying order" aria-label="Buys number ${St().seq.indexOf(ME) + 1}">${St().seq.indexOf(ME) + 1}</i>` : ''}<b>${nameOf(p.co)}</b><small>You</small></div>
         <div class="mat-cash"><span class="lbl">Cash</span><b class="num" data-cash data-roll="cash${ME}">${eur(p.money)}</b></div>
         <dl class="mat-sub"><div><dt class="lbl">Income</dt><dd class="num" data-inc data-roll="inc${ME}">${eur(income())}</dd></div><div><dt class="lbl">Cities</dt><dd class="num" data-cities data-roll="cit${ME}">${liveC[ME] ?? p.cities.length}</dd></div><div><dt class="lbl">Power for</dt><dd class="num">${Q.capacity(P)}</dd></div></dl></div>
       ${founders ? `<div class="mat-bm"><span class="up">${up(1)}${c7(p.co).ability}</span><span class="dn">${up(0)}${c7(p.co).malus}</span></div>` : ''}${promoChips(St(), P, E, p.wh)}<div class="mine-r" style="grid-template-columns:repeat(${Math.max(3, p.plants.length)}, minmax(0, 1fr))">${p.plants.map(pl => poster(E, pl.n, { store: pl.store, size: sm, sub: P.sub === pl.n })).join('')}${Array.from({ length: Math.max(0, 3 - p.plants.length) }, () => '<div class="po empty"><span>Empty slot</span></div>').join('')}</div>`;
@@ -588,7 +588,7 @@ export function mountScreen(host, o = {}) {
     const clearStrip = () => {}; 
     function drawStrip() { const s = St(), V = view(), a = E.actor(s); const done = s.rpass || s.seq.slice(0, s.seqIdx); /* India: who is done buying */
       strip.innerHTML = s.seq.filter(pid => pid !== ME).map(pid => { const p = V.players[pid], got = bought[pid];
-        return `<div class="rs6-c${done.includes(pid) ? ' done' : ''}${a === pid ? ' now' : ''}" data-pid="${pid}" style="--c:${CO_BH[p.co].col}"><div class="rs6-h">${coMark(p.co, 32)}<b>${nameOf(p.co)}</b><span class="num" data-roll="cash${pid}">${eur(p.money)}</span></div>
+        return `<div class="rs6-c${done.includes(pid) ? ' done' : ''}${a === pid ? ' now' : ''}" data-pid="${pid}" style="--c:${CO_BH[p.co].col}"><i class="ord19" title="Buying order" aria-label="Buys number ${s.seq.indexOf(pid) + 1}">${s.seq.indexOf(pid) + 1}</i><div class="rs6-h">${coMark(p.co, 32)}<b>${nameOf(p.co)}</b><span class="num" data-roll="cash${pid}">${eur(p.money)}</span></div>
           <ul class="rs6-p">${p.plants.map(pl => plantRow(E, pl, s.players[pid].sub)).join('') || '<li class="pr none">No plants</li>'}</ul>
           <div class="rs6-b">${got ? `<span class="lbl">Bought</span>${RES.filter(r => got[r]).map(r => `<span><b class="num">${got[r]}</b>${fuel(r, 20)}</span>`).join('') || '<em>nothing</em>'}` : ''}</div></div>`; }).join(''); }
     /* what rivals took this turn stays on the ladder until you start your own turn */
@@ -681,7 +681,7 @@ export function mountScreen(host, o = {}) {
         A(dec.querySelector('.ws13-pc'), [{ clipPath: 'inset(100% 0 0 0)', transform: 'translateY(48px)' }, { clipPath: 'inset(0 0 0 0)', transform: 'none' }], 320, { delay: 120, easing: F.EZ.out, fill: 'backwards' });
         A(dec.querySelector('.rf10-row'), [{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0 0)' }], 220, { delay: 300, easing: F.EZ.out, fill: 'backwards' }); setTimeout(printScale, 460); }
       else if (mine && !T._ps16) setTimeout(printScale, 200);
-      drawStrip(); clearStrip(); const cash = dec.querySelector('.rf14-cash'); if (cash && R19) { const c19 = h('div', 'cash19', tot ? receipt19(s, b, tot) : ''); c19.appendChild(cash); strip.appendChild(c19); } else if (cash) strip.appendChild(cash); /* round 15: your cash sits under the rivals, always in view */
+      drawStrip(); clearStrip(); const cash = dec.querySelector('.rf14-cash'); if (cash && R19) { const c19 = h('div', 'cash19', (s.seq.includes(ME) ? `<i class="ord19" title="Buying order" aria-label="Buys number ${s.seq.indexOf(ME) + 1}">${s.seq.indexOf(ME) + 1}</i>` : '') + (tot ? receipt19(s, b, tot) : '')); c19.appendChild(cash); /* the .you mat is hidden in this layout: your buying-order marker sits on the cash card */ strip.appendChild(c19); } else if (cash) strip.appendChild(cash); /* round 15: your cash sits under the rivals, always in view */
       hopPM(); if (R19) band19(!shop19); xf.prime();
       if (!mine) { waiting(a); return; }
       setCommit(IND ? 'Done buying' : 'Buy nothing', tot ? `Confirm purchase · ${eur(tot)}` : 'Confirm purchase', () => { basket = null; if (NPR) side = null; human({ type: 'BUY', cart: {}, ...(NPR ? { side: 'south' } : {}) }); }, () => snapAll(), { go: !tot || tot > P.money, arm: 'Tap again' }); };
