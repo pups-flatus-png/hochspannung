@@ -5,6 +5,7 @@ Seeded 2026-12-15 from `../BACKLOG.md` and `HANDOVER.md`; earlier releases are i
 
 | Build | Date | Channel | Contents | Verified |
 |---|---|---|---|---|
+| 1797329123a (source `5bede0c`, staging commit `6e22aad`) | 2026-12-15 | **staging**, first publication | Production game plus unpublished commits `5e49aa5`, `9ad2dba` and the new service worker | desktop only (headless Chrome; live URL loads, `stg:` saves, `gm2s15-` cache); iPad and Safari NOT yet |
 | 1797329123a | 2026-12-15 | production (live matches `main`) | Opening falls back after 3.5 s; China card width | desktop |
 | 1797274872a | 2026-12-14 | production | Fuel screen on one grid (DEC-144, GM-45) | desktop |
 | 1797273886a | 2026-12-14 | production | Counters roll, Australia uranium price, promo bids and effects (DEC-142/143; GM-39 to GM-47) | desktop |
@@ -16,7 +17,7 @@ Seeded 2026-12-15 from `../BACKLOG.md` and `HANDOVER.md`; earlier releases are i
 
 Staging builds are not listed here; they are built by `node tools/stage.mjs` and carry the same build name.
 
-## Staging publication (designed 15 Dec, nothing published or created yet)
+## Staging publication (established 15 Dec: repo created, first build `6e22aad` published and reachable)
 
 **Pages today (verified 15 Dec from the public Actions and Deployments API):** the site `https://pups-flatus-png.github.io/hochspannung/` is built by GitHub's legacy "pages build and deployment" workflow from branch `main`. Remote branches: `main` (production), `gm2-bauhaus` (also holds the two unpublished commits), `gm2-3d-proto`. Pushing `gm2-bauhaus` does not publish. The `/pages` settings endpoint needs a login, so the setting itself is read from its effect only.
 
@@ -25,7 +26,7 @@ Staging builds are not listed here; they are built by `node tools/stage.mjs` and
 - Same browser origin as production: the saves (`stg:` prefix) and caches (`gm2s15-`) are kept apart by the build itself; `tools/gm-test.mjs` checks the service-worker half.
 - Mac and iPad: open the same URL; the iPad can Add to Home Screen (installed staging app has its own manifest id and name).
 
-**One-time setup (you; it is outside this repo):**
+**One-time setup (done 15 Dec; kept for the record):**
 1. GitHub: create an empty public repository `hochspannung-staging` (public because Pages on a free account needs it; it holds only a copy of the game files).
 2. Settings > Pages: Source "Deploy from a branch", branch `main`, folder `/ (root)`.
 3. `git clone https://github.com/pups-flatus-png/hochspannung-staging.git ../hochspannung-staging` (next to this repo's parent folder).
