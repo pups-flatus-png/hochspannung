@@ -98,3 +98,8 @@
 .screen.ph-resources.rs19 .desk.m19:not(.sum13) > .commit.endc .endph b { font-size: 12px; line-height: 1.15; }
 .screen.ph-resources.rs19 .desk.m19:not(.sum13) > .commit.endc .un18 { max-width: none; font-size: 12px; min-height: 0; padding-block: 3px; }
 .screen.ph-resources.rs19 .desk.m19:not(.sum13) > .commit.endc .endph-go { min-height: 46px; height: 46px; width: auto; min-width: 176px; padding: 0 16px; gap: 12px; font-size: 20px; }
+/* GM-73: from four rivals on, the cards close up so the whole table is in view: 24 px plant rows, a smaller mark */
+.screen.ph-resources.rs19 .desk .rs14.rv-strip:has(> .rs6-c + .rs6-c + .rs6-c + .rs6-c) { gap: 5px; }
+.screen.ph-resources.rs19 .desk .rs14.rv-strip:has(> .rs6-c + .rs6-c + .rs6-c + .rs6-c) > .rs6-c.rs6-c { padding: 4px 8px; row-gap: 3px; }
+.screen.ph-resources.rs19 .desk .rs14.rv-strip:has(> .rs6-c + .rs6-c + .rs6-c + .rs6-c) > .rs6-c .rs6-h .mark { width: 26px !important; height: 26px !important; font-size: 26px !important; }
+.screen.ph-resources.rs19 .desk .rs14.rv-strip:has(> .rs6-c + .rs6-c + .rs6-c + .rs6-c) > .rs6-c .rs6-p.rs6-p { grid-auto-rows: 24px; gap: 2px; }
