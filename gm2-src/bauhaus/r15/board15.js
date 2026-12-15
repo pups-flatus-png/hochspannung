@@ -457,7 +457,7 @@ if (!opt.owners) view.players.forEach((p, i) => (p.cities || []).forEach(id => S
 view.players.forEach((p, i) => (p.links || []).forEach(([a, b]) => { const k = ekey(a, b); if (EDGE[k]) (S.edges[k] ??= []).includes(i) || S.edges[k].push(i); }));
 const SLOT = SLOT_COST;
 /* what each city offers the player now, from the screen's name info: a click and a cost make it an option ('no': unaffordable) */
-let FT; const PICK = c4('#F1BE00', 1); /* a chosen city's whole station turns yellow, like its row in the Build list */
+let FT; const PICK = c4('#161616', 1); /* a chosen city's whole station turns ink black: yellow is a company colour (user, 15 Dec) */
 let INFO = {}, AV = {}, MARK = new Set(), PREV = new Set(), FOCUS = null;
 function evaluate(id) { const o = S.occ[id], i = INFO[id]; if (!regOk(id)) return { ok: false, why: 'region', slot: null };
   if (i?.cost == null || !i.click) return { ok: false, why: '', slot: null };

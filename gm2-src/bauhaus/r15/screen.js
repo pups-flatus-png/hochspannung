@@ -402,6 +402,8 @@ export function mountScreen(host, o = {}) {
     let gone = false, tm = null; const go = () => { if (gone) return; gone = true; clearTimeout(tm); const st = commit.querySelector('.endph');
       if (st && !D.reduced) { st.innerHTML = `<span class="lbl">Next</span><b>${nx === 'over' ? 'Final count' : nextName[0].toUpperCase() + nextName.slice(1)}</b>`; F.relabel(st); setTimeout(() => o.onDone?.(nx), 200); } else o.onDone?.(nx); };
     const sum = gate ? null : SUM[phase]?.(nx); if (sum) showCard(sum);
+    /* user, 15 Dec: four rows on a full-width desk is too empty; in Resources the summary becomes a side panel and the map slides in beside it */
+    if (sum && phase === 'resources') { root.classList.add('fsum', 'map15'); root.style.setProperty('--desk', '580px'); setTimeout(() => R.resize(), D.reduced ? 0 : 520); }
     /* build the next screen first, then show Continue: building it blocks the page for a second or more on iPad, and a tap
        on a button that is already showing then seemed to do nothing until it was pressed again */
     commit.innerHTML = ''; await wait(D.reduced ? 0 : 450); o.onReady?.();

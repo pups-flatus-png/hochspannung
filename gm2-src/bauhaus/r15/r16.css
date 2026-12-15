@@ -563,3 +563,10 @@ rl-i { display: block; text-align: center; height: 1lh; }
 .screen.ph-resources.rs19 .desk.ws13on .um19-r > span { padding: 2px 0 1px; gap: 0; }
 .screen.ph-resources.rs19 .desk.ws13on .um19-r i svg { width: 13px; height: 13px; }
 .screen.ph-resources.rs19 .desk.ws13on .um19-f { font-size: 12px; } .screen.ph-resources.rs19 .desk.ws13on .um19-f b { font-size: 14px; }
+
+/* user, 15 Dec: Resources summary as a side panel; the map stays beside it (class set by finish() in screen.js) */
+.screen.ph-resources.fsum { transition: grid-template-columns .5s cubic-bezier(.2, 0, 0, 1); }
+.screen.ph-resources.fsum .dec { grid-template-columns: minmax(0, 1fr); }
+.screen.ph-resources.fsum .map15b { display: none; }
+.screen.ph-resources.fsum .d-head { padding-right: 0; }
+@media (prefers-reduced-motion: reduce) { .screen.ph-resources.fsum { transition: none; } }
