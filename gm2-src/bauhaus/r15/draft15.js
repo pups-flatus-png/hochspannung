@@ -67,12 +67,12 @@ export function mountDraft(root, o = {}) {
   else {
     film = document.createElement('iframe'); film.className = 'd15-film'; film.tabIndex = -1; film.setAttribute('aria-hidden', 'true');
     $('.d15-map').style.opacity = 0; $('.d15-lit').style.display = 'none'; /* the film's map is uncoloured: so is the drawing that takes its place */ type(0); runs.forEach(a => a.pause()); /* the title waits, hidden, until the film says the country stands */
-    const fail = () => { if (st.done || !film) return; dropFilm(); runs.splice(0).forEach(a => a.cancel()); flat(); };
+    const fail = () => { if (st.done || !film) return; console.warn('intro16: film failed (no WebGL2, GL lost or 3.5 s timeout), showing the flat opening'); dropFilm(); runs.splice(0).forEach(a => a.cancel()); flat(); };
     film.addEventListener('gm2-intro', (e) => { if (e.detail === 'fail') fail();
       else if (e.detail === 'play') { playing = true; clearTimeout(wait); }
       else if (e.detail === 'title') runs.forEach(a => a.play());
       else st.finish(); });
-    wait = setTimeout(fail, 9000); /* a board that never comes */
+    wait = setTimeout(fail, 3500); /* a film that never comes: the sheet stays empty until then */
     film.src = new URL('./intro16/film.html', import.meta.url); el.prepend(film);
   }
   el.onclick = () => st.done ? o.onPlay?.() : st.finish();

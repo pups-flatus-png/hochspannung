@@ -7,7 +7,7 @@ import { ending, makeNet, END } from './ending.js';
 const LEN = (END - SKIP) / FPS;
 
 export async function run(canvas, home, tell) {
-  const ready = await new Promise((res, rej) => { const t0 = performance.now(), poll = () => home.contentWindow?.homeReady ? res(home.contentWindow) : performance.now() - t0 > 8000 ? rej(new Error('home')) : setTimeout(poll, 30); poll(); });
+  const ready = await new Promise((res, rej) => { const t0 = performance.now(), poll = () => home.contentWindow?.homeReady ? res(home.contentWindow) : performance.now() - t0 > 3000 ? rej(new Error('home')) : setTimeout(poll, 30); poll(); });
   const d = createDraw(canvas); if (!d) return tell('fail');
   const k = 1180 / RW, pos = Object.fromEntries(Object.entries(ready.cities()).map(([id, [x, y]]) => [id, [CX + (x - 590) / k, CY + (y - 410) / k]]));
   const net = makeNet(pos, ready.edges(), ready.root());
