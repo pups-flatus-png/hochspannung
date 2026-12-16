@@ -563,7 +563,6 @@ rl-i { display: block; text-align: center; height: 1lh; }
 .rs6-c > .ord19 { position: absolute; top: 0; left: 0; z-index: 1; }
 .cash19 > .ord19 { position: absolute; top: 0; left: 0; z-index: 2; }
 .rs6-c { position: relative; }
-.screen.ph-resources.rs19 .desk .rs14.rv-strip > .cash19 { margin-top: auto; }
 .screen.ph-resources.rs19 .desk.ws13on .ws13-col > .um19 { gap: 3px; padding: 6px 10px; }
 .screen.ph-resources.rs19 .desk.ws13on .um19-r > span { padding: 2px 0 1px; gap: 0; }
 .screen.ph-resources.rs19 .desk.ws13on .um19-r i svg { width: 13px; height: 13px; }
