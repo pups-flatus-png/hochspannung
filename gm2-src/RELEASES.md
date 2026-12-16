@@ -5,6 +5,7 @@ Seeded 2026-12-15 from `../BACKLOG.md` and `HANDOVER.md`; earlier releases are i
 
 | Build | Date | Channel | Contents | Verified |
 |---|---|---|---|---|
+| 1797422088a (source `bf6806f`, staging commit `ee7b697`) | 2026-12-16 | **staging** | Round poster: Continue button shows right away | desktop: syntax check, live `staging-info.json`; iPad NOT yet |
 | 1797422052a (source `db36a86`, staging commit `d2f3658`) | 2026-12-16 | **staging** | Round summary: plant numbers and fuel costs survive reopening a game | desktop: save round-trip check, live `staging-info.json`; iPad NOT yet |
 | 1797421668a (source `9d51e60`, staging commit `38e72eb`) | 2026-12-16 | **staging** | Turn-change wipe removed, fixes the flickering desk (DEC-167) | desktop: syntax check, live `staging-info.json`; iPad NOT yet |
 | 1797419964a (source `d5938fc`, staging commit `5c4eaa5`) | 2026-12-16 | **staging** and production (production from `6423ae9`) | Korea fuel markets in the vertical design (DEC-165); quiet rival colours reverted (DEC-166) | desktop: tests, live `staging-info.json` and production `version15.js` show the build; iPad NOT yet |
