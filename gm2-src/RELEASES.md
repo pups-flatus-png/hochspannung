@@ -5,6 +5,7 @@ Seeded 2026-12-15 from `../BACKLOG.md` and `HANDOVER.md`; earlier releases are i
 
 | Build | Date | Channel | Contents | Verified |
 |---|---|---|---|---|
+| 1797428071a (source `2095e06`, staging commit `9531995`) | 2026-12-16 | **staging** | Power: rivals power their grids on a top-down home-style map (DEC-170) | desktop: tests, played on Germany in headless Chrome with enlarged rival networks, live `staging-info.json`; iPad NOT yet |
 | 1797426604a (source `b07bcde`, staging commit `16b8477`) | 2026-12-16 | **staging** | Korea: a fuel that cannot be bought (full, no cash, not burned) says why instead of leaving only Buy nothing | desktop: tests, replayed on Korea in headless Chrome; iPad NOT yet |
 | 1797425728a (source `fde2fcf`, staging commit `0f515eb`) | 2026-12-16 | **staging** | Powering: Best setup button replaces the two checklist boxes (DEC-169) | desktop: played to powering in headless Chrome, select, adjust, confirm; iPad NOT yet |
 | 1797424758a (source `4ef68f0`, staging commit `a88a92f`) | 2026-12-16 | **staging** | 404 on launch: opening film's `intro16/home.html` was missing from the build; truncated `version15.js` repaired | desktop: tests, live film iframe loads `home.html`; iPad NOT yet |
