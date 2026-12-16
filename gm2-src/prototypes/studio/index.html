@@ -31,7 +31,7 @@ h2 { font: 600 13px/1 var(--f-t); color: var(--grey); margin: 22px 0 8px; }
 .scene[aria-current="true"] { background: var(--ink); color: var(--paper); }
 .scene[aria-current="true"] span { color: #CFC8B8; }
 .scene b { font-weight: 600; }
-main { display: grid; grid-template-rows: auto 1fr; min-width: 0; }
+main { display: grid; grid-template-rows: auto auto 1fr; min-width: 0; }
 .bar { display: flex; gap: 12px; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
 .bar .what { flex: 1 1 280px; min-width: 0; }
 .bar .what b { font: 500 16px/1.2 var(--f-d); display: block; }
@@ -40,6 +40,14 @@ main { display: grid; grid-template-rows: auto 1fr; min-width: 0; }
 .bar select { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; color: var(--ink); }
 .bar .btn { border: 1px solid var(--ink); background: var(--ink); color: var(--paper); border-radius: 8px; padding: 7px 12px; cursor: pointer; text-decoration: none; font-size: 13px; }
 .bar .btn.ghost { background: none; color: var(--ink); }
+.decide { display: flex; gap: 8px; align-items: center; padding: 8px 16px; border-bottom: 1px solid var(--line); background: var(--paper2); flex-wrap: wrap; }
+.decide > b { font-weight: 600; }
+.decide button, .decide input { font: inherit; min-height: 40px; border: 1px solid var(--ink); border-radius: 8px; padding: 7px 14px; background: #fff; }
+.decide button { cursor: pointer; }
+.decide button[aria-pressed="true"], .decide #copy { background: var(--ink); color: var(--paper); }
+.decide button:disabled { opacity: .35; cursor: default; }
+.decide input { flex: 1 1 200px; min-width: 0; }
+.decide output { color: var(--grey); font-size: 13px; }
 iframe { border: 0; width: 100%; height: 100%; display: block; background: #2A3D4A; }
 @media (max-width: 820px) { body { grid-template-columns: 1fr; grid-template-rows: 40vh 1fr; } nav { border-right: 0; border-bottom: 1px solid var(--line); } }
 </style>
@@ -62,6 +70,8 @@ iframe { border: 0; width: 100%; height: 100%; display: block; background: #2A3D
     <button class="btn" id="replay">Replay</button>
     <a class="btn ghost" id="open" target="_blank" rel="noopener">Open alone</a>
   </div>
+  <div class="decide"><b>Your decision</b><span id="picks" style="display:contents"></span>
+    <input id="note" placeholder="Note (optional)" aria-label="Note"><button id="copy"></button><output id="said"></output></div>
   <iframe id="view" title="Live review"></iframe>
 </main>
 <script>
@@ -99,7 +109,8 @@ const SCENES = [
     { id: 'free', t: 'Free play', look: 'The prototype as it opens: drag or tap pieces from the supply.', u: P, q: '' } ] },
   { g: 'Other studies', items: [
     { id: 'decisions', t: 'Decision Studio', look: 'Twelve open backlog questions, three options each with a preview, trade-offs and a recommendation (DEC-116). Pick in the claude.ai version so that the answers are saved.', u: '../decision-studio/index.html', q: '' },
-    { id: 'intro-concepts', t: 'Intro: three concepts', look: 'Stills for approval before any animation: Faltwerk, Gerüst, Fuge. Each shows the opening sculpture, the magnetic docking and the grid activation (DEC-160 round 3).', u: '../intro-studio/concepts/index.html' },
+    { id: 'intro-concepts', t: 'Intro: three concepts', look: 'Stills for approval before any animation: Faltwerk, Gerüst, Fuge. Each shows the opening sculpture, the magnetic docking and the grid activation (DEC-160 round 3).', u: '../intro-studio/concepts/index.html', pick: ['01 Faltwerk', '02 Gerüst', '03 Fuge', 'None of them', 'Later'] },
+    { id: 'decisions2', t: 'Decision Studio, 16 Dec', look: 'Board material (GM-76) and map selection (GM-79) are still without a pick. Choose inside the page, or leave a note here.', u: '../decision-studio-2/index.html' },
     { id: 'intro04r2', t: 'Intro 04, round 2: Night', look: 'Prototype, 22 s: black, a pulse, the round object in 3D, one cube placed like a city with four light streams, the grid powers up and becomes the home screen. Scrub with the bar; tap the finished map for the real menu. Not in the game.', u: '../intro-04-r2/index.html' },
     { id: 'intro04', t: 'Intro 04: Grid Activation', look: 'Prototype, 20 s: the intro graphic as a sculpture, the red square, the charge, the magnetic landing, the grid, the home screen. Scrub with the bar; tap the finished map for the real menu. Not in the game (DEC-160).', u: '../intro-04/index.html' },
     { id: 'intro', t: 'Intro (in the game)', look: 'Intro A as the game plays it: one block unfolds, piece by piece, into the grid; one camera angle, ivory map. Reload to replay (DEC-140).', u: '../../game15.html?nogate' },
@@ -113,6 +124,7 @@ const SCENES = [
     { id: 'game', t: 'Full game (r15)', look: 'The current playable build, for context.', u: '../../game15.html', q: '' } ] } ];
 /* newest first; each entry opens the scene that shows it */
 const LOG = [
+  { d: '16 Dec', t: 'Decide in the studio', s: 'Every scene has a decision bar: Approve, Change or Reject (or the options of that question) and a note. “Copy my decisions”, then paste them into the chat.', id: 'intro-concepts' },
   { d: '16 Dec', t: 'Power lines glow evenly', s: 'Fixed: each glowing span had a washed-out stretch beside its mast (the company colour was read as the cut-out for a cost disc). Local commit, not published, not checked on the iPad.', id: 'line-glow' },
   { d: '16 Dec', t: 'Cities are in company colours again', s: 'DEC-166, your call: the quiet rival colours from the studio picks are out.', id: 'colours-back' },
   { d: '16 Dec', t: 'Korea: fuel markets as vertical reservoirs', s: 'DEC-165: South’s four towers beside North’s three, while rivals buy and before you pick a market. In the game (game15.html?map=kr). Not checked on the iPad.', id: 'korea-res' },
@@ -286,8 +298,22 @@ const all = SCENES.flatMap(g => g.items), byId = Object.fromEntries(all.map(s =>
 const $ = (s) => document.querySelector(s), view = $('#view');
 $('#log').innerHTML = LOG.map(l => `<li><button data-id="${l.id}"><time>${l.d}</time><b>${l.t}</b><span>${l.s}</span></button></li>`).join('');
 $('#groups').innerHTML = SCENES.map(g => `<h2>${g.g}</h2>${g.items.map(s => `<button class="scene" data-id="${s.id}"><b>${s.t}</b></button>`).join('')}`).join('');
+const KEY = 'gm2-studio-decisions';
+let D = {}; try { D = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch {}
+let cur;
+const keep = () => { for (const k in D) if (!D[k].v && !D[k].n) delete D[k];
+  try { localStorage.setItem(KEY, JSON.stringify(D)); } catch {}
+  const n = Object.keys(D).length; $('#copy').textContent = `Copy my decisions (${n})`; $('#copy').disabled = !n; $('#said').textContent = ''; };
+function bar() { const d = D[cur.id] || {};
+  $('#picks').replaceChildren(...(cur.pick || ['Approve', 'Change', 'Reject']).map(o => { const b = document.createElement('button'); b.textContent = o; b.setAttribute('aria-pressed', d.v === o);
+    b.onclick = () => { D[cur.id] = { ...D[cur.id], v: D[cur.id]?.v === o ? '' : o }; keep(); bar(); }; return b; }));
+  $('#note').value = d.n || ''; }
+$('#note').oninput = e => { D[cur.id] = { ...D[cur.id], n: e.target.value }; keep(); };
+$('#copy').onclick = () => navigator.clipboard.writeText('My decisions from the review studio:\n' + Object.entries(D).map(([id, d]) => `- ${byId[id]?.t || id} (#${id}): ${d.v || 'note only'}${d.n ? '. ' + d.n : ''}`).join('\n'))
+  .then(() => $('#said').textContent = 'Copied. Paste it into the chat.', () => $('#said').textContent = 'Copying was blocked by the browser.');
+keep();
 function url(s) { const q = new URLSearchParams(s.q); if (s.u === P) { q.set('light', $('#light').value); q.set('mat', $('#mat').value); q.set('cost', $('#cost').value); if ($('#ed').value === 'c') q.set('ed', 'c'); } const qs = q.toString(); return s.u + (qs ? '?' + qs : ''); }
-function show(id) { const s = byId[id] || all[0]; $('#title').textContent = s.t; $('#look').textContent = s.look;
+function show(id) { const s = byId[id] || all[0]; cur = s; bar(); $('#title').textContent = s.t; $('#look').textContent = s.look;
   document.querySelectorAll('.scene').forEach(b => b.setAttribute('aria-current', b.dataset.id === s.id));
   const isP = s.u === P; $('#light').disabled = $('#mat').disabled = $('#ed').disabled = $('#cost').disabled = !isP;
   try { view.contentDocument?.querySelector('canvas')?.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext(); } catch (e) {} /* free the old scene's GPU context: browsers cap how many can live */
