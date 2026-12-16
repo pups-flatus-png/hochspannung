@@ -1035,7 +1035,11 @@ export function mountScreen(host, o = {}) {
   /* ---------- DOM overlays over the world ---------- */
   /* sizes are read once per label and the frame once per call: reading them between the writes made the browser lay the page out again for every label, in every frame */
   const bw0 = (e) => e._bw ||= e.offsetWidth, bh0 = (e) => e._bh ||= e.offsetHeight;
+  const shapes = h('div', 'shp77'); shapes.setAttribute('aria-hidden', 'true'); regs.after(shapes);
   function place() { const ww = world.clientWidth, wh = world.clientHeight;
+    { const rs = W.roofs(); while (shapes.children.length > rs.length) shapes.lastChild.remove(); /* DEC-172: owners are told apart by shape as well as colour */
+      rs.forEach((r, i) => { const e = shapes.children[i] || shapes.appendChild(document.createElement('i')); if (e._co !== r.co) { e._co = r.co; e.innerHTML = shapeSVG(CO_BH[r.co].mark, CO_BH[r.co].col, 17); }
+        e.style.transform = `translate(${r.x}px, ${r.y}px)`; e.style.visibility = r.z > -1 && r.z < 1 ? '' : 'hidden'; }); }
     { const cp = DE.cities.filter(c => W.inPlay(c.id)).map(c => W.projectBase(c.id)); /* a region name never prints across a city: if it would, it is left out at this zoom */
       regs.querySelectorAll('.reg').forEach(e => { const r = W.regionLabels[+e.dataset.i]; const p = W.projectRegion(r), q = W.R.project([r.p[0] + .1, r.d, r.p[1]]), pad = Math.abs(q.x - p.x); e.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -50%)`;
         const hw = bw0(e) / 2 + pad, hh = bh0(e) / 2 + pad; e.style.visibility = cp.some(c => Math.abs(c.x - p.x) < hw && Math.abs(c.y - p.y) < hh) ? 'hidden' : ''; }); }

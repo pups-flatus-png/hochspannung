@@ -677,6 +677,11 @@ const M_BLOCK = mk(box(1, 1, 1, [1, 1, 1, 1])), BLK = []; let bi = 0;
 /* a solid block: unit box (x ±.5, y 0..1, z ±.5) spanned by A, B, C from O; plates, pips and leaders */
 function block(O, A, B, C, tint, hz, a) { const it = BLK[bi] || (BLK[bi] = R.add(M_BLOCK, M4.id(), tint, ex(MODE.ceramic))); bi++; it.visible = true;
   it.m = [...A, 0, ...B, 0, ...C, 0, ...O, 1]; it.tint = tint; it.ex = [0, a > .995 ? 1 : a, hz, MODE.ceramic]; }
+/* DEC-172, the lit well: the board reads as sunk around the chosen city. A lit floor, shadow under the far and left lips, light caught on the near and right ones */
+function litWell(x, z, w, d, k) { const t = w * .11 * k, bar = (cx, cz, sx, sz, col, y, hz) => block([cx, .0008, cz], [sx, 0, 0], [0, y, 0], [0, 0, sz], c4(col, 1), hz, k);
+  bar(x, z, w, d, '#F3CF55', .0009, .3);
+  bar(x, z - d / 2 + t / 2, w, t, '#8E7A3E', .0016, 0); bar(x - w / 2 + t / 2, z, t, d, '#A38C45', .0015, 0);
+  bar(x, z + d / 2 - t / 4, w, t / 2, '#FFF6D2', .0014, .45); bar(x + w / 2 - t / 4, z, t / 2, d, '#FFF6D2', .0013, .45); }
 const TH = {}, SHOWN = new Set(); let TLM = {}; /* per-city eased inclination; labels up last frame (hysteresis); live screen measurements */
 function letterL({ sel, busy, lock, z, kv, ppw, bbox, free, taken, onPath, mine, c }) {
   const now = performance.now(), dk = 1 - Math.exp(-Math.min(.25, (now - (letterL.t || now)) / 1000) * 9); letterL.t = now; bi = 0;
@@ -686,7 +691,7 @@ function letterL({ sel, busy, lock, z, kv, ppw, bbox, free, taken, onPath, mine,
   const rank = (id) => id === sel ? 0 : AV[id]?.ok ? 1 : mine.has(id) ? 2 : S.occ[id].length ? 3 : 4;
   for (const id of DE.cities.map(q => q.id).sort((p, q) => rank(p) - rank(q) || SHOWN.has(q) - SHOWN.has(p))) {
     const av = AV[id], f = F[id], o = S.occ[id], isSel = id === sel, open = av.slot != null, ok = av.ok, buy = ok || av.why === 'money';
-    const x = P[id][0] + f.sx, z0 = P[id][1], zf = z0 + f.d / 2; f.frame.visible = (isSel || MARK.has(id)) && ok; if (!regOk(id)) { ease1('L' + id, 0); continue; } { const k = ease1('C' + id, MARK.has(id) ? 1 : 0); if (k > .01) { const w = f.w * .34; block([x, FY + f.dip, z0], [w, 0, 0], [0, .13 * k, 0], [0, 0, w], c4('#F4F1E8', 1), .12, 1); } }
+    const x = P[id][0] + f.sx, z0 = P[id][1], zf = z0 + f.d / 2; f.frame.visible = (isSel || MARK.has(id)) && ok; if (!regOk(id)) { ease1('L' + id, 0); continue; } { const k = ease1('C' + id, MARK.has(id) ? 1 : 0); if (k > .01) litWell(x, z0 + f.sd / 2, f.w * 1.75, (f.d + f.sd) * 1.75, k); }
     if (RING.has(id)) { const w = f.w * 1.55, d = (f.d + f.sd) * 1.55, t = .007, ink = c4('#161616', 1), bar = (cx, cz, sx, sz) => block([cx, .001, cz], [sx, 0, 0], [0, .003, 0], [0, 0, sz], ink, 0, 1);
       bar(x, z0 - d / 2, w + t, t); bar(x, z0 + d / 2, w + t, t); bar(x - w / 2, z0, t, d); bar(x + w / 2, z0, t, d); } /* DEC-038: every city in play keeps its name, always, and only on its plate in front of the podium */
     let a = ok || o.length ? 1 : .62; if (busy && !isSel) a *= lock ? .25 : .45; /* lock: all but the target recede; building: the rest dim */
@@ -948,6 +953,8 @@ const W = { R, K, FOV, onFrame: null, netSet: new Set(), inPlay: regOk,
       : { key: L0.key, sky: L0.sky, ground: L0.ground, amb: L0.amb, board: L0.board ?? 1, vig: L0.vig ?? .2, bloom: L0.bloom, elec: L0.elec };
     const mix3 = (a, b, k) => a.map((v, i) => lerp(v, b[i], k));
     return tween(D.reduced ? 0 : ms * 1.6, k => { LOOK.key = mix3(f0.key, f1.key, k); LOOK.sky = mix3(f0.sky, f1.sky, k); LOOK.ground = mix3(f0.ground, f1.ground, k); LOOK.amb = lerp(f0.amb, f1.amb, k); LOOK.board = lerp(f0.board, f1.board, k); LOOK.vig = lerp(f0.vig, f1.vig, k); LOOK.bloom = lerp(f0.bloom, f1.bloom, k); LOOK.elec = lerp(f0.elec, f1.elec, k); R.invalidate(); }, { ease: 'inout', hold: R.hold }); },
+  /* DEC-172: where every standing building's roof is on screen, for its company's shape */
+  roofs: () => pieces.filter(q => q.city && !q.place && q.a > .9).map(q => { const s = R.project([q.x, q.y + .085, q.z]); return { co: view.players[q.p].co, x: s.x, y: s.y, z: s.z }; }),
   setSpot(co) { const p = co == null ? null : PID[co]; pieces.forEach(q => { q.spot = p != null && q.p === p; q.it.ex[2] = q.spot ? .45 : 0; }); R.invalidate(); },
   setNet(v) { if (!{ A: 1, B: 1, C: 1 }[v] || v === NET) return; NET = v; for (const k in EDGE) EDGE[k].building = false; refresh(); },
   sink() { REGS.on = REGK.map(() => 0); moveRegions(true); },
