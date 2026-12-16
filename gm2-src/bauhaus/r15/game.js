@@ -6,6 +6,7 @@ import { createController } from '../../studio/play.js';
 import { mountScreen, phaseOf } from './screen.js';
 import { warmBoard } from './board15.js';
 import { place } from './stores15.js';
+import { SAVE_V, BACKUP, migrate } from './saves15.js';
 import { createAI } from './ai15.js';
 import { mountStart, LEVELS } from './start.js';
 import { mountMoment } from './moments.js';
@@ -35,12 +36,13 @@ export function mountGame(host, o = {}) {
   if (prefs.motion === 'reduced') D.reduced = true;
   setLang(prefs.lang);
   if (['cream', 'tone', 'color'].includes(prefs.map)) MAP.style = prefs.map; /* round 13 (q06): map style lives in Settings */
-  const save = () => { if (C && cfg && phaseOf(C.ES) !== 'over') LS.set('gm2-14-save', { v: 1, cfg, ES: C.ES, split: C.split, log: tally(), init: C.init, acts: C.acts /* GM-58: a game is its first state plus its moves */ }); };
+  const save = () => { if (C && cfg && phaseOf(C.ES) !== 'over') LS.set('gm2-14-save', { v: SAVE_V, cfg, ES: C.ES, split: C.split, log: tally(), init: C.init, acts: C.acts /* GM-58: a game is its first state plus its moves */ }); };
   /* the game's record for the ending (DEC-136): only what it counts, so it survives a reload without growing the save much */
   const tally = () => C.log.map(L => ({ round: L.round, ev: (L.ev || []).filter(e => /^(IncomePaid|ResourcesBought|CityConnected|PlantWon)$/.test(e.type)).map(({ type, pid, income, got, price }) => ({ type, pid, income, got, price })) })).filter(L => L.ev.length);
-  const load = () => { const s = LS.get('gm2-14-save'); if (!s?.ES || !s.cfg || s.v !== 1) return false;
+  const load = () => { let s = LS.get('gm2-14-save'); if (!s?.ES || !s.cfg) return false;
+    if (s.v !== SAVE_V) { LS.set(BACKUP, s); s = migrate(s); if (!s) return false; LS.set('gm2-14-save', s); } /* GM-59 */
     try { cfg = s.cfg; C = createController({ players: s.ES.players.length, humans: s.ES.players.filter(p => !p.ai).map(p => p.id), seed: s.ES.seed, level: cfg.level }); C.ES = s.ES; C.log = s.log || []; C.init = s.init || null; C.acts = s.init && s.acts || null; /* older saves cannot be replayed */ storeView(C, s.split || {}); C.lastSeen = { ...C.ES.resMarket }; T.mode = cfg.mode; MODE.classic = cfg.mode !== 'founders'; return phaseOf(C.ES) !== 'over'; }
-    catch { C = null; LS.del('gm2-14-save'); return false; } };
+    catch { C = null; LS.set(BACKUP, s); LS.del('gm2-14-save'); return false; } };
   const resumeInfo = () => { let ES = C && phaseOf(C.ES) !== 'over' ? C.ES : LS.get('gm2-14-save')?.ES; if (!ES) return null;
     const me = ES.players[0], rk = C ? C.E.queries.rankPlayers(ES) : ES.players.map(p => p.id).sort((a, b) => ES.players[b].cities.length - ES.players[a].cities.length || ES.players[b].money - ES.players[a].money);
     return { co: me.co, map: MAPS.find(m => m.id === ((C ? cfg : LS.get('gm2-14-save')?.cfg)?.map || 'de'))?.name, round: ES.round, cities: me.cities.length, cash: me.money, rank: rk.indexOf(me.id) + 1, of: ES.players.length }; };
@@ -59,14 +61,15 @@ export function mountGame(host, o = {}) {
   const swap = (kind, make, push) => { const prev = cur; const pre = T.pre; T.pre = null; let olds = push && !D.reduced && !o.preserve ? [...host.children] : null;
     const next = make === 'pre' ? pre : null; if (pre && !next) pre.destroy?.();
     if (!olds) { prev?.destroy?.(); [...host.children].forEach(e => e !== next?.root && e.remove()); }
-    else { olds = olds.filter(e => e !== next?.root); olds.forEach(e => Object.assign(e.style, { position: 'absolute', left: '0', top: '0', zIndex: push === 'out' ? '3' : '1' })); }
+    else { olds = olds.filter(e => e !== next?.root); olds.forEach(e => Object.assign(e.style, { position: 'absolute', left: '0', top: '0', zIndex: push === 'out' || push === 'away' ? '3' : '1' })); }
     if (olds) prev?.R?.still?.(); T.kind = kind; cur = next || make(); if (next) Object.assign(next.root.style, { visibility: '', zIndex: '' }); o.onMount?.(T);
     if (olds) { const nEl = cur.root || host.lastElementChild; nEl.style.position = 'absolute'; nEl.style.left = '0'; nEl.style.top = '0'; nEl.style.zIndex = '2'; const ez = 'cubic-bezier(.7, 0, .2, 1)', ms = 760;
       const an = push === 'under' ? [nEl.animate([], { duration: 1400 })] /* DEC-136: the last table stays until the ending's colours cover it */
         : push === 'gate' ? [nEl.animate([{ translate: '-100% 0' }, { translate: '0 0' }], { duration: ms, easing: ez }), ] /* DEC-111: only the poster moves; the table under it stays where it is */
         : push === 'in' ? [nEl.animate([{ translate: '0 -100%' }, { translate: '0 0' }], { duration: ms, easing: ez }), ]
-        : olds.map(e => e.animate([{ translate: '0 0' }, { translate: '0 100%' }], { duration: ms, easing: ez, fill: 'forwards' })); /* 'out': only the poster moves, as in DEC-111 */
+        : olds.map(e => e.animate([{ translate: '0 0' }, { translate: push === 'away' ? '100% 0' : '0 100%' }] /* GM-38: back to the menu the table slides off to the right, the menu stands still */, { duration: ms, easing: ez, fill: 'forwards' })); /* 'out': only the poster moves, as in DEC-111 */
       Promise.all(an.map(x => x.finished.catch(() => {}))).then(() => { prev?.destroy?.(); olds.forEach(e => e.remove()); nEl.style.zIndex = ''; }); }
+    if (push && D.reduced && !o.preserve) (cur.root || host.lastElementChild)?.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 120 }); /* GM-38: reduced motion fades where the others move */
     cur.begin?.(); return cur; };
   /* a fuel move between plants is kept at once; the rest of the save stays as the phase left it */
   const onSplit = () => { const s = LS.get('gm2-14-save'); if (s) LS.set('gm2-14-save', { ...s, split: C.split }); };
@@ -77,7 +80,7 @@ export function mountGame(host, o = {}) {
     cur?.R?.still?.(); /* one live 3D board at a time: two of them made the iPad drop the page */
     let sc; try { sc = mountScreen(host, screenOpts(C.ES.round, true, afterPoster ? false : undefined)); } catch (e) { console.error(e); return; } /* phase() tries again and can tell the player */
     Object.assign(sc.root.style, { position: 'absolute', left: '0', top: '0', zIndex: '0', visibility: 'hidden' }); host.prepend(sc.root); T.pre = sc; T.preFor = phaseOf(C.ES); }
-  function start() { MODE.classic = (C && cfg ? cfg.mode : LS.get('gm2-14-save')?.cfg?.mode) === 'classic'; swap('start', () => mountStart(host, { still: o.still, prefs, menu: T.played, poster: T.opening, setup: undefined, /* user, 10 Dec: New game always starts at step 1, nothing carried over from the last game */ resume: resumeInfo(), onQuit: () => quit(), onResume: () => { if (C && phaseOf(C.ES) !== 'over' || load()) resume(); }, onPrefs: () => LS.set('gm2-14-prefs', prefs), onPlay: (s) => newGame(s) })); warm(); }
+  function start() { MODE.classic = (C && cfg ? cfg.mode : LS.get('gm2-14-save')?.cfg?.mode) === 'classic'; swap('start', () => mountStart(host, { still: o.still, prefs, menu: T.played, poster: T.opening, setup: undefined, /* user, 10 Dec: New game always starts at step 1, nothing carried over from the last game */ resume: resumeInfo(), onQuit: () => quit(), onResume: () => { if (C && phaseOf(C.ES) !== 'over' || load()) resume(); }, onPrefs: () => LS.set('gm2-14-prefs', prefs), onPlay: (s) => newGame(s) }), T.kind && T.kind !== 'start' ? 'away' : null); warm(); }
   /* the board's shared geometry is built off the main thread, so the home menu answers from the first tap */
   const warm = () => T.warm ??= warmBoard();
   /* Continue goes through the round poster, as a new round does: it answers the tap at once and the table is built behind it */

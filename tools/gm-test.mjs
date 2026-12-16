@@ -18,7 +18,7 @@ const prev = existsSync(OUTF) ? JSON.parse(readFileSync(OUTF, 'utf8')) : {};
 const report = { when: new Date().toISOString(), node: process.version, device: 'desktop headless Chrome (NOT an iPad, NOT Safari)', steps: [], uiResults: prev.uiResults || {} };
 const step = (name, ok, detail) => { report.steps.push({ name, ok, detail }); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  ' + detail : ''}`); };
 
-{ const r = spawnSync('node', ['--test', 'engine/engine.test.mjs', 'engine/maps.test.mjs'], { cwd: SRC, encoding: 'utf8' });
+{ const r = spawnSync('node', ['--test', 'engine/engine.test.mjs', 'engine/maps.test.mjs', 'engine/saves.test.mjs'], { cwd: SRC, encoding: 'utf8' });
   const n = (k) => +(new RegExp(`ℹ ${k} (\\d+)`).exec(r.stdout) || [0, 0])[1];
   step('engine + map rule tests', r.status === 0 && n('fail') === 0 && n('tests') > 0, `${n('pass')}/${n('tests')} pass`); }
 { const r = spawnSync('node', [join(ROOT, 'tools/swmanifest.mjs'), '--check'], { encoding: 'utf8' }); step('service-worker manifest current', r.status === 0, (r.stdout + r.stderr).trim()); }
