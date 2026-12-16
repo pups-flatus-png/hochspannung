@@ -5,6 +5,7 @@ Seeded 2026-12-15 from `../BACKLOG.md` and `HANDOVER.md`; earlier releases are i
 
 | Build | Date | Channel | Contents | Verified |
 |---|---|---|---|---|
+| 1797453124a (source `0770116`, staging commit `1309e0f`) | 2026-12-16 | **staging** | Studio picks of DEC-172: Faltwerk opening, cast slab, company shapes, lit well, plan drawer; keys show their whole text (GM-89); fewer forced layouts (GM-66) | desktop: tests incl. `--ui` on de, opening played through in headless Chrome, live `staging-info.json`; iPad NOT yet |
 | 1797452708a (source `e6b26b2`, staging commit `4233d79`) | 2026-12-16 | **staging** | Fuel market: cash and receipt stay above the rivals; promo auction keeps one size, bidding greyed on rivals’ turns | desktop: tests (without `--ui`), both checked in WebKit before commit, live `version15.js`; iPad NOT yet |
 | 1797450699a (source `27cf0c0`, staging commit `927b79e`) | 2026-12-16 | **staging** | Fuel market: Confirm and Buy nothing no longer go dead after the rivals have bought (the pause before your turn held the turn loop) | desktop: a buy during the pause dropped before and accepted after, Korea and Northern Europe in headless Chrome, live `version15.js`; iPad NOT yet |
 | 1797450334a (source `9bba72e`, staging commit `d63bbb6`) | 2026-12-16 | **staging** | Lines over water run on a cable bridge instead of a strip of land; region names as map lettering (DEC-171) | desktop: tests (without `--ui`) before commit, Northern Europe played in Chrome, live `staging-info.json`; iPad NOT yet |
