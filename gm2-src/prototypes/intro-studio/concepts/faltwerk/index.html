@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Grid Master · Intro, 01 Faltwerk (for review)</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #2a2826; font: 500 13px/1 Barlow, 'Avenir Next', sans-serif; color: #EEEDE8; }
+  body { display: flex; flex-direction: column; }
+  #wrap { flex: 1; position: relative; min-height: 0; }
+  #stage { position: absolute; left: 50%; top: 50%; width: 1180px; height: 820px; overflow: hidden; background: #F7EAE1; }
+  #stage iframe, #stage canvas, #stage video { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; object-fit: cover; }
+  #home, #stage canvas, #stage video { pointer-events: none; }
+  #game { visibility: hidden; }
+  #tap { position: absolute; inset: 0; background: none; border: 0; cursor: pointer; }
+  #bar { display: flex; align-items: center; gap: 8px; padding: 8px max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)); }
+  #bar button { min-height: 44px; min-width: 44px; padding: 0 10px; background: #3a3936; color: inherit; border: 0; font: inherit; cursor: pointer; }
+  #bar button[aria-pressed=true] { background: #F1BE00; color: #161616; }
+  #bar button:focus-visible { outline: 2px solid #F1BE00; }
+  #scrub { flex: 1; min-width: 80px; accent-color: #D7301F; height: 44px; }
+  #time { width: 5.5em; font-variant-numeric: tabular-nums; }
+  #chapters { display: flex; gap: 4px; }
+  #err { position: absolute; inset: auto 0 45% 0; text-align: center; color: #161616; }
+  @media (max-width: 1100px) { #chapters { display: none; } }
+</style>
+<div id="wrap"><div id="stage">
+  <iframe id="home" src="../../../../bauhaus/r15/intro16/home.html" tabindex="-1" aria-hidden="true"></iframe>
+  <video muted playsinline></video>
+  <canvas></canvas>
+  <button id="tap" aria-label="Skip to the home screen, or open the menu"></button>
+  <p id="err" hidden></p>
+</div></div>
+<div id="bar">
+  <button id="play" disabled>Loading</button><button id="replay">Replay</button>
+  <input id="scrub" type="range" min="0" step="0.01" value="0" aria-label="Timeline"><span id="time"></span>
+  <span id="chapters"></span><button id="speed" aria-pressed="false">½ speed</button>
+</div>
+<script type="module">
+/* FALTWERK: the path-traced film up to the red square seated on paper, then the production intro's own grid activation, live. */
+import { createDraw, RW, CX, CY } from '../../../../bauhaus/r15/intro16/draw.js';
+import { ending, makeNet, SNAP, END as LAST } from '../../../../bauhaus/r15/intro16/ending.js';
+const $ = (s) => document.querySelector(s), stage = $('#stage'), canvas = $('canvas'), home = $('#home'), video = $('video');
+const FILM = 17.6, END = FILM + (LAST - SNAP) / 30;
+const fail = (msg) => { $('#err').hidden = false; $('#err').textContent = msg; throw new Error(msg); };
+let dirty = true, t = 0, playing = !matchMedia('(prefers-reduced-motion: reduce)').matches, rate = 1, last = performance.now();
+if (!playing) t = END;
+const q = new URLSearchParams(location.search); if (q.has('t')) { t = +q.get('t'); playing = false; }
+const fit = () => { const r = $('#wrap').getBoundingClientRect(), k = Math.min(r.width / 1180, r.height / 820); stage.style.transform = `translate(-50%, -50%) scale(${k})`;
+  const d = k * Math.min(2, devicePixelRatio || 1); canvas.width = Math.round(1180 * d); canvas.height = Math.round(820 * d); dirty = true; };
+addEventListener('resize', fit); fit();
+/* fetched whole, so scrubbing works on servers without range requests */
+const res = await fetch('faltwerk.mp4'); if (!res.ok) fail('The film file did not load.');
+video.src = URL.createObjectURL(new Blob([await res.arrayBuffer()], { type: 'video/mp4' }));
+const ready = await new Promise((res, rej) => { const t0 = performance.now(), poll = () => home.contentWindow?.homeReady ? res(home.contentWindow) : performance.now() - t0 > 15000 ? rej(new Error('The home screen did not load.')) : setTimeout(poll, 50); poll(); }).catch(e => fail(e.message));
+const d = createDraw(canvas); if (!d) fail('This browser cannot draw the grid activation.');
+/* the original opening has a blue sphere rolling off and a cube that sinks in; here the square is already seated */
+const dp = { ...d, ball() {}, shadow() {}, box: (x, y, w, hh, z, h, ...r) => d.box(x, y, w, hh, z, Math.min(h, 10), ...r) };
+const k = 1180 / RW, net = makeNet(Object.fromEntries(Object.entries(ready.cities()).map(([id, [x, y]]) => [id, [CX + (x - 590) / k, CY + (y - 410) / k]])), ready.edges(), ready.root());
+const span = (x, a, b) => Math.min(1, Math.max(0, (x - a) / (b - a)));
+const paint = () => {
+  const live = t - FILM, f = SNAP + Math.max(0, live) * 30;
+  if (t < FILM) {
+    if (playing && video.paused) { video.currentTime = t; video.play().catch(() => {}); }
+    if (!playing) { video.pause(); if (!video.seeking && Math.abs(video.currentTime - t) > .01) video.currentTime = t; else if (video.seeking) dirty = true; }
+  } else if (!video.paused) video.pause();
+  video.style.opacity = 1 - span(live, .05, .5);
+  canvas.style.opacity = span(live, 0, .3);
+  if (live > 0) { d.begin(); ending(dp, f, net); d.end(null, true); }
+  ready.drive(live > 0 ? f : 0);
+  $('#scrub').value = t; $('#time').textContent = t.toFixed(1) + ' s'; $('#play').textContent = playing ? 'Pause' : t >= END ? 'Play again' : 'Play';
+};
+$('#play').disabled = false; $('#scrub').max = END;
+$('#scrub').oninput = (e) => { t = +e.target.value; playing = false; closeGame(); dirty = true; };
+$('#play').onclick = () => { if (!playing && t >= END) t = 0; playing = !playing; closeGame(); dirty = true; };
+$('#replay').onclick = () => { t = 0; video.currentTime = 0; playing = true; closeGame(); dirty = true; };
+$('#speed').onclick = (e) => { rate = rate === 1 ? .5 : 1; video.playbackRate = rate; e.currentTarget.setAttribute('aria-pressed', rate !== 1); };
+for (const [name, at] of [['Pulse', 0], ['Fold', 5.8], ['Snap', 11], ['Floor', 12.7], ['Grid', FILM]]) {
+  const b = document.createElement('button'); b.textContent = name; b.onclick = () => { t = at; video.currentTime = Math.min(at, FILM); playing = true; closeGame(); dirty = true; }; $('#chapters').append(b);
+}
+/* the finished sheet is playable: the first tap loads the real game behind it, skips its own opening and taps it into the menu */
+let game = null;
+function closeGame() { game?.remove(); game = null; }
+function openMenu() {
+  if (game) return;
+  game = document.createElement('iframe'); game.id = 'game'; game.src = '../../../../game15.html'; stage.append(game);
+  const me = game, t0 = performance.now(), poll = () => {
+    if (game !== me) return;
+    const doc = me.contentDocument, film = doc?.querySelector('.d15-film'), sheet = doc?.querySelector('.d15');
+    film?.contentWindow?.intro?.skip();
+    if (sheet && doc.querySelector('.d15-hint.on')) { me.style.visibility = 'visible'; setTimeout(() => sheet.click(), 60); }
+    else if (performance.now() - t0 > 15000) me.style.visibility = 'visible';
+    else setTimeout(poll, 80);
+  }; poll();
+}
+$('#tap').onclick = () => { if (t < END) { t = END; playing = false; dirty = true; } else openMenu(); };
+addEventListener('keydown', (e) => { if (e.code === 'Space' && e.target === document.body) { e.preventDefault(); $('#play').click(); } });
+window.faltwerk = { seek(v) { t = v; playing = false; dirty = true; }, get t() { return t; } };
+requestAnimationFrame(function tick(now) {
+  if (playing) {
+    /* while the film runs it is the clock, so a slow decode never puts the handoff out of step */
+    if (t < FILM && !video.paused && !video.ended && Math.abs(video.currentTime - t) < .5) t = video.ended ? FILM : video.currentTime;
+    else t = Math.min(END, t + Math.min(now - last, 50) / 1000 * rate);
+    if (t < FILM && video.ended) t = FILM;
+    if (t >= END) playing = false; dirty = true;
+  }
+  last = now; if (dirty) { dirty = false; paint(); }
+  requestAnimationFrame(tick);
+});
+</script>
+</html>

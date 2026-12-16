@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Intro Studio · Three concepts for approval</title>
+<style>
+  @font-face { font-family: 'Barlow'; src: url('../../../fonts/barlow-latin-500-normal.woff2') format('woff2'); font-weight: 500; }
+  @font-face { font-family: 'Barlow'; src: url('../../../fonts/barlow-latin-600-normal.woff2') format('woff2'); font-weight: 600; }
+  :root { --bg: #0E0E0F; --paper: #EEEDE8; --soft: #B3AD9F; --line: #2F2F31; --red: #D7301F; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--paper); font: 500 16px/1.5 'Barlow', 'Avenir Next', sans-serif; -webkit-text-size-adjust: 100%; }
+  ::selection { background: var(--red); color: var(--paper); }
+  body { display: flex; flex-direction: column; min-height: 100%; }
+  nav { display: flex; flex-shrink: 0; align-items: stretch; border-bottom: 1px solid var(--line); padding: 0 max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left)); overflow-x: auto; }
+  button, nav a { min-height: 48px; min-width: 48px; background: none; border: 0; color: var(--soft); font: 600 15px/1 'Barlow', sans-serif; cursor: pointer; text-decoration: none; display: flex; align-items: center; }
+  nav button { padding: 0 18px; border-bottom: 3px solid transparent; border-top: 3px solid transparent; white-space: nowrap; }
+  nav button[aria-selected=true] { color: var(--paper); border-bottom-color: var(--red); }
+  nav a { margin-left: auto; padding: 0 12px; white-space: nowrap; }
+  button:hover, nav a:hover { color: var(--paper); }
+  :focus-visible { outline: 2px solid var(--paper); outline-offset: -4px; }
+  main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 32px; padding: 20px 24px 28px; align-items: start; }
+  figure { margin: 0; }
+  #big { display: block; width: 100%; aspect-ratio: 1600 / 1112; max-height: calc(100vh - 210px); object-fit: contain; background: #050505; cursor: zoom-in; }
+  #strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 12px; }
+  #strip button { flex-direction: column; align-items: stretch; gap: 8px; font-size: 14px; text-align: left; }
+  #strip img { display: block; width: 100%; aspect-ratio: 1600 / 1112; object-fit: cover; opacity: .5; outline: 1px solid var(--line); transition: opacity .25s cubic-bezier(.16,1,.3,1); }
+  #strip button:hover img { opacity: .8; }
+  #strip button[aria-selected=true] { color: var(--paper); }
+  #strip button[aria-selected=true] img { opacity: 1; outline: 2px solid var(--paper); }
+  aside h1 { font: 700 40px/1 Futura, 'Barlow', sans-serif; letter-spacing: -.01em; margin: 6px 0 14px; text-wrap: balance; }
+  aside .idea { font-size: 19px; line-height: 1.4; margin: 0 0 28px; }
+  aside h2 { font: 600 15px/1.2 'Barlow', sans-serif; margin: 22px 0 6px; }
+  aside p { margin: 0; color: var(--soft); max-width: 60ch; }
+  #all { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 20px 24px; }
+  #all img { display: block; width: 100%; aspect-ratio: 1600 / 1112; cursor: zoom-in; }
+  #all b { grid-column: 1 / -1; font: 700 22px/1 Futura, 'Barlow', sans-serif; margin-top: 18px; }
+  [hidden] { display: none !important; }
+  dialog { padding: 0; border: 0; background: #000; max-width: 100vw; max-height: 100vh; width: 100vw; height: 100vh; height: 100dvh; }
+  dialog img { width: 100%; height: 100%; object-fit: contain; display: block; cursor: zoom-out; }
+  @media (max-width: 1000px) { main { grid-template-columns: 1fr; } #big { max-height: none; } }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+<nav role="tablist" aria-label="Concepts" id="tabs"><a href="../index.html">Earlier studies</a></nav>
+<main id="one">
+  <figure><img id="big" src="fold-sculpture.jpg" alt=""><div id="strip" role="tablist" aria-label="Frames"></div></figure>
+  <aside>
+    <h1 id="name"></h1><p class="idea" id="idea"></p>
+    <h2>How it moves</h2><p id="moves"></p>
+    <h2>How it becomes the home screen</h2><p id="home"></p>
+    <h2>Camera and light</h2><p id="cam"></p>
+    <h2>Where it could fail</h2><p id="risk"></p>
+  </aside>
+</main>
+<div id="all" hidden></div>
+<dialog id="zoom"><img src="fold-sculpture.jpg" alt=""></dialog>
+<script>
+const FRAMES = [['sculpture', 'Opening sculpture'], ['docking', 'Magnetic docking'], ['activation', 'Grid activation']];
+const C = [
+  { id: 'fold', name: '01 Faltwerk', idea: 'One folded screen becomes the red square, and then the floor learns the same move.',
+    moves: 'The screen closes bay by bay, like a book of plates, each hinge stopping dead before the next begins. The stack falls on its last hinge; eleven degrees from the floor the magnet takes it and slams it shut. The impact travels outward as floor slabs hinging open, ring after ring, showing the light underneath.',
+    home: 'Behind the wave the slabs fall back closed with their paper side up. The last ring to close leaves the ivory sheet of the home screen, with the red square already standing where Essen is.',
+    cam: 'Starts low and close on the blade, tracks sideways so the bays open and shut against each other, drops to the floor for the slam, then cranes up with the wave. One hard raking light from the left.',
+    risk: 'The most choreography to get right. If the hinges ease softly instead of stopping hard, it turns into paper and loses its weight.' },
+  { id: 'press', name: '02 Gerüst', idea: 'A drop hammer. Architecture is compressed into one red mass and driven into the ground.',
+    moves: 'Inside a black steel frame, the stacked masses slide into each other on rails until only red remains. The carriage descends the guide columns, checks a finger’s width above the socket while the contour lights, then releases. The floor answers in heavy steps, each ring rising higher than the last.',
+    home: 'The steps sink back flush from the outside in and the frame withdraws upward out of shot. Their joints stay lit for a moment as a square grid, which straightens into the German network.',
+    cam: 'A slow vertical rise up the frame from almost floor level, a locked-off wide for the drop so the fall is felt, then a long pull back to three-quarter. A single high key, like a factory skylight.',
+    risk: 'The most monumental and the most severe. It can read as machinery before it reads as Bauhaus, and it is the least playful of the three.' },
+  { id: 'fuge', name: '03 Fuge', idea: 'A joint that solves itself. Six beams lock into a red square, and the square switches on a country.',
+    moves: 'The beams slide home one axis at a time around the red core, each arrival turning the whole knot a few degrees. The closed joint flattens into a square of interlocking bars, tips over its front edge and is snatched into the socket. Current runs through inlaid conductors city by city, and each city stands up as it is reached.',
+    home: 'This one is already the home screen. The last frame is the real German network on paper: the camera only has to finish rising to plan view while the cities settle flat.',
+    cam: 'A quarter orbit around the knot on a long lens, a close side angle on the closing wedge for the snap, then one unbroken rise to top-down. Dark for the object, daylight by the time the map appears.',
+    risk: 'The opening is the most familiar of the three as a shape. Its quality depends on the beams moving with real friction and timing.' },
+];
+let c = 0, f = 0, all = false;
+const $ = (s) => document.querySelector(s), tabs = $('#tabs'), zoom = $('#zoom');
+const src = (i, j) => `${C[i].id}-${FRAMES[j][0]}.jpg`;
+const open = (s) => { zoom.firstElementChild.src = s; zoom.showModal(); };
+[...C.map(x => x.name), 'All nine'].forEach((label, i) => {
+  const b = document.createElement('button'); b.role = 'tab'; b.textContent = label;
+  b.onclick = () => { all = i === C.length; if (!all) { c = i; f = 0; } show(); };
+  tabs.insertBefore(b, tabs.lastElementChild);
+});
+FRAMES.forEach(([, label], j) => {
+  const b = document.createElement('button'); b.role = 'tab'; b.innerHTML = `<img src="${src(0, j)}" alt="">${label}`;
+  b.onclick = () => { f = j; show(); }; $('#strip').append(b);
+});
+$('#all').innerHTML = C.map((x, i) => `<b>${x.name}</b>` + FRAMES.map(([, l], j) => `<img src="${src(i, j)}" alt="${x.name}: ${l}">`).join('')).join('');
+$('#all').onclick = (e) => { if (e.target.tagName === 'IMG') open(e.target.src); };
+function show() {
+  tabs.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-selected', all ? i === C.length : i === c));
+  $('#one').hidden = all; $('#all').hidden = !all;
+  const x = C[c];
+  $('#big').src = src(c, f); $('#big').alt = `${x.name}: ${FRAMES[f][1]}`;
+  document.querySelectorAll('#strip button').forEach((b, j) => { b.setAttribute('aria-selected', j === f); b.querySelector('img').src = src(c, j); });
+  for (const k of ['name', 'idea', 'moves', 'home', 'cam', 'risk']) $('#' + k).textContent = x[k];
+}
+$('#big').onclick = () => open($('#big').src);
+zoom.onclick = () => zoom.close();
+addEventListener('keydown', (e) => {
+  if (all || zoom.open || !/Arrow(Left|Right)/.test(e.key)) return;
+  f = (f + (e.key === 'ArrowRight' ? 1 : 2)) % 3; show();
+});
+const h = +location.hash.slice(1); if (h >= 1 && h <= 3) c = h - 1;
+show();
+</script>
+</html>

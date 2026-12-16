@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Grid Master · Intro 04 round 2, Night (prototype)</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #2a2826; font: 500 13px/1 Barlow, 'Avenir Next', sans-serif; color: #EEEDE8; }
+  body { display: flex; flex-direction: column; }
+  #wrap { flex: 1; position: relative; min-height: 0; }
+  #stage { position: absolute; left: 50%; top: 50%; width: 1180px; height: 820px; overflow: hidden; background: #F7EAE1; }
+  #stage iframe, #stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  #home, canvas { pointer-events: none; }
+  #game { visibility: hidden; }
+  #tap { position: absolute; inset: 0; background: none; border: 0; cursor: pointer; }
+  #bar { display: flex; align-items: center; gap: 8px; padding: 8px max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)); }
+  #bar button { min-height: 44px; min-width: 44px; padding: 0 10px; background: #3a3936; color: inherit; border: 0; font: inherit; cursor: pointer; }
+  #bar button[aria-pressed=true] { background: #F1BE00; color: #161616; }
+  #bar button:focus-visible { outline: 2px solid #F1BE00; }
+  #scrub { flex: 1; min-width: 80px; accent-color: #D7301F; height: 44px; }
+  #time { width: 5.5em; font-variant-numeric: tabular-nums; }
+  #chapters { display: flex; gap: 4px; }
+  #err { position: absolute; inset: auto 0 45% 0; text-align: center; color: #161616; }
+  @media (max-width: 1100px) { #chapters { display: none; } }
+</style>
+<div id="wrap"><div id="stage">
+  <iframe id="home" src="../../bauhaus/r15/intro16/home.html" tabindex="-1" aria-hidden="true"></iframe>
+  <canvas></canvas>
+  <button id="tap" aria-label="Skip to the home screen, or open the menu"></button>
+  <p id="err" hidden></p>
+</div></div>
+<div id="bar">
+  <button id="play">Pause</button><button id="replay">Replay</button>
+  <input id="scrub" type="range" min="0" step="0.01" value="0" aria-label="Timeline"><span id="time"></span>
+  <span id="chapters"></span><button id="speed" aria-pressed="false">½ speed</button>
+</div>
+<script type="module">
+import { createGL } from './gl.js';
+import { frame, buildNet, homeFrame, canvasAlpha, END, CHAPTERS } from './film.js';
+const $ = (s) => document.querySelector(s), stage = $('#stage'), canvas = $('canvas'), home = $('#home');
+const fit = () => { const r = $('#wrap').getBoundingClientRect(), k = Math.min(r.width / 1180, r.height / 820); stage.style.transform = `translate(-50%, -50%) scale(${k})`;
+  const d = k * Math.min(2, devicePixelRatio || 1); canvas.width = Math.round(1180 * d); canvas.height = Math.round(820 * d); dirty = true; };
+let dirty = true, t = 0, playing = !matchMedia('(prefers-reduced-motion: reduce)').matches, rate = 1, last = performance.now();
+if (!playing) t = END;
+const q = new URLSearchParams(location.search); if (q.has('t')) { t = +q.get('t'); playing = false; }
+addEventListener('resize', fit); fit();
+const ready = await new Promise((res, rej) => { const t0 = performance.now(), poll = () => home.contentWindow?.homeReady ? res(home.contentWindow) : performance.now() - t0 > 15000 ? rej(new Error('The home screen did not load.')) : setTimeout(poll, 50); poll(); });
+let R; try { R = createGL(canvas); } catch (err) { $('#err').hidden = false; $('#err').textContent = err.message; t = END; ready.drive(800); throw err; }
+const net = buildNet(ready);
+const paint = () => {
+  const a = canvasAlpha(t); canvas.style.opacity = a;
+  if (a > 0) frame(R, t, net, 1180 / 820);
+  ready.drive(homeFrame(t));
+  $('#scrub').value = t; $('#time').textContent = t.toFixed(1) + ' s'; $('#play').textContent = playing ? 'Pause' : t >= END ? 'Play again' : 'Play';
+};
+$('#scrub').max = END;
+$('#scrub').oninput = (e) => { t = +e.target.value; playing = false; closeGame(); dirty = true; };
+$('#play').onclick = () => { if (!playing && t >= END) t = 0; playing = !playing; closeGame(); dirty = true; };
+$('#replay').onclick = () => { t = 0; playing = true; closeGame(); dirty = true; };
+$('#speed').onclick = (e) => { rate = rate === 1 ? .5 : 1; e.currentTarget.setAttribute('aria-pressed', rate !== 1); };
+for (const [name, at] of CHAPTERS) { const b = document.createElement('button'); b.textContent = name; b.onclick = () => { t = at; playing = true; closeGame(); }; $('#chapters').append(b); }
+/* the finished sheet is playable: the first tap loads the real game behind it, skips its own opening and taps it into the menu */
+let game = null;
+function closeGame() { game?.remove(); game = null; }
+function openMenu() {
+  if (game) return;
+  game = document.createElement('iframe'); game.id = 'game'; game.src = '../../game15.html'; stage.append(game);
+  const me = game, t0 = performance.now(), poll = () => {
+    if (game !== me) return;
+    const doc = me.contentDocument, film = doc?.querySelector('.d15-film'), sheet = doc?.querySelector('.d15');
+    film?.contentWindow?.intro?.skip();
+    if (sheet && doc.querySelector('.d15-hint.on')) { me.style.visibility = 'visible'; setTimeout(() => sheet.click(), 60); }
+    else if (performance.now() - t0 > 15000) me.style.visibility = 'visible';
+    else setTimeout(poll, 80);
+  }; poll();
+}
+$('#tap').onclick = () => { if (t < END) { t = END; playing = false; dirty = true; } else openMenu(); };
+addEventListener('keydown', (e) => { if (e.code === 'Space' && e.target === document.body) { e.preventDefault(); $('#play').click(); } });
+window.intro04 = { seek(v) { t = v; playing = false; paint(); }, get t() { return t; } };
+requestAnimationFrame(function tick(now) {
+  if (playing) { t = Math.min(END, t + Math.min(now - last, 50) / 1000 * rate); if (t >= END) playing = false; dirty = true; }
+  last = now; if (dirty) { dirty = false; paint(); }
+  requestAnimationFrame(tick);
+});
+</script>
+</html>
