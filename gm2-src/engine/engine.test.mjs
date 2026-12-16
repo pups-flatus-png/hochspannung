@@ -251,3 +251,10 @@ test('Founders hooks (GM-61): absent means unchanged, each one reaches its rule'
   assert.equal(run({ income: () => 7 }, e => e.type === 'IncomePaid').income, 7);
   let called = 0; run({ tieBreak: () => { called++; return 0; } }, e => e.type === 'RoundStarted' && e.round === 3); assert.ok(called > 0);
 });
+test('search AI: no peeking — the move does not depend on the deck order or the dice', async () => {
+  const { createSearch } = await import('../bauhaus/r15/ai15.js');
+  let S = until(E.newGame({ seed: 7, players: [0, 1, 2].map(() => ({ ai: 'expert' })) }), s => s.round === 4 && s.fsm === ST.BUILD);
+  const X = createSearch(E, { expert: { k: 4, margin: .03 } }), pid = E.actor(S), a = X.decide(S, pid);
+  assert.ok(E.validate(S, a).ok);
+  assert.deepEqual(X.decide({ ...S, rng: S.rng + 99, deck: S.deck.slice().reverse() }, pid), a);
+});

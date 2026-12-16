@@ -2,8 +2,8 @@
    node engine/aibench.mjs [games=200] [level=expert | new:old, e.g. expert:hard] [baseline=-] [maps=de,fr,... | all] [players=2,3,4,5,6]
    Each seed is played twice with the seats' owners swapped, so seat order, personas and odd tables cancel out. Every AI action is
    validated first: one illegal move fails the run (exit 1). Win rate 0.50 = equally strong; ± is the 95 % interval over the pairs.
-   Baseline: a path to an ai15.js copy (e.g. from `git show <commit>:…/ai15.js`), '=' today's file, or '-' today's file without the
-   round-16 `plan` blocks (DEC-055). Env: AI_NEW=<path> challenger file (default today's ai15.js), JOBS=<threads>, SEED=<offset>.
+   Baseline: a path to an ai15.js copy (e.g. from `git show <commit>:…/ai15.js`), '=' today's file, or '-' today's heuristics without
+   the search. Env: AI_NEW=<path> challenger file (default today's ai15.js), JOBS=<threads>, SEED=<offset>.
    A file that exports createSearch(E) plays through search.decide, as the game's worker does. */
 import { createEngine, ST } from './engine.js';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
@@ -21,7 +21,7 @@ if (isMainThread) {
     writeFileSync(f, tf(readFileSync(path, 'utf8')).replace(/'\.\.\/\.\.\/engine\/engine\.js'/g, JSON.stringify(fileURLToPath(new URL('./engine.js', import.meta.url))))); return f; };
   const today = fileURLToPath(new URL('ai15.js', r15));
   const files = { new: copy(resolve(process.env.AI_NEW || today), 'new.mjs'),
-    old: copy(BASE === '-' || BASE === '=' ? today : resolve(BASE), 'old.mjs', BASE === '-' ? (s) => s.replace(/, plan: \{[^}]*\}/g, '') : undefined) };
+    old: copy(BASE === '-' || BASE === '=' ? today : resolve(BASE), 'old.mjs', BASE === '-' ? (s) => s.replace('export function createSearch', 'function createSearch') : undefined) };
   const jobs = Array.from({ length: +N }, (_, g) => { const pair = g >> 1;
     return { g, pair, n: counts[pair % counts.length], map: maps[Math.floor(pair / counts.length) % maps.length], seed: 9001 + (+process.env.SEED || 0) + pair * 7919 }; });
   const out = [], t0 = Date.now(); let next = 0;
