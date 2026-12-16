@@ -5,6 +5,7 @@ Seeded 2026-12-15 from `../BACKLOG.md` and `HANDOVER.md`; earlier releases are i
 
 | Build | Date | Channel | Contents | Verified |
 |---|---|---|---|---|
+| 1797417535a (source `7afad6d`, staging commit `7054f77`) | 2026-12-16 | **staging** | Decision Studio picks: GM-75, 77, 67, 69, 38, 07, 59 (DEC-164); also the fixes in `ff27ecb` | desktop: tests (`--ui` on de, ind, na before the version bump), live `staging-info.json` shows the build; iPad NOT yet |
 | 1797409982a (source `5c28e27`, staging commit `d275925`) | 2026-12-16 | **staging** | Map selection: each map rule unfolds from its own chip (GM-78, DEC-162) | desktop: tests incl. `--ui`, live `staging-info.json` shows the build; iPad NOT yet |
 | 1797403846a (source `49b1d55`, staging commit `5084a69`) | 2026-12-16 | **staging** | GM-35, 36, 37, 43, 48, 68, 70, 71, 72, 73, 74, 78, 80 (DEC-159) | desktop: full test incl. `--ui --maps all` before the bump, tests again after it, live `staging-info.json` shows the build; iPad NOT yet |
 | 1797329123a (source `5bede0c`, staging commit `6e22aad`) | 2026-12-15 | **staging**, first publication | Production game plus unpublished commits `5e49aa5`, `9ad2dba` and the new service worker | desktop only (headless Chrome; live URL loads, `stg:` saves, `gm2s15-` cache); iPad and Safari NOT yet |
