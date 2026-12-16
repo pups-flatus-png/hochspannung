@@ -5,6 +5,7 @@ Seeded 2026-12-15 from `../BACKLOG.md` and `HANDOVER.md`; earlier releases are i
 
 | Build | Date | Channel | Contents | Verified |
 |---|---|---|---|---|
+| 1797403846a (source `49b1d55`, staging commit `5084a69`) | 2026-12-16 | **staging** | GM-35, 36, 37, 43, 48, 68, 70, 71, 72, 73, 74, 78, 80 (DEC-159) | desktop: full test incl. `--ui --maps all` before the bump, tests again after it, live `staging-info.json` shows the build; iPad NOT yet |
 | 1797329123a (source `5bede0c`, staging commit `6e22aad`) | 2026-12-15 | **staging**, first publication | Production game plus unpublished commits `5e49aa5`, `9ad2dba` and the new service worker | desktop only (headless Chrome; live URL loads, `stg:` saves, `gm2s15-` cache); iPad and Safari NOT yet |
 | 1797329123a | 2026-12-15 | production (live matches `main`) | Opening falls back after 3.5 s; China card width | desktop |
 | 1797274872a | 2026-12-14 | production | Fuel screen on one grid (DEC-144, GM-45) | desktop |
