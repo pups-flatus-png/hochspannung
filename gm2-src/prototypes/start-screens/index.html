@@ -1,0 +1,102 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Grid Master · five start screens</title>
+<!-- Five static start-screen studies for review; not loaded by the game. ?n=1…5 shows one full size, no parameter shows all. -->
+<style>
+  body { margin: 0; background: #2b2b2b; font-family: Futura, 'Jost', 'Century Gothic', sans-serif; }
+  svg { display: block; width: 100%; height: auto; }
+  .all { max-width: 1180px; margin: 0 auto; padding: 24px; display: grid; gap: 40px; }
+  .all figure { margin: 0; } .all figcaption { color: #EEEDE8; font-size: 15px; letter-spacing: .14em; text-transform: uppercase; padding-top: 12px; }
+  .one figcaption { display: none; } .one figure { margin: 0; }
+</style>
+<main></main>
+<script type="module">
+import { GERMANY as DE } from '../../bauhaus/r15/mapdata.js';
+const P = '#EEEDE8', K = '#161616', R = '#D7301F', B = '#24587F', Y = '#F1BE00';
+const pts = DE.land.flat(), xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+const x0 = Math.min(...xs), y0 = Math.min(...ys), mw = Math.max(...xs) - x0, mh = Math.max(...ys) - y0;
+function map(x, y, h) {
+  const s = h / mh, p = (a, b) => [+(x + (a - x0) * s).toFixed(1), +(y + (b - y0) * s).toFixed(1)];
+  const at = Object.fromEntries(DE.cities.map(c => [c.id, p(c.x, c.y)]));
+  return { w: mw * s, at, cities: DE.cities.map(c => [at[c.id], c]),
+    land: DE.land.map(pl => 'M' + pl.map(([a, b]) => p(a, b)).join('L') + 'Z').join(''),
+    net: DE.edges.map(([a, b]) => `M${at[a]}L${at[b]}`).join(''),
+    essen: at[(DE.cities.find(c => c.name === 'Essen') || DE.cities[0]).id] };
+}
+const sq = ([x, y], r, f, a = '') => `<rect x="${x - r}" y="${y - r}" width="${2 * r}" height="${2 * r}" fill="${f}" ${a}/>`;
+const t = (x, y, size, s, f = K, a = '') => `<text x="${x}" y="${y}" font-size="${size}" fill="${f}" font-weight="700" ${a}>${s}</text>`;
+const sp = (n) => `letter-spacing="${n}"`;
+const svg = (bg, body) => `<svg viewBox="0 0 1180 820" font-family="Futura, Jost, sans-serif"><rect width="1180" height="820" fill="${bg}"/>${body}</svg>`;
+
+function bayer() {
+  const m = map(590, 110, 600);
+  return svg(P, `
+    <rect x="80" y="70" width="400" height="22" fill="${K}"/>
+    ${t(72, 280, 196, 'grid', K, sp(-6))}${t(72, 445, 196, 'master', K, `textLength="470" lengthAdjust="spacingAndGlyphs"`)}
+    <rect x="80" y="500" width="470" height="6" fill="${R}"/>
+    ${t(80, 550, 25, 'bauen. verbinden. versorgen.', K, 'style="font-weight:500"')}
+    <path d="${m.land}" fill="${R}"/><path d="${m.net}" stroke="${P}" stroke-width="2.5" fill="none"/>
+    ${m.cities.map(([p]) => sq(p, 6, P)).join('')}${sq(m.essen, 16, K)}
+    <rect x="80" y="650" width="300" height="88" fill="${K}"/>${t(110, 708, 40, 'start', P)}<path d="M320 694h34m-13 -14l14 14l-14 14" stroke="${P}" stroke-width="6" fill="none"/>`);
+}
+function moholy() {
+  const m = map(560, 90, 620);
+  return svg(P, `
+    <path d="M0 610L1180 40V250L0 820Z" fill="${B}"/>
+    <circle cx="830" cy="380" r="330" fill="${Y}"/>
+    <path d="${m.land}" fill="none" stroke="${K}" stroke-width="2.5"/><path d="${m.net}" stroke="${K}" stroke-width="1.6" fill="none"/>
+    ${m.cities.map(([p]) => sq(p, 5.5, P, `stroke="${K}" stroke-width="2"`)).join('')}
+    <circle cx="${m.essen[0]}" cy="${m.essen[1]}" r="58" fill="none" stroke="${R}" stroke-width="5"/>${sq(m.essen, 17, R)}
+    <path d="M0 ${m.essen[1] + 250}L${m.essen[0]} ${m.essen[1]}" stroke="${R}" stroke-width="5"/>
+    ${t(74, 172, 112, 'GRID', K, sp(8))}${t(74, 274, 112, 'MASTER', K, sp(8))}
+    <g transform="translate(905 712) rotate(-25.8)"><rect width="250" height="72" fill="${K}"/>${t(125, 49, 32, 'START', P, `text-anchor="middle" ${sp(8)}`)}</g>`);
+}
+function schmidt() {
+  const m = map(590 - map(0, 0, 410).w / 2, 205, 410);
+  return svg(P, `
+    <g transform="rotate(-45 590 410)">
+      <rect x="90" y="300" width="1000" height="220" fill="${K}"/>
+      <rect x="480" y="-160" width="220" height="1140" fill="${R}"/>
+      ${t(96, 443, 90, 'GRID', P, `textLength="232" lengthAdjust="spacingAndGlyphs"`)}${t(852, 430, 58, 'MASTER', P, `textLength="232" lengthAdjust="spacingAndGlyphs"`)}
+    </g>
+    <circle cx="590" cy="410" r="252" fill="${P}" stroke="${K}" stroke-width="14"/>
+    <path d="${m.land}" fill="none" stroke="${K}" stroke-width="2.2"/><path d="${m.net}" stroke="${K}" stroke-width="1.5" fill="none"/>
+    ${m.cities.map(([p]) => sq(p, 5, K)).join('')}${sq(m.essen, 15, R)}
+    <circle cx="1045" cy="690" r="86" fill="${B}"/>${t(1045, 701, 30, 'START', P, `text-anchor="middle" ${sp(5)}`)}
+    ${t(64, 394, 19, 'BAUEN', K, sp(7))}${t(64, 426, 19, 'VERBINDEN', K, sp(7))}${t(64, 458, 19, 'VERSORGEN', K, sp(7))}`);
+}
+function josef() {
+  const m = map(0, 0, 330), c = 590 - m.w / 2, n = map(c, 252, 330);
+  return svg(P, `
+    <rect x="230" y="30" width="720" height="720" fill="${B}"/>
+    <rect x="302" y="138" width="576" height="576" fill="${R}"/>
+    <rect x="374" y="210" width="432" height="432" fill="${Y}"/>
+    <path d="${n.land}" fill="${P}"/><path d="${n.net}" stroke="${K}" stroke-width="1.3" fill="none"/>
+    ${n.cities.map(([p]) => sq(p, 4, K)).join('')}${sq(n.essen, 12, R, `stroke="${K}" stroke-width="3"`)}
+    ${t(590, 109, 52, 'GRID MASTER', P, `text-anchor="middle" ${sp(22)} style="font-weight:500"`)}
+    ${t(590, 800, 24, 'START', K, `text-anchor="middle" ${sp(14)}`)}
+    <path d="M430 792h62m196 0h62" stroke="${K}" stroke-width="2"/>`);
+}
+function anni() {
+  const m = map(578, 92, 620), C = 40, cell = [], cols = [K, P, R, P, K, B, P, Y, K, P];
+  for (let i = 0; i < 12; i++) for (let j = 0; j < 21; j++) {
+    const k = (i * 7 + j * 3 + (i * j) % 5) % 10, h = (i + j) % 2;
+    cell.push(`<rect x="${i * C + (h ? 0 : 4)}" y="${j * C + (h ? 4 : 0)}" width="${h ? C : C - 8}" height="${h ? C - 8 : C}" fill="${cols[k]}"/>`);
+  }
+  return svg(P, `
+    <rect width="480" height="820" fill="#D9D7CF"/>${cell.join('')}
+    <rect x="40" y="240" width="400" height="300" fill="${P}" stroke="${K}" stroke-width="3"/>
+    ${t(76, 352, 92, 'GRID', K, sp(12))}${t(76, 446, 92, 'MASTER', K, `textLength="328" lengthAdjust="spacingAndGlyphs"`)}
+    <rect x="76" y="482" width="80" height="12" fill="${R}"/>
+    <path d="${m.land}" fill="none" stroke="${K}" stroke-width="1.6"/>
+    <path d="${m.net}" stroke="${K}" stroke-width="7" fill="none"/><path d="${m.net}" stroke="${P}" stroke-width="3.6" fill="none"/>
+    ${m.cities.map(([p], i) => sq(p, 9, [Y, B, K, R][i % 4], `stroke="${K}" stroke-width="2"`)).join('')}${sq(m.essen, 19, R, `stroke="${K}" stroke-width="4"`)}
+    <rect x="920" y="720" width="216" height="64" fill="${K}"/>${t(1028, 764, 28, 'START', P, `text-anchor="middle" ${sp(9)}`)}`);
+}
+
+const all = [['1 · Universal', 'after Herbert Bayer', bayer], ['2 · Diagonale', 'after László Moholy-Nagy', moholy], ['3 · Achsenkreuz', 'after Joost Schmidt, 1923', schmidt], ['4 · Quadrat', 'after Josef Albers', josef], ['5 · Gewebe', 'after Anni Albers', anni]];
+const n = +new URLSearchParams(location.search).get('n'), main = document.querySelector('main');
+main.className = n ? 'one' : 'all';
+main.innerHTML = all.filter((_, i) => !n || i === n - 1).map(([a, b, f]) => `<figure>${f()}<figcaption>${a} <span style="opacity:.6">· ${b}</span></figcaption></figure>`).join('');
+</script>
