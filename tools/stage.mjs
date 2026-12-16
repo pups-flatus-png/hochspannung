@@ -27,7 +27,8 @@ const files = [...new Set([...sandbox.self.GM2_FILES, 'sw15.js', 'sw-manifest15.
 
 /* allowlist: runtime file types only, and never private or development material, whatever the crawler found */
 const OK_EXT = /\.(html|js|mjs|css|json|webmanifest|png|jpe?g|webp|svg|woff2?|ico)$/i, DENY = /(^|\/)(_private|references|prototypes|shots|refs|reviews|tests|design-system|mission-control|graphify-out|\.codegraph|\.stage)(\/|$)|\.(md|mp4|mov|mjs\.map)$/i;
-const bad = files.filter((f) => !OK_EXT.test(f) || DENY.test(f));
+const FILM = 'bauhaus/r15/intro16/faltwerk.mp4'; // the opening film (DEC-172): the one video that ships
+const bad = files.filter((f) => f !== FILM && (!OK_EXT.test(f) || DENY.test(f)));
 if (bad.length) throw new Error('refusing to stage non-runtime files: ' + bad.slice(0, 5).join(', '));
 
 /* only ever clear a folder that is our own previous output, or a fresh clone with nothing but .git and a README */

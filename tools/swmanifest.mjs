@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 const SRC = resolve(dirname(fileURLToPath(import.meta.url)), '../gm2-src');
 const OUT = join(SRC, 'sw-manifest15.js');
 const ENTRIES = ['game15.html', 'bauhaus15.html', 'manifest15.webmanifest', 'version15.js'];
-const EXT = /\.(?:m?js|css|json|woff2?|png|jpe?g|svg|webmanifest|html)$/i;
+const EXT = /\.(?:m?js|css|json|woff2?|png|jpe?g|svg|webmanifest|html|mp4)$/i;
 const seen = new Set();
 
 const norm = (p) => relative(SRC, p).split('\\').join('/');
