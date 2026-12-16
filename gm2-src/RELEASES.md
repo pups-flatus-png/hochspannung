@@ -5,6 +5,7 @@ Seeded 2026-12-15 from `../BACKLOG.md` and `HANDOVER.md`; earlier releases are i
 
 | Build | Date | Channel | Contents | Verified |
 |---|---|---|---|---|
+| 1797422052a (source `db36a86`, staging commit `d2f3658`) | 2026-12-16 | **staging** | Round summary: plant numbers and fuel costs survive reopening a game | desktop: save round-trip check, live `staging-info.json`; iPad NOT yet |
 | 1797421668a (source `9d51e60`, staging commit `38e72eb`) | 2026-12-16 | **staging** | Turn-change wipe removed, fixes the flickering desk (DEC-167) | desktop: syntax check, live `staging-info.json`; iPad NOT yet |
 | 1797419964a (source `d5938fc`, staging commit `5c4eaa5`) | 2026-12-16 | **staging** and production (production from `6423ae9`) | Korea fuel markets in the vertical design (DEC-165); quiet rival colours reverted (DEC-166) | desktop: tests, live `staging-info.json` and production `version15.js` show the build; iPad NOT yet |
 | 1797417535a (source `7afad6d`, staging commit `7054f77`) | 2026-12-16 | **staging** | Decision Studio picks: GM-75, 77, 67, 69, 38, 07, 59 (DEC-164); also the fixes in `ff27ecb` | desktop: tests (`--ui` on de, ind, na before the version bump), live `staging-info.json` shows the build; iPad NOT yet |
