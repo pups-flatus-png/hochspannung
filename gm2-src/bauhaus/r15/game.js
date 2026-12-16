@@ -35,11 +35,11 @@ export function mountGame(host, o = {}) {
   if (prefs.motion === 'reduced') D.reduced = true;
   setLang(prefs.lang);
   if (['cream', 'tone', 'color'].includes(prefs.map)) MAP.style = prefs.map; /* round 13 (q06): map style lives in Settings */
-  const save = () => { if (C && cfg && phaseOf(C.ES) !== 'over') LS.set('gm2-14-save', { v: 1, cfg, ES: C.ES, split: C.split, log: tally() }); };
+  const save = () => { if (C && cfg && phaseOf(C.ES) !== 'over') LS.set('gm2-14-save', { v: 1, cfg, ES: C.ES, split: C.split, log: tally(), init: C.init, acts: C.acts /* GM-58: a game is its first state plus its moves */ }); };
   /* the game's record for the ending (DEC-136): only what it counts, so it survives a reload without growing the save much */
   const tally = () => C.log.map(L => ({ round: L.round, ev: (L.ev || []).filter(e => /^(IncomePaid|ResourcesBought|CityConnected|PlantWon)$/.test(e.type)).map(({ type, pid, income, got, price }) => ({ type, pid, income, got, price })) })).filter(L => L.ev.length);
   const load = () => { const s = LS.get('gm2-14-save'); if (!s?.ES || !s.cfg || s.v !== 1) return false;
-    try { cfg = s.cfg; C = createController({ players: s.ES.players.length, humans: s.ES.players.filter(p => !p.ai).map(p => p.id), seed: s.ES.seed, level: cfg.level }); C.ES = s.ES; C.log = s.log || []; storeView(C, s.split || {}); C.lastSeen = { ...C.ES.resMarket }; T.mode = cfg.mode; MODE.classic = cfg.mode !== 'founders'; return phaseOf(C.ES) !== 'over'; }
+    try { cfg = s.cfg; C = createController({ players: s.ES.players.length, humans: s.ES.players.filter(p => !p.ai).map(p => p.id), seed: s.ES.seed, level: cfg.level }); C.ES = s.ES; C.log = s.log || []; C.init = s.init || null; C.acts = s.init && s.acts || null; /* older saves cannot be replayed */ storeView(C, s.split || {}); C.lastSeen = { ...C.ES.resMarket }; T.mode = cfg.mode; MODE.classic = cfg.mode !== 'founders'; return phaseOf(C.ES) !== 'over'; }
     catch { C = null; LS.del('gm2-14-save'); return false; } };
   const resumeInfo = () => { let ES = C && phaseOf(C.ES) !== 'over' ? C.ES : LS.get('gm2-14-save')?.ES; if (!ES) return null;
     const me = ES.players[0], rk = C ? C.E.queries.rankPlayers(ES) : ES.players.map(p => p.id).sort((a, b) => ES.players[b].cities.length - ES.players[a].cities.length || ES.players[b].money - ES.players[a].money);
@@ -87,7 +87,7 @@ export function mountGame(host, o = {}) {
     const H = Math.max(1, Math.min(cos.length, s.humans || 1)); /* DEC-086 hot-seat: the first H seats are people */
     C = storeView(createController({ players: cos.length, humans: Array.from({ length: H }, (_, i) => i), seed, level: s.level })); T.recorded = false;
     C.ES = C.E.newGame({ seed, promos: Array.isArray(s.promos) ? s.promos : s.promos ? Object.keys(PROMOS) : undefined /* DEC-074: a chosen subset; true from older saves means all */, regions: s.regions?.length ? s.regions.slice() : undefined, players: cos.map((co, i) => ({ name: CO_BH[co].name, co, ai: i >= H ? s.level : null })) });
-    { const x = scenOf(s.scenario); if (x?.setup) C.ES = x.setup(C.ES); } /* DEC-086: a scenario may change the start */
+    { const x = scenOf(s.scenario); if (x?.setup) C.ES = x.setup(C.ES); } /* DEC-086: a scenario may change the start */ C.init = structuredClone(C.ES); C.acts = []; /* GM-58 */
     T.mode = s.mode; save(); round(); }
   function round(at) { const fromTable = !!T.kind; /* from the menu too: every round poster comes from the top */ T.played = true; let ready; const built = new Promise(r => { ready = r; });
     swap('round', () => mountMoment(host, 'round', { C, at, auto: !!prefs.auto, ready: built, onDone: () => phase(true) }), fromTable ? 'in' : null);
@@ -102,7 +102,7 @@ export function mountGame(host, o = {}) {
   function fail() { if (!C || host.querySelector('.fl20')) return; save(); const g = document.createElement('div'); g.className = 'bh3 bh4 fl20'; g.setAttribute('role', 'alertdialog'); g.setAttribute('aria-label', 'The table stopped');
     g.innerHTML = `<div><span class="lbl">Round ${C.ES.round}</span><h2>The table stopped</h2><p>Your game is saved. Try again, or let the computer make this one move.</p><button class="btn go">Try again</button><button class="btn ghost">Make this move for me</button></div>`;
     const [again, move] = g.querySelectorAll('button'); again.onclick = () => { g.remove(); phase(true); };
-    move.onclick = () => { g.remove(); C.ES = C.E.apply(C.ES, createAI(C.E).decide(C.ES, C.E.actor(C.ES))).state; C.ES.round !== T.r0 && phaseOf(C.ES) !== 'over' ? round() : next(); }; host.appendChild(g); again.focus({ preventScroll: true }); }
+    move.onclick = () => { g.remove(); const a = createAI(C.E).decide(C.ES, C.E.actor(C.ES)); C.ES = C.E.apply(C.ES, a).state; C.acts?.push(a); C.ES.round !== T.r0 && phaseOf(C.ES) !== 'over' ? round() : next(); }; host.appendChild(g); again.focus({ preventScroll: true }); }
   function quit() { C = null; LS.del('gm2-14-save'); T.played = true; start(); }
   function next() { if (phaseOf(C.ES) === 'over') win(); else phase(); }
   function win() { if (!T.recorded) { T.recorded = true; record(); } swap('win', () => mountEnding(host, { C, level: LEVELS.find(l => l[0] === cfg?.level)?.[1], scen: cfg?.scenario ? T.scenRes : null, onAgain: () => { C = null; T.recorded = false; start(); } }), T.kind && T.kind !== 'start' && T.kind !== 'win' ? 'under' : null); }

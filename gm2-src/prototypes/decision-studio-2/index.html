@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Grid Master Decision Studio · 16 Dec</title>
+<meta name="claude:search" content="Decision sheet for a digital power-grid board game: eleven open design and product questions, each with three options, a playable preview, trade-offs and a recommendation. Pick one per question, add a note, then confirm. Bauhaus look: paper, ink, red, yellow, blue.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700&family=Jost:wght@700&display=swap">
+<style>
+/* GM2 Decision Studio. One question at a time: a large stage, three options beside it. Light only on purpose: the game's own paper.
+   Nothing here is imported by the game. Board previews are renders of the real board, made in a scratch copy. */
+:root { --paper:#EEEDE8; --paper2:#E3E0D7; --paper3:#D5D1C6; --grey:#5F5B54; --ink:#161616; --white:#FFF; --red:#D7301F; --yellow:#F1BE00; --blue:#1E4D9F; --sea:#24587F; --green:#1D7F55; --brown:#7A4A2A;
+  --f-d:Futura,'Jost','Century Gothic',sans-serif; --f-t:'Barlow','Avenir Next',sans-serif; --m:cubic-bezier(.7,0,.2,1); color-scheme:light; }
+* { box-sizing:border-box; min-width:0; }
+::selection { background:var(--yellow); color:var(--ink); }
+html { background:var(--paper); }
+body { margin:0; background:var(--paper); color:var(--ink); font:500 16px/1.45 var(--f-t); caret-color:var(--red); overflow-x:clip; }
+button { font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer; text-align:left; touch-action:manipulation; }
+button:focus-visible, textarea:focus-visible, [tabindex]:focus-visible { outline:3px solid var(--blue); outline-offset:2px; }
+h1,h2,h3,p,ul,dl,dd { margin:0; padding:0; }
+h1,h2,h3 { font-family:var(--f-d); font-weight:700; line-height:1.1; text-wrap:balance; }
+.page { max-width:1240px; margin:0 auto; padding:calc(16px + env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-right,0px)) calc(28px + env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px)); }
+.top { display:flex; flex-wrap:wrap; gap:8px 22px; align-items:end; padding-bottom:12px; border-bottom:3px solid var(--ink); }
+.top > b { font:700 19px/1.1 var(--f-d); padding-bottom:12px; }
+.grp { display:grid; gap:4px; } .grp > span { font-size:13px; font-weight:600; color:var(--grey); }
+.grp > div { display:flex; gap:4px; }
+.dot { width:44px; height:44px; display:grid; place-items:center; font:700 17px/1 var(--f-d); background:var(--white); box-shadow:inset 0 0 0 1.5px var(--paper3); color:var(--grey); transition:background .15s var(--m),color .15s var(--m); }
+.dot.done { background:var(--ink); color:var(--white); box-shadow:none; } .dot.later { background:var(--paper3); color:var(--ink); }
+.dot[aria-current=true] { box-shadow:inset 0 0 0 3px var(--red); }
+.top .btn { margin-left:auto; }
+.btn { min-height:48px; padding:0 22px; font:700 18px/1.1 var(--f-d); display:inline-flex; align-items:center; justify-content:center; box-shadow:inset 0 0 0 2px var(--ink); transition:transform .1s var(--m),background .15s var(--m); }
+.btn:hover { background:var(--paper2); } .btn:active { transform:translateY(2px); }
+.btn.go { background:var(--red); color:var(--white); box-shadow:none; } .btn.go:hover { background:#BD2717; }
+.btn.ink { background:var(--ink); color:var(--white); } .btn.ink:hover { background:#3A3936; }
+.btn:disabled { background:var(--paper2); color:#7c786f; box-shadow:none; cursor:default; transform:none; }
+.ask { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 24px; padding:18px 0 14px; align-items:end; }
+.ask h1 { font-size:clamp(25px,3vw,34px); } .ask p { color:var(--grey); max-width:78ch; grid-column:1; }
+.ask small { grid-column:2; grid-row:1/3; font-size:14px; font-weight:600; color:var(--grey); text-align:right; }
+.desk { display:grid; grid-template-columns:min(65%,max(440px,calc((100vh - 345px)*1.439))) minmax(300px,1fr); gap:18px; align-items:start; }
+.stage { position:relative; width:100%; aspect-ratio:1180/820; overflow:hidden; background:var(--paper2); box-shadow:0 0 0 2px var(--ink); }
+.dev { position:absolute; left:0; top:0; width:1180px; height:820px; transform-origin:0 0; transform:scale(var(--k,.6)); background:var(--paper); overflow:hidden; }
+.dev > img, .dev > video { width:1180px; height:820px; display:block; object-fit:cover; background:var(--sea); } .dev > .fit { object-fit:contain; background:var(--sea); }
+.bar { display:flex; gap:6px 10px; align-items:center; margin-top:10px; flex-wrap:wrap; }
+.seg { display:flex; } .seg button { width:56px; height:44px; text-align:center; font:700 18px/1 var(--f-d); box-shadow:inset 0 0 0 2px var(--ink); margin-right:-2px; background:var(--white); } .seg button[aria-pressed=true] { background:var(--ink); color:var(--white); }
+.bar p { font-size:14px; color:var(--grey); flex:1 1 240px; }
+.bar .btn { min-height:44px; font-size:16px; padding:0 16px; }
+.opts { display:grid; gap:10px; }
+.opt { background:var(--white); box-shadow:inset 0 0 0 1.5px var(--paper3); padding:13px 14px 14px; cursor:pointer; transition:box-shadow .15s var(--m); }
+.opt:hover { box-shadow:inset 0 0 0 1.5px var(--ink); } .opt.see { box-shadow:inset 0 0 0 3px var(--ink); } .opt.on { box-shadow:inset 0 0 0 4px var(--red); }
+.opt header { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:10px; align-items:center; }
+.opt header i { width:32px; height:32px; display:grid; place-items:center; background:var(--ink); color:var(--white); font:700 17px/1 var(--f-d); font-style:normal; } .opt.on header i { background:var(--red); }
+.opt h2 { font-size:19px; } .opt h2 span { display:block; font:600 13px/1.3 var(--f-t); color:var(--grey); } .opt h2 span.rec { color:#B02415; }
+.pick { min-height:44px; padding:0 14px; font:700 16px/1 var(--f-d); box-shadow:inset 0 0 0 2px var(--ink); } .opt.on .pick { background:var(--red); color:var(--white); box-shadow:none; }
+.opt > p { margin:8px 0 6px; font-size:15px; line-height:1.4; }
+.opt li { list-style:none; display:grid; grid-template-columns:14px minmax(0,1fr); gap:8px; font-size:14.5px; line-height:1.38; padding:2px 0; }
+.opt li svg { width:12px; height:12px; margin-top:4px; }
+.why { margin-top:14px; display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:18px; }
+.why > div { background:var(--yellow); padding:13px 16px 15px; } .why h3 { font-size:17px; margin-bottom:4px; } .why p { font-size:15.5px; max-width:66ch; }
+.note { display:grid; grid-template-rows:auto 1fr; gap:4px; font-size:14px; font-weight:600; } .note textarea { font:500 16px/1.4 var(--f-t); border:0; background:var(--white); box-shadow:inset 0 0 0 1.5px var(--paper3); padding:10px 12px; min-height:74px; resize:vertical; color:var(--ink); border-radius:0; } .note textarea::placeholder { color:#6f6b63; }
+.nav { display:flex; gap:10px; margin-top:16px; flex-wrap:wrap; align-items:center; } .desk ~ .nav { position:sticky; bottom:0; margin-top:8px; padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px)); background:var(--paper); z-index:2; } .nav p { flex:1; font-size:14px; color:var(--grey); min-width:160px; } .nav p.warn { color:#A03A00; }
+.sum { padding-top:18px; } .sum h1 { font-size:clamp(26px,3.4vw,38px); margin-bottom:6px; } .sum > p { max-width:70ch; color:var(--grey); }
+.sum ol { list-style:none; padding:0; margin:18px 0; border-top:2px solid var(--ink); }
+.sum li { border-bottom:1.5px solid var(--paper3); } .sum li button { width:100%; display:grid; grid-template-columns:44px minmax(0,1.3fr) minmax(0,1.5fr) 150px; gap:14px; align-items:center; padding:9px 4px; min-height:56px; } .sum li button:hover { background:var(--paper2); }
+.sum li i { width:36px; height:36px; display:grid; place-items:center; font:700 18px/1 var(--f-d); font-style:normal; background:var(--ink); color:var(--white); } .sum li.no i { background:none; box-shadow:inset 0 0 0 2px var(--paper3); color:var(--grey); }
+.sum li b { font:700 17px/1.2 var(--f-d); } .sum li small { font-size:14px; color:var(--grey); display:block; overflow-wrap:anywhere; } .sum li em { font-style:normal; font-size:14px; color:var(--grey); text-align:right; }
+.ok { background:var(--green); color:var(--white); padding:16px 18px; margin:16px 0; font-size:17px; } .ok b { font:700 20px/1.2 var(--f-d); display:block; }
+@media (max-width:900px) { .desk ~ .nav { position:static; } .desk,.why { grid-template-columns:minmax(0,1fr); } .ask { grid-template-columns:minmax(0,1fr); } .ask small { grid-column:1; grid-row:auto; text-align:left; } .top .btn { margin-left:0; } .grp > div { flex-wrap:wrap; } .sum li button { grid-template-columns:40px minmax(0,1fr); } .sum li button > span + span, .sum li em { grid-column:2; text-align:left; } }
+@media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
+
+/* ---- drawn previews, in the game's own pixels (1180 × 820) ---- */
+.g { position:absolute; inset:0; background:var(--paper); font-size:20px; } .g * { position:relative; }
+.abs, .g .abs { position:absolute; }
+.g h4 { margin:0; font:700 30px/1.1 var(--f-d); } .g small { font-size:17px; color:var(--grey); display:block; line-height:1.3; }
+.wm { font:700 58px/1 var(--f-d); } .wm::after { content:''; display:block; width:150px; height:9px; background:var(--red); margin-top:16px; }
+.key { box-shadow:inset 0 0 0 3px var(--ink),5px 5px 0 var(--ink); background:var(--white); transition:transform .12s var(--m),box-shadow .12s var(--m); } .key:active { transform:translate(4px,4px); box-shadow:inset 0 0 0 3px var(--ink),1px 1px 0 var(--ink); }
+.key.r { background:var(--red); color:var(--white); } .key.k { background:var(--ink); color:var(--white); } .key.k small,.key.r small { color:var(--white); }
+.door { width:336px; height:440px; overflow:hidden; } .door > svg { position:absolute; left:0; top:0; width:336px; height:312px; } .door > span { position:absolute; left:24px; right:20px; bottom:24px; } .door h4 { font-size:36px; }
+.util { width:68px; height:68px; display:grid; place-items:center; box-shadow:inset 0 0 0 3px var(--ink); background:var(--paper); }
+.shelf { position:absolute; left:0; right:0; top:196px; height:500px; display:flex; gap:26px; padding:10px 60px 20px; overflow-x:auto; scroll-snap-type:x mandatory; scroll-padding:60px; scrollbar-width:none; } .shelf > button { flex:0 0 330px; height:450px; scroll-snap-align:start; }
+.card { background:var(--white); box-shadow:inset 0 0 0 3px var(--ink); }
+.row { display:flex; gap:18px; align-items:center; }
+.sq { width:34px; height:34px; flex:none; }
+.big { font:700 64px/1 var(--f-d); font-variant-numeric:tabular-nums; }
+.plate { position:absolute; transform:translate(-50%,-160%); background:var(--white); box-shadow:inset 0 0 0 2.5px var(--ink); font:700 23px/36px var(--f-d); padding:0 9px; font-variant-numeric:tabular-nums; } .plate::after { content:''; position:absolute; left:50%; top:100%; width:2.5px; height:14px; background:var(--ink); }
+.q62 { display:grid; grid-template-columns:repeat(13,56px); gap:12px; } .q62 i { width:56px; height:56px; display:grid; place-items:center; font:700 19px/1 var(--f-d); font-style:normal; box-shadow:inset 0 0 0 2px var(--paper3); color:#77736a; } .q62 .a { background:var(--ink); color:var(--white); box-shadow:none; } .q62 .n { background:var(--yellow); color:var(--ink); box-shadow:inset 0 0 0 3px var(--ink); } .q62 .x { opacity:.35; }
+.tree p { font:600 25px/1.3 var(--f-t); padding:11px 0 11px calc(var(--d,0)*44px); } .tree b { display:inline-block; font:700 18px/1 var(--f-d); padding:7px 12px; margin-left:14px; background:var(--paper3); vertical-align:3px; } .tree b.pub { background:var(--red); color:var(--white); } .tree b.prv { background:var(--green); color:var(--white); }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="top"><b>Decision<br>Studio</b><nav id="strip" aria-label="Decisions" style="display:contents"></nav><button class="btn ink" id="toSum">Review and confirm</button></header>
+  <main id="main"></main>
+</div>
+<script>
+{
+const MAPS={"de":{"p":"M617 784L614 789L607 784L594 783L590 807L580 815L562 820L540 838L559 870L551 885L561 886L565 893L560 916L543 905L545 899L541 892L533 891L521 896L516 889L502 890L502 884L497 887L500 894L497 899L479 899L470 903L455 901L450 910L440 911L436 916L437 919L426 925L423 920L415 925L407 925L405 920L398 914L400 910L398 908L390 910L377 905L369 908L365 903L365 924L356 936L345 940L348 927L339 929L338 919L334 913L331 914L329 907L320 908L316 901L310 908L303 909L271 892L258 890L248 893L242 886L236 889L235 881L230 877L228 881L227 877L224 876L211 888L211 892L216 895L227 893L224 901L221 897L215 902L208 902L199 897L188 904L175 905L174 901L168 901L164 905L158 907L152 904L156 900L150 902L144 887L153 856L150 838L163 811L162 803L167 790L167 778L179 761L188 755L197 737L176 728L154 727L137 712L127 719L112 715L109 719L106 710L99 707L93 707L92 714L85 713L83 706L72 693L74 689L69 681L61 676L56 677L57 664L61 653L68 647L68 636L53 632L42 619L38 606L39 593L43 590L41 586L51 580L52 576L59 574L56 554L46 554L43 550L42 547L49 538L42 537L36 526L31 527L28 518L34 510L35 503L30 500L30 495L21 496L20 490L19 487L26 488L41 474L42 470L35 472L34 467L46 445L45 431L37 420L38 415L31 410L31 406L26 404L28 399L25 395L37 390L42 391L37 386L40 384L56 394L59 393L59 389L65 390L86 383L91 374L81 368L82 365L93 358L108 344L110 328L104 318L98 320L84 317L81 307L86 305L84 302L86 296L107 297L110 273L120 252L121 223L125 214L134 216L129 212L109 210L110 190L117 188L112 182L129 170L144 170L178 165L184 167L185 176L194 186L193 189L186 192L189 198L193 198L197 203L201 203L205 195L204 188L199 189L202 178L206 178L211 183L223 187L218 194L220 209L219 195L224 186L218 168L226 148L232 145L246 152L278 149L301 181L320 187L301 179L297 167L290 162L287 152L276 146L256 144L251 140L244 128L257 128L258 120L255 114L246 117L243 110L245 101L251 99L254 94L233 100L227 91L234 89L229 88L230 83L248 82L257 76L258 71L248 59L244 60L246 58L242 49L234 44L231 24L250 24L272 30L276 36L291 35L301 28L301 32L313 35L319 41L325 40L324 37L329 38L334 48L327 51L335 51L335 65L330 71L320 75L344 73L348 77L343 93L350 82L357 79L388 95L403 86L418 86L413 89L413 110L400 120L394 121L390 126L400 136L422 130L427 135L427 139L434 137L443 143L448 128L452 127L460 113L470 114L490 109L492 120L491 114L495 110L492 110L510 96L524 73L528 78L554 80L531 81L529 86L524 87L517 85L511 95L512 100L518 101L515 100L520 92L535 83L538 82L536 87L537 84L548 89L554 82L562 80L562 85L567 87L568 98L581 104L586 110L584 112L590 111L588 114L596 121L596 117L613 111L612 114L620 119L616 128L628 140L621 150L638 161L655 162L651 167L655 168L658 191L668 222L664 229L661 246L646 257L648 264L644 270L664 283L684 303L683 312L676 321L676 326L679 337L689 344L687 358L693 363L687 383L679 396L690 413L689 428L707 440L708 452L712 464L707 484L692 515L681 510L683 502L677 503L678 495L672 488L665 490L657 488L653 494L664 502L661 506L653 506L638 516L632 516L623 525L602 527L593 540L587 537L583 543L577 542L572 552L560 553L556 564L546 559L536 565L522 565L509 581L506 593L502 581L497 580L495 575L490 574L492 579L490 583L497 590L497 598L502 607L518 614L519 620L524 623L518 638L513 643L521 652L522 658L531 671L532 680L543 692L551 691L559 697L573 718L582 721L588 727L592 737L596 739L598 736L606 738L608 745L614 748L621 760Z","c":[[342,94],[385,148],[491,121],[439,176],[332,186],[234,149],[242,242],[590,310],[548,346],[677,331],[660,401],[615,486],[518,456],[553,512],[312,328],[372,340],[456,356],[327,427],[280,455],[411,494],[469,418],[189,322],[147,370],[170,426],[117,420],[72,434],[83,478],[110,516],[147,576],[238,594],[185,622],[102,703],[223,682],[271,758],[170,853],[329,637],[414,678],[491,731],[332,804],[401,808],[452,835],[592,784]],"e":"M342 94L385 148M342 94L332 186M385 148L332 186M385 148L439 176M385 148L491 121M491 121L439 176M439 176L332 186M332 186L234 149M332 186L242 242M234 149L242 242M491 121L590 310M439 176L590 310M439 176L456 356M590 310L548 346M590 310L677 331M677 331L660 401M590 310L660 401M548 346L518 456M660 401L615 486M615 486L518 456M615 486L553 512M518 456L553 512M332 186L312 328M242 242L312 328M312 328L372 340M372 340L456 356M312 328L327 427M372 340L327 427M327 427L280 455M280 455L411 494M327 427L411 494M411 494L469 418M456 356L469 418M456 356L548 346M469 418L518 456M411 494L553 512M189 322L147 370M147 370L170 426M147 370L117 420M170 426L117 420M117 420L72 434M72 434L83 478M117 420L83 478M83 478L110 516M170 426L110 516M242 242L189 322M189 322L312 328M170 426L280 455M110 516L147 576M147 576L185 622M147 576L238 594M147 576L102 703M185 622L238 594M185 622L223 682M238 594L223 682M223 682L102 703M223 682L271 758M271 758L170 853M102 703L170 853M238 594L280 455M238 594L329 637M271 758L329 637M271 758L332 804M170 853L332 804M329 637L414 678M414 678L491 731M414 678L401 808M332 804L401 808M401 808L452 835M491 731L452 835M491 731L592 784M452 835L592 784M411 494L329 637M411 494L414 678M414 678L553 512","b":[19,24,693,915]}};const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = (t) => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const C = { paper: '#EEEDE8', paper2: '#E3E0D7', side: '#C9C4B7', ink: '#161616', red: '#D7301F', yellow: '#F1BE00', blue: '#1E4D9F', sea: '#24587F', green: '#1D7F55', brown: '#7A4A2A', grey: '#5F5B54' };
+
+/* ---------- previews: drawings of the idea, not renders; only the pick gets built on the real board ---------- */
+const svg = (b, bg = C.paper) => `<svg viewBox="0 0 1180 820" width="1180" height="820" style="display:block;background:${bg}" font-family="Futura,Jost,sans-serif" font-weight="700" aria-hidden="true">${b}</svg>`;
+const T = (x, y, t, s = 28, f = C.ink, a = 'start') => `<text x="${x}" y="${y}" font-size="${s}" fill="${f}" text-anchor="${a}">${t}</text>`;
+const R = (x, y, w, h, f, more = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" ${more}/>`;
+const css = (k) => `<style>${k}@media (prefers-reduced-motion:reduce){.dev *{animation:none !important}}</style>`;
+const block = (x, y, s, h, top, l, r) => `<path d="M${x} ${y - h}l${s} ${-s / 2}l${s} ${s / 2}l${-s} ${s / 2}z" fill="${top}"/><path d="M${x} ${y - h}l${s} ${s / 2}v${h}l${-s} ${-s / 2}z" fill="${l}"/><path d="M${x + s} ${y - h + s / 2}l${s} ${-s / 2}v${h}l${-s} ${s / 2}z" fill="${r}"/>`;
+const ivory = (x, y, s, h) => block(x, y, s, h, '#F4F1E8', '#D5CFBF', '#BDB6A3');
+const inkB = (x, y, s, h) => block(x, y, s, h, '#3A3936', '#242321', '#111');
+const redB = (x, y, s, h) => block(x, y, s, h, '#E4483A', '#C32B1C', '#951E13');
+const blueB = (x, y, s, h) => block(x, y, s, h, '#3766B6', '#1E4D9F', '#153873');
+const yelB = (x, y, s, h) => block(x, y, s, h, '#F9D03B', '#E0AF00', '#AD8700');
+const greB = (x, y, s, h) => block(x, y, s, h, '#2E9C6C', '#1D7F55', '#135A3B');
+
+/* GM-75 power up: plant left, three cities right, 3.6 s loop */
+const CT = [[560, 250], [770, 430], [980, 280]], WIRE = 'M230 520L560 290L770 470L980 320';
+const plant = `${inkB(150, 600, 85, 120)}${T(235, 720, 'your plant', 26, C.grey, 'middle')}`;
+const pow = (kind) => { const k = {
+  a: `.lev{transform-origin:235px 430px;animation:lev 3.6s cubic-bezier(.6,0,.2,1) infinite}@keyframes lev{0%,8%{transform:rotate(-38deg)}18%,21%{transform:rotate(44deg)}25%,88%{transform:rotate(38deg)}100%{transform:rotate(-38deg)}}
+    .cur{stroke-dasharray:1000;animation:cur 3.6s cubic-bezier(.5,0,.2,1) infinite}@keyframes cur{0%,18%{stroke-dashoffset:1000}58%,90%{stroke-dashoffset:0}100%{stroke-dashoffset:1000}}
+    .c0{animation:s0 3.6s infinite}.c1{animation:s1 3.6s infinite}.c2{animation:s2 3.6s infinite}.on{fill-opacity:0}
+    @keyframes s0{0%,32%{transform:none}35%{transform:translateY(12px)}40%,100%{transform:none}}@keyframes s1{0%,45%{transform:none}48%{transform:translateY(12px)}53%,100%{transform:none}}@keyframes s2{0%,57%{transform:none}60%{transform:translateY(12px)}65%,100%{transform:none}}`,
+  b: `.cur{stroke-dasharray:1000;animation:cur 3.6s cubic-bezier(.8,0,.2,1) infinite}@keyframes cur{0%,10%{stroke-dashoffset:1000;stroke-width:8}30%{stroke-dashoffset:880;stroke-width:26}62%,90%{stroke-dashoffset:0;stroke-width:11}100%{stroke-dashoffset:1000}}
+    .c0,.c1,.c2{animation:up 3.6s cubic-bezier(.3,1.5,.5,1) infinite;transform-box:fill-box;transform-origin:50% 100%}.c1{animation-delay:.28s}.c2{animation-delay:.56s}@keyframes up{0%,34%{transform:scaleY(.55)}48%,88%{transform:scaleY(1)}100%{transform:scaleY(.55)}}`,
+  c: `.cur{stroke-dasharray:1000;animation:cur 3.6s steps(3,end) infinite}@keyframes cur{0%,12%{stroke-dashoffset:1000}60%,90%{stroke-dashoffset:0}100%{stroke-dashoffset:1000}}
+    .c0,.c1,.c2{animation:fl 3.6s cubic-bezier(.7,0,.2,1) infinite;transform-box:fill-box;transform-origin:50% 50%}.c1{animation-delay:.6s}.c2{animation-delay:1.2s}@keyframes fl{0%,14%{transform:scaleX(1)}19%{transform:scaleX(.04)}25%,100%{transform:scaleX(1)}}
+    .on{animation:on 3.6s steps(1,end) infinite}.c1 .on{animation-delay:.6s}.c2 .on{animation-delay:1.2s}@keyframes on{0%,19%{opacity:0}19.1%,88%{opacity:1}88.1%{opacity:0}}` }[kind];
+  return css(k) + svg(`<path d="${WIRE}" fill="none" stroke="#C9C4B7" stroke-width="8"/><path class="cur" d="${WIRE}" pathLength="1000" fill="none" stroke="${C.yellow}" stroke-width="11" stroke-linecap="square"/>${plant}
+  ${kind === 'a' ? `<g class="lev"><rect x="225" y="290" width="20" height="150" fill="${C.ink}"/><rect x="200" y="260" width="70" height="46" fill="${C.red}"/></g>` : ''}
+  ${CT.map(([x, y], i) => `<g class="c${i}">${kind === 'c' ? ivory(x - 65, y + 120, 65, 110) + `<g class="on">${yelB(x - 65, y + 120, 65, 110)}</g>` : yelB(x - 65, y + 120, 65, 110)}</g>`).join('')}`); };
+
+/* GM-76 board */
+const M = MAPS.de, [bx, by, bw, bh] = M.b, K = 700 / bh, TX = 590 - (bx + bw / 2) * K, TY = 45 - by * K;
+const inMap = (b) => `<g transform="translate(${TX} ${TY}) scale(${K})">${b}</g>`;
+const dots = (f, s = 17) => M.c.map(([x, y]) => `<rect x="${x - s / 2}" y="${y - s / 2}" width="${s}" height="${s}" fill="${f}"/>`).join('');
+const grain = `<filter id="gr"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="2"/><feColorMatrix values="0 0 0 0 .35  0 0 0 0 .3  0 0 0 0 .22  0 0 0 .5 0"/><feComposite in2="SourceGraphic" operator="in"/></filter>`;
+const slab = svg(`<defs>${grain}<filter id="sh"><feDropShadow dx="14" dy="26" stdDeviation="16" flood-opacity=".45"/></filter></defs>${inMap(`<path d="${M.p}" fill="#A79E89" transform="translate(12 38)" filter="url(#sh)"/>${[30, 22, 14, 6].map(o => `<path d="${M.p}" fill="#BEB5A0" transform="translate(${o / 3} ${o})"/>`).join('')}<path d="${M.p}" fill="#F1EDE1"/><path d="${M.p}" fill="#000" filter="url(#gr)" opacity=".55"/><path d="${M.e}" stroke="#4A463D" stroke-width="3" fill="none"/>${M.c.map(([x, y]) => `<ellipse cx="${x + 9}" cy="${y + 13}" rx="20" ry="12" fill="#000" opacity=".18"/><rect x="${x - 12}" y="${y - 12}" width="24" height="24" fill="#2A2926"/><rect x="${x - 12}" y="${y - 12}" width="24" height="7" fill="#57534B"/>`).join('')}`)}`, C.sea);
+const engraved = svg(`<defs>${grain}</defs>${inMap(`<path d="${M.p}" fill="#E9E4D6"/><path d="${M.p}" fill="#000" filter="url(#gr)" opacity=".4"/><path d="${M.p}" fill="none" stroke="#8E8674" stroke-width="5"/><path d="${M.e}" stroke="#FFFDF7" stroke-width="7" fill="none" transform="translate(3 4)"/><path d="${M.e}" stroke="#8E8674" stroke-width="7" fill="none"/><path d="${M.e}" stroke="#5D574A" stroke-width="2.5" fill="none" transform="translate(-1 -2)"/>${M.c.map(([x, y]) => `<circle cx="${x + 2}" cy="${y + 3}" r="23" fill="#FFFDF7"/><circle cx="${x}" cy="${y}" r="23" fill="#9D9584"/><circle cx="${x}" cy="${y}" r="15" fill="#2A2926"/>`).join('')}`)}${T(70, 90, 'DEUTSCHLAND', 38, '#A39B89')}`, '#D9D3C3');
+const terr = svg(`<defs><filter id="s2"><feDropShadow dx="10" dy="18" stdDeviation="12" flood-opacity=".35"/></filter><clipPath id="m">${`<path d="${M.p}"/>`}</clipPath></defs>${inMap(`<path d="${M.p}" fill="#CFC8B6" transform="translate(8 30)" filter="url(#s2)"/><path d="${M.p}" fill="#DED8C8"/><g clip-path="url(#m)"><path d="M${bx - 50} ${by + bh * .62}L${bx + bw + 50} ${by + bh * .5}V${by + bh + 50}H${bx - 50}z" fill="#B9B09A" transform="translate(0 16)"/><path d="M${bx - 50} ${by + bh * .62}L${bx + bw + 50} ${by + bh * .5}V${by + bh + 50}H${bx - 50}z" fill="#EAE5D7"/><path d="M${bx + bw * .42} ${by + bh * .56}L${bx + bw + 50} ${by + bh * .5}V${by + bh + 50}H${bx + bw * .5}z" fill="#9F957E" transform="translate(-14 12)"/><path d="M${bx + bw * .42} ${by + bh * .56}L${bx + bw + 50} ${by + bh * .5}V${by + bh + 50}H${bx + bw * .5}z" fill="#F7F4EC"/></g><path d="${M.e}" stroke="#4A463D" stroke-width="3" fill="none"/>${dots('#2A2926', 24)}`)}`, C.sea);
+
+/* GM-77 colours: the same six-company board three ways */
+const OWN = [C.brown, C.blue, C.red, C.yellow, C.green, '#D2702F'], SH = [(x, y, f) => `<circle cx="${x}" cy="${y}" r="25" fill="${f}"/>`, (x, y, f) => R(x - 23, y - 23, 46, 46, f), (x, y, f) => `<path d="M${x} ${y - 30}L${x + 31} ${y + 24}H${x - 31}z" fill="${f}"/>`, (x, y, f) => `<path d="M${x} ${y - 32}L${x + 32} ${y}L${x} ${y + 32}L${x - 32} ${y}z" fill="${f}"/>`, (x, y, f) => `<path d="M${x - 30} ${y + 16}a30 30 0 0 1 60 0z" fill="${f}"/>`, (x, y, f) => `<path d="M${x - 10} ${y - 29}h20v19h19v20h-19v19h-20v-19h-19v-20h19z" fill="${f}"/>`];
+const REG = ['#9DB3C8', '#C9A88E', '#A9BF9F', '#D9C98C', '#C3AAC5'];
+const board6 = (mode) => svg(`${inMap(`<path d="${M.p}" fill="#EDE9DD"/>${mode === 0 ? '' : ''}<path d="${M.e}" stroke="#8B857A" stroke-width="3" fill="none"/>${M.c.map(([x, y], i) => { const o = i % 6, just = i === 8, f = OWN[o];
+  if (mode === 0) return SH[o](x, y, f) + `<g opacity=".95">${SH[o](x, y, '#fff').replace('fill="#fff"', 'fill="none" stroke="#161616" stroke-width="3"')}</g>`;
+  if (mode === 1) return `<rect x="${x - 23}" y="${y - 23}" width="46" height="46" fill="${f}" stroke="#161616" stroke-width="3"/>`;
+  if (o === 0 || o === 2) return `<rect x="${x - 23}" y="${y - 23}" width="46" height="46" fill="${f}" stroke="#161616" stroke-width="3"/>${just ? `<circle cx="${x}" cy="${y}" r="52" fill="none" stroke="${f}" stroke-width="7"/>` : ''}`;
+  return `<rect x="${x - 19}" y="${y - 19}" width="38" height="38" fill="#EDE9DD" stroke="#161616" stroke-width="5"/>`; }).join('')}`)}
+  ${mode === 1 ? '' : ''}`, mode === 1 ? '#8F8C86' : C.sea);
+const board6b = () => board6(1).replace(/#EDE9DD/g, '#D8D6D0');
+const legend = (rows) => `<div class="abs" style="left:40px;top:40px;background:#fff;box-shadow:inset 0 0 0 3px #161616;padding:18px 22px;font:700 24px/1.9 var(--f-d)">${rows}</div>`;
+
+/* GM-67 chosen city */
+const ground = `<path d="M590 130L1110 390L590 650L70 390z" fill="#EAE5D7"/><path d="M70 390L590 650V700L70 440zM590 650L1110 390V440L590 700z" fill="#BDB6A3"/>`;
+const nb = `${blueB(250, 400, 70, 90)}${redB(800, 370, 70, 90)}${greB(430, 285, 70, 90)}${yelB(700, 535, 70, 90)}`;
+const pickA = css(`.ris{animation:ris 3.2s cubic-bezier(.7,0,.2,1) infinite}@keyframes ris{0%,12%{transform:translateY(105px)}32%,88%{transform:none}100%{transform:translateY(105px)}}`) + svg(`<defs><clipPath id="cp"><path d="M0 0H1180V475L590 475 0 475z"/></clipPath></defs>${ground}<ellipse cx="590" cy="455" rx="190" ry="85" fill="${C.yellow}" opacity=".45"/>${nb}<g clip-path="url(#cp)"><g class="ris">${ivory(510, 432, 80, 105)}${ivory(530, 327, 60, 90)}</g></g>${T(590, 775, 'It rises on an ivory column.', 30, C.grey, 'middle')}`);
+const pickB = css(`.col{animation:col 3.2s linear infinite;stroke-dasharray:26 14}@keyframes col{to{stroke-dashoffset:-240}}`) + svg(`${ground}<ellipse cx="590" cy="440" rx="190" ry="90" fill="${C.yellow}" opacity=".45"/><ellipse cx="590" cy="430" rx="165" ry="82" fill="none" stroke="#6E747A" stroke-width="34"/><ellipse cx="590" cy="414" rx="165" ry="82" fill="none" stroke="#C3C9CF" stroke-width="30"/><ellipse class="col" cx="590" cy="414" rx="165" ry="82" fill="none" stroke="#8B9299" stroke-width="10"/>${nb}${ivory(510, 432, 80, 105)}${T(590, 775, 'A machined steel collar drops around it.', 30, C.grey, 'middle')}`);
+const pickC = svg(`${ground}${nb}<path d="M590 265L830 385L590 505L350 385z" fill="#9F957E"/><path d="M350 385L590 505V545L350 425zM590 505L830 385V425L590 545z" fill="#857B64"/><path d="M590 305L830 425L590 545L350 425z" fill="#C9C0AA"/><ellipse cx="590" cy="435" rx="170" ry="80" fill="${C.yellow}" opacity=".6"/>${ivory(510, 455, 80, 105)}${T(590, 775, 'The ground around it sinks into a lit well.', 30, C.grey, 'middle')}`);
+
+/* GM-79 map selection */
+const head79 = `${T(60, 90, 'Where do you build?', 46)}`;
+const mapAt = (x, y, k, f, line = C.paper) => `<g transform="translate(${x} ${y}) scale(${k})"><g transform="translate(${-bx} ${-by})"><path d="${M.p}" fill="${f}"/><path d="${M.e}" stroke="${line}" stroke-width="3.5" fill="none"/></g></g>`;
+const selA = svg(`${head79}${[0, 1, 2, 3].map(i => `<g>${R(60, 660 - i * 105, 700, 92, ['#D9D3C3', '#E2DDCF', '#EAE6DA', '#F1EEE4'][i], 'stroke="#161616" stroke-width="2.5"')}${R(360, 692 - i * 105, 100, 16, '#161616')}${T(90, 718 - i * 105, ['04  Benelux', '03  Italy', '02  France', ''][i], 28)}</g>`).join('')}${R(100, 140, 780, 330, '#fff', 'stroke="#161616" stroke-width="3"')}${mapAt(150, 160, 290 / bh, '#1E3F5C')}${T(470, 250, 'Germany', 56)}${T(470, 305, '42 cities · 6 regions', 28, C.grey)}${T(470, 410, 'Sheet 01 / 19', 24, C.red)}${T(930, 420, 'Each map is a sheet', 24, C.grey)}${T(930, 450, 'in a plan drawer.', 24, C.grey)}`);
+const selB = svg(`<defs><radialGradient id="lt" cx=".42" cy=".3" r=".8"><stop offset="0" stop-color="#F7F4EC"/><stop offset="1" stop-color="#CFC8B8"/></radialGradient></defs>${R(0, 0, 1180, 820, 'url(#lt)')}${head79}${ivory(240, 700, 260, 120)}<g transform="translate(330 200) skewY(-8)"><g opacity=".25">${mapAt(30, 60, 400 / bh, '#000', '#000')}</g>${mapAt(0, 20, 400 / bh, '#8E8674', '#8E8674')}${mapAt(0, 0, 400 / bh, '#F4F1E8', '#4A463D')}</g>${T(840, 290, 'Germany', 58)}${T(840, 345, '42 cities · 6 regions', 26, C.grey)}${Array.from({ length: 19 }, (_, i) => R(1120, 140 + i * 30, i ? 26 : 48, 8, i ? '#A39B89' : C.red, `transform="translate(${i ? 0 : -22} 0)"`)).join('')}${T(840, 480, 'One model, one plinth,', 24, C.grey)}${T(840, 512, 'turned by hand.', 24, C.grey)}`);
+const selC = svg(`${head79}${Array.from({ length: 19 }, (_, i) => { const x = 60 + (i % 7) * 154, y = 140 + Math.floor(i / 7) * 204, on = i === 9; return `<g transform="translate(${on ? -14 : 0} ${on ? -18 : 0})">${R(x + (on ? 22 : 6), y + (on ? 28 : 8), 140, 186, '#000', 'opacity=".14"')}${R(x, y, 140, 186, on ? '#1E3F5C' : '#F1EEE4', 'stroke="#161616" stroke-width="2"')}${mapAt(x + 18, y + 16, 135 / bh, on ? '#F4F1E8' : '#C9C0AA', on ? '#161616' : '#F1EEE4')}</g>`; }).join('')}${T(844, 620, '19 reliefs on one wall;', 24, C.grey)}${T(844, 652, 'the chosen one pulls out.', 24, C.grey)}`);
+
+/* GM-69 bureaucracy, empty half while a rival powers */
+const bur = (top) => svg(`${R(520, 0, 660, 820, C.sea)}<g transform="translate(560 30) scale(.95)">${inMap('') }</g><g transform="translate(560 60) scale(${700 / bh}) translate(${-bx} ${-by})"><path d="${M.p}" fill="#EDE9DD"/><path d="${M.e}" stroke="#4A463D" stroke-width="3" fill="none"/></g>${R(30, 440, 460, 340, '#fff', 'stroke="#161616" stroke-width="3"')}${T(60, 500, 'You', 32)}${T(60, 590, '€84', 76)}${R(60, 640, 120, 100, C.paper2)}${R(200, 640, 120, 100, C.paper2)}${top}`);
+const burA = bur(`${R(30, 40, 460, 370, C.blue)}${T(60, 110, 'Blue is powering', 36, '#fff')}${[0, 1, 2].map(i => R(60 + i * 134, 150, 116, 130, i < 2 ? C.yellow : 'none', 'stroke="#fff" stroke-width="3"')).join('')}${T(60, 370, '9 cities · +€98', 34, '#fff')}`);
+const burB = bur(`${T(30, 75, 'Payday', 40)}${[[C.brown, 'You', '+€64', 1], [C.blue, 'Blue', '+€98', 2], [C.red, 'Red', '…', 0], [C.green, 'Green', '', 0]].map(([c, n, v, s], i) => `${R(30, 110 + i * 76, 460, 66, s === 2 ? C.yellow : '#fff', 'stroke="#161616" stroke-width="2"')}${R(48, 127 + i * 76, 32, 32, c)}${T(98, 154 + i * 76, n, 28)}${T(466, 154 + i * 76, v, 30, C.ink, 'end')}`).join('')}`);
+const burC = bur(`${T(30, 75, 'The race to 17 cities', 38)}${[[C.brown, 8], [C.blue, 11], [C.red, 7], [C.green, 9]].map(([c, n], i) => `${R(30, 130 + i * 68, 410, 40, C.paper2)}${R(30, 130 + i * 68, n / 17 * 410, 40, c)}${T(490, 162 + i * 68, n, 32, C.ink, 'end')}`).join('')}`);
+
+/* GM-38 jumps: now / with movement */
+const jump = (mode) => { const k = { 0: `.nu{animation:sw 3s steps(1,end) infinite}@keyframes sw{0%,45%{opacity:0}45.1%,95%{opacity:1}95.1%{opacity:0}}`, 1: `.nu{animation:un 3s cubic-bezier(.7,0,.2,1) infinite}@keyframes un{0%,42%{clip-path:inset(0 0 100% 0)}52%,95%{clip-path:inset(0)}95.1%{clip-path:inset(0 0 100% 0)}}`, 2: `.nu{animation:un 3s cubic-bezier(.7,0,.2,1) infinite}@keyframes un{0%,42%{clip-path:inset(0 0 100% 0)}52%,95%{clip-path:inset(0)}95.1%{clip-path:inset(0 0 100% 0)}}.tip{animation:tp 3s ease infinite}@keyframes tp{0%,70%{opacity:1}78%,100%{opacity:0}}` }[mode];
+  return css(k) + svg(`${R(530, 40, 610, 740, C.sea)}${R(40, 40, 450, 740, '#fff', 'stroke="#161616" stroke-width="3"')}${T(80, 130, 'Your turn', 42)}${R(80, 190, 370, 200, C.paper2)}${R(80, 650, 370, 90, C.red)}<g class="nu">${R(42, 42, 446, 736, C.yellow)}${T(80, 130, 'Blue’s turn', 42)}${R(80, 190, 370, 320, '#fff')}${R(80, 650, 370, 90, C.ink)}</g>${mode === 2 ? `<g class="tip">${R(620, 110, 420, 80, '#fff', 'stroke="#161616" stroke-width="3"')}${T(650, 162, 'Tip fades out too', 28)}</g>` : ''}${T(835, 740, ['Today: the panel is simply replaced.', '1–4: desk, phase end, menu in and out.', 'All eight, small ones included.'][mode], 25, '#fff', 'middle')}`); };
+
+/* GM-07 exploded city */
+const ex = (parts) => css(`.p1{animation:p1 3.4s cubic-bezier(.7,0,.2,1) infinite}.p2{animation:p2 3.4s cubic-bezier(.7,0,.2,1) infinite}@keyframes p1{0%,15%{transform:none}40%,80%{transform:translateY(${parts === 3 ? -130 : -190}px)}100%{transform:none}}@keyframes p2{0%,15%{transform:none}40%,80%{transform:translateY(-270px)}100%{transform:none}}`) +
+  svg(parts === 0 ? `${ivory(440, 690, 150, 70)}${redB(490, 645, 100, 250)}${T(590, 790, 'The city stays one piece.', 30, C.grey, 'middle')}` : parts === 2 ? `${ivory(440, 690, 150, 70)}<g class="p1">${redB(490, 645, 100, 250)}</g>${T(590, 790, 'Plinth = the place. Building = who owns it.', 30, C.grey, 'middle')}` : `${ivory(440, 700, 150, 60)}<g class="p1">${yelB(470, 640, 120, 40)}</g><g class="p2">${redB(490, 610, 100, 200)}</g>${T(590, 790, 'Plate, pigment ring, body. The ring has to be modelled.', 30, C.grey, 'middle')}`);
+
+/* GM-81 intro: the other session's stills */
+const still = (p, t) => `<div class="g" style="display:grid;grid-template-rows:1fr 1fr;grid-template-columns:1fr 1fr;gap:6px;background:${C.ink}">${['sculpture', 'docking', 'activation'].map((k, i) => `<img src="../intro-studio/concepts/${p}-${k}.jpg" alt="${t}, ${k}" style="width:100%;height:100%;min-height:0;object-fit:cover;${i ? '' : 'grid-column:1/3'}">`).join('')}</div>`;
+
+/* text-only questions */
+const tree = (t, rows) => `<div class="g tree" style="padding:90px 100px"><h4 style="font-size:46px;margin-bottom:34px">${t}</h4>${rows.map(([d, s, b, c]) => `<p style="--d:${d}">${s}${b ? `<b class="${c || ''}">${b}</b>` : ''}</p>`).join('')}</div>`;
+
+const Q = [
+ { id: 'power', g: 'Explore', gm: 'GM-75', dec: 'Motion', replay: 1, q: 'How should powering your grid feel?', p: 'Today the cities light up. You asked for something tactile: mass, resistance, a clear contact.', rec: 0,
+  why: 'It has the clearest cause and effect: you close a switch, current travels, each city takes the hit in turn. It is also the closest relative of the Magnetic Lock.', cap: 'Drawn sketches, looping. Timing is tuned after your pick.',
+  o: [['Breaker', 'A lever slams shut, current runs the line, each city dips as it takes the load.', 'Unmistakable contact.', 'Adds a new object to the plant.', 'Medium change', pow('a')], ['Pressure', 'The line swells against resistance, breaks through, the cities grow to full height.', 'The most weight.', 'Buildings changing height may read as building.', 'Medium change', pow('b')], ['Relay', 'The line advances in clicks and each city flips to its lit face.', 'Precise and quick.', 'Closer to a display than to a machine.', 'Small change', pow('c')]] },
+ { id: 'board', g: 'Explore', gm: 'GM-76', dec: 'Board', q: 'Which material should the board be made of?', p: 'You said it reads flat and like web UI. Three directions for the same map.', rec: 0,
+  why: 'Thickness, grain and contact shadows fix most of “light in weight” without touching how the map is read, and it matches the ivory mineral composite in the design philosophy.', cap: 'Drawn on the German outline. The pick is then tried on the real 3D board, frame rate checked.',
+  o: [['Cast slab', 'One thick mineral slab with grain, a real edge and contact shadows under every city.', 'Weight at once.', 'Textures cost some GPU.', 'Medium change', slab], ['Engraved', 'Routes and sockets cut into the surface, the name debossed.', 'The most timeless, very quiet.', 'Company lines need a clear way to fill the grooves.', 'Large change', engraved], ['Terraced', 'Regions are stepped plateaus of the same material.', 'Regions read without any colour; helps GM-77.', 'Height can hide cities in low views.', 'Large change', terr]] },
+ { id: 'colours', g: 'Explore', gm: 'GM-77', dec: 'Legibility', q: 'How do we calm six companies on one board?', p: 'Company and region colours compete, so rival moves are hard to follow.', rec: 2,
+  why: 'Your actual problem is following what a rival just did. This shows you, the last rival to act in colour plus a ring, and lets everyone else step back. Shapes can still be added later.', cap: 'The same six-player ownership, three ways.',
+  o: [['A shape per company', 'Every company gets its own Bauhaus shape as well as its colour.', 'Works without colour, also for colour-blind players.', 'Six shapes to learn.', 'Medium change', board6(0)], ['Grey ground', 'Regions lose their hue; colour means a company and nothing else.', 'One rule, simple.', 'Still six colours at once.', 'Small change', board6b()], ['Quiet until it matters', 'Only your cities and the rival who just acted are in colour; a ring marks the new city.', 'The eye goes to the event.', 'Seeing all owners needs a tap or a hold.', 'Medium change', board6(2)]] },
+ { id: 'city', g: 'Explore', gm: 'GM-67', dec: 'Board', q: 'How should the city you chose be marked?', p: 'The black fill reads flat. The glow stays, and the mark must not look like any company.', rec: 0,
+  why: 'Height is the one signal no company uses, so it reads at a glance from any camera angle and needs no new colour.', cap: 'Close-up with four owned neighbours.',
+  o: [['Column', 'The city rises on an ivory column when you choose it.', 'Readable at once, sculptural.', 'Can cover a name behind it.', 'Small change', pickA], ['Steel collar', 'A machined ring drops around the city.', 'Premium, very precise.', 'Takes room where cities are close.', 'Medium change', pickB], ['Lit well', 'The board sinks around the city and fills with the glow.', 'Nothing added, only removed.', 'Weaker from a flat camera.', 'Medium change', pickC]] },
+ { id: 'select', g: 'Explore', gm: 'GM-79', dec: 'Map selection', q: 'What should choosing a map feel like?', p: 'You asked for premium, architectural, sculptural. All three keep room for the unfolding rules.', rec: 1,
+  why: 'It builds on the carousel you already approved and gives it material and light, and it can share its material with the board pick.', cap: 'Composition sketches, without the step rail and keys.',
+  o: [['Plan drawer', 'Each map is a drawing sheet; you pull it out of an architect’s drawer.', 'Strong identity.', 'Maps look flatter until the game starts.', 'Large change', selA], ['Plinth', 'One large model on an ivory plinth under a single light; an index rail on the right.', 'The map is the hero.', 'Neighbouring maps are less visible.', 'Medium change', selB], ['Atlas wall', 'All 19 as reliefs on one wall; the chosen one pulls out.', 'Everything in one look, no swiping.', 'Each map is small.', 'Large change', selC]] },
+ { id: 'bureau', g: 'Explore', gm: 'GM-69', dec: 'Bureaucracy', q: 'What fills the empty space while rivals power?', p: 'The top left is blank while rivals take their turn in bureaucracy.', rec: 1,
+  why: 'It answers “who is powering” and “what did everyone earn” in one place, and it stays still while rows fill in, which suits the calmer camera from GM-70.', cap: 'Left: the free space. Numbers are examples.',
+  o: [['The rival, large', 'A plate in the rival’s colour with their plants switching on.', 'Very clear who.', 'Changes completely with every rival.', 'Medium change', burA], ['Payday ledger', 'One row per company, filled in as each is paid; the current one in yellow.', 'Who, and how much, at once.', 'A table.', 'Small change', burB], ['The race', 'Cities of every company against the number that ends the game.', 'Strategic.', 'Says little about who is powering right now.', 'Small change', burC]] },
+ { id: 'intro', g: 'Decide', gm: 'GM-81', dec: 'DEC-163', q: 'Which direction for Intro 04?', p: 'Three concepts, three stills each: sculpture, docking, activation. Nothing is animated until you pick.', rec: 0,
+  why: 'Folding into the red square is the most literal answer to your brief: continuous folding and morphing, matte material, a magnetic snap. If none is right, say so in the note.', cap: 'Stills from the intro session.',
+  o: [['01 Faltwerk', 'Folded plates close into the red square.', 'Closest to “continuous folding”.', 'Folds need careful choreography.', 'Large change', still('fold', 'Faltwerk')], ['02 Gerüst', 'A structure assembles and presses into the mark.', 'Architectural.', 'Risk of looking like a construction demo.', 'Large change', still('press', 'Gerüst')], ['03 Fuge', 'Parts find each other along a seam and lock.', 'The strongest snap.', 'Less spectacle before the lock.', 'Large change', still('fuge', 'Fuge')]] },
+ { id: 'jumps', g: 'Decide', gm: 'GM-38', dec: 'Motion', q: 'Which jumpy screen changes should I fix?', p: 'I found eight places where something is replaced without movement (list: GM38-JUMPS.md).', rec: 0,
+  why: '1 to 4 are large and you see them every game: desk on a turn change, the blank at a phase end, menu in, menu out. The rest can follow if it still bothers you.', cap: 'A turn change on the desk, looping.',
+  o: [['The big four', 'Desk turn change, phase end, menu to game, game to menu.', 'Most of the effect.', 'Small pops remain.', 'Medium change', jump(1)], ['All eight', 'Also plates, the “Up to” key, “Next move” and tips.', 'Nothing left jumping.', 'More to test on the iPad.', 'Large change', jump(2)], ['None', 'Leave it as it is.', 'Nothing to do.', 'It keeps feeling abrupt.', 'Nothing to do', jump(0)]] },
+ { id: 'explode', g: 'Decide', gm: 'GM-07', dec: 'DEC-031', q: 'Which parts of a city come apart in the rules?', p: 'The exploded-city study assumed three parts. The 3D cities have two: a plinth and a company building.', rec: 0,
+  why: 'It uses the model that exists and still explains the one idea that matters: a place, and who owns it.', cap: 'Looping sketch.',
+  o: [['Two parts', 'The building lifts off its plinth.', 'Buildable now.', 'Less to show.', 'Small change', ex(2)], ['Three parts', 'Add a pigment ring between them.', 'Matches the original study.', 'Every city model changes.', 'Large change', ex(3)], ['Drop it', 'No exploded view.', 'Nothing to build.', 'The rules stay text.', 'Nothing to do', ex(0)]] },
+ { id: 'saves', g: 'Decide', gm: 'GM-59', dec: 'Technical', q: 'What happens to a saved game when an update changes the save format?', p: 'Today a save from another format is dropped without a word. It has not happened yet, but it will with the next change to the game state.', rec: 0,
+  why: 'You never lose a game to an update, and if a conversion is ever wrong the old file is still there.', cap: 'You open the game after an update.',
+  o: [['Convert, keep a backup', 'The save is converted; the previous one is kept beside it.', 'Your game is just there.', 'A little code per format change.', 'Small change', tree('After an update', [[0, 'Saved game, round 9', 'converted', 'prv'], [0, 'The same game, old format', 'kept as backup', 'prv'], [0, 'You tap Continue', 'round 9']])], ['Tell me', 'No conversion. The game says the save is from an older version.', 'Simple and honest.', 'That game is over.', 'Small change', tree('After an update', [[0, 'Saved game, round 9', 'cannot open', 'pub'], [0, '“This game was saved by an older version.”'], [0, 'You tap New game']])], ['Leave it', 'As today.', 'Nothing to do.', 'Continue silently disappears.', 'Nothing to do', tree('After an update', [[0, 'Saved game, round 9', 'dropped', 'pub'], [0, 'No message'], [0, 'No Continue button']])]] },
+ { id: 'survey', g: 'Decide', gm: 'GM-09', dec: 'Round 19', q: 'Do you still want to answer the ten questions?', p: 'Questionnaire round 19 was cut to ten on 13 December and has waited since. You now report problems while you play.', rec: 0,
+  why: 'Your playtest notes have produced better tasks than the questionnaire did. Closing it takes one item off your desk for good.', cap: 'Nothing changes in the game.',
+  o: [['Close it', 'Keep the answers there are; playtest notes replace it.', 'Off your desk.', 'Topics you never run into stay unasked.', 'Nothing to do', tree('Round 19', [[0, 'Your answers so far', 'kept', 'prv'], [0, 'Ten open questions', 'closed'], [0, 'New problems', 'you tell me while playing', 'prv']])], ['I’ll answer them', 'It stays open until you do.', 'A structured picture.', 'Another sitting for you.', 'Nothing to build', tree('Round 19', [[0, 'Ten open questions', 'waiting for you', 'pub']])], ['Ask them one by one', 'I add one question to a review whenever it fits the work.', 'No sitting.', 'It takes weeks.', 'Nothing to do', tree('Round 19', [[0, 'Ten open questions', 'spread over reviews']])]] },
+];
+
+/* ---------- state: this browser at once, the page's database when it is there ---------- */
+const KEY = 'gm2-decisions-2', L = 'ABC'; let P = {}, conf = null, db = null, cur = 0, see = 0, msg = ['Your picks are kept as you click.', ''];
+try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); P = s.P || {}; conf = s.conf || null; } catch {}
+const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ P, conf })); } catch {} };
+const say = (t, w = '') => { msg = [t, w]; const e = $('#msg'); if (e) { e.textContent = t; e.className = w; } };
+const chain = {}; /* one write at a time per document */
+const send = (path, body) => { if (!db) { say('Saved in this browser only. Use “Copy my decisions” at the end.', 'warn'); return; }
+  chain[path] = (chain[path] || Promise.resolve()).then(() => db.doc(path).set(body)).then(() => say('Saved. Claude can read it.')).catch(() => say('Not sent to Claude; kept in this browser.', 'warn')); };
+const put = (q, patch) => { P[q.id] = { ...(P[q.id] || {}), ...patch, at: new Date().toISOString() }; keep(); send('picks/' + q.id, record(q)); };
+const record = (q) => { const p = P[q.id] || {}; return { id: q.id, gm: q.gm, question: q.q, pick: p.pick ?? null, option: typeof p.pick === 'number' ? q.o[p.pick][0] : p.pick === 'later' ? 'Decide later' : null, recommended: p.pick === q.rec, note: p.note || '', at: p.at || null }; };
+const has = (q) => P[q.id]?.pick != null, left = () => Q.filter(q => !has(q)).length;
+const stale = () => conf && Q.some(q => (P[q.id]?.at || '') > conf.at);
+
+/* ---------- views ---------- */
+function strip() { const gs = [...new Set(Q.map(q => q.g))];
+  $('#strip').innerHTML = gs.map(g => `<div class="grp"><span>${g}</span><div>${Q.map((q, i) => q.g !== g ? '' : `<button class="dot${P[q.id]?.pick === 'later' ? ' later' : has(q) ? ' done' : ''}" data-i="${i}" aria-current="${i === cur}" aria-label="${esc(q.q)}${has(q) ? ', answered' : ''}">${typeof P[q.id]?.pick === 'number' ? L[P[q.id].pick] : P[q.id]?.pick === 'later' ? '…' : i + 1}</button>`).join('')}</div></div>`).join('');
+  $$('.dot').forEach(b => b.onclick = () => show(+b.dataset.i)); }
+const plus = `<svg viewBox="0 0 12 12" aria-label="Gain"><path d="M6 0V12M0 6H12" stroke="${C.green}" stroke-width="3"/></svg>`, minus = `<svg viewBox="0 0 12 12" aria-label="Cost"><path d="M0 6H12" stroke="${C.red}" stroke-width="3"/></svg>`;
+const ro = new ResizeObserver(es => es.forEach(e => e.target.style.setProperty('--k', e.contentRect.width / 1180)));
+function stage() { const q = Q[cur], d = $('.dev'); d.innerHTML = q.o[see][5]; const v = $('video', d); if (v) { if (RM) v.controls = true; else v.play().catch(() => { v.controls = true; }); } q.run?.(d, see);
+  $$('.seg button').forEach((b, i) => b.setAttribute('aria-pressed', i === see)); $$('.opt').forEach((o, i) => o.classList.toggle('see', i === see)); }
+function marks() { const q = Q[cur], p = P[q.id]?.pick; $$('.opt').forEach((o, i) => { o.classList.toggle('on', i === p); const b = $('.pick', o); b.textContent = i === p ? 'Chosen' : 'Choose'; b.setAttribute('aria-pressed', i === p); b.setAttribute('aria-label', `${i === p ? 'Chosen' : 'Choose'}: ${q.o[i][0]}`); });
+  const l = $('#later'); l.textContent = p === 'later' ? 'Marked for later' : 'Decide later'; $('#next').className = 'btn ' + (p != null ? 'go' : ''); strip(); }
+function show(i, push = true) { cur = i; const q = Q[i], p = P[q.id]?.pick; see = typeof p === 'number' ? p : 0;
+  if (push) history.replaceState(null, '', '#' + q.id);
+  $('#main').innerHTML = `<div class="ask"><h1>${q.q}</h1><p>${q.p}</p><small>${q.gm}<br>${q.dec}</small></div>
+  <div class="desk"><div><div class="stage"><div class="dev"></div></div>
+    <div class="bar"><div class="seg" role="group" aria-label="Preview">${q.o.map((o, k) => `<button data-k="${k}" aria-label="Preview ${L[k]}: ${o[0]}">${L[k]}</button>`).join('')}</div>${q.replay ? '<button class="btn" id="replay">Replay</button>' : ''}<p>${q.cap}</p></div></div>
+  <div class="opts">${q.o.map((o, k) => `<article class="opt" data-k="${k}"><header><i aria-hidden="true">${L[k]}</i><h2>${o[0]}<span${k === q.rec ? ' class="rec"' : ''}>${k === q.rec ? 'Recommended · ' : ''}${o[4]}</span></h2><button class="pick">Choose</button></header><p>${o[1]}</p><ul><li>${plus}<span>${o[2]}</span></li><li>${minus}<span>${o[3]}</span></li></ul></article>`).join('')}</div></div>
+  <div class="why"><div><h3>Why I recommend ${L[q.rec]}</h3><p>${q.why}</p></div><label class="note">Note (optional)<textarea id="note" placeholder="What you would change, or a mix of two options">${esc(P[q.id]?.note)}</textarea></label></div>
+  <div class="nav"><button class="btn" id="prev"${i ? '' : ' disabled'}>Back</button><button class="btn" id="later"></button><p id="msg" role="status" class="${msg[1]}">${msg[0]}</p><button class="btn" id="next">${i === Q.length - 1 ? 'Review' : 'Next question'}</button></div>`;
+  ro.disconnect(); ro.observe($('.stage')); $('.stage').style.setProperty('--k', $('.stage').clientWidth / 1180);
+  $$('.seg button').forEach(b => b.onclick = () => { see = +b.dataset.k; stage(); });
+  $$('.opt').forEach(o => { const k = +o.dataset.k; o.onclick = () => { if (see !== k) { see = k; stage(); } }; $('.pick', o).onclick = (e) => { e.stopPropagation(); put(q, { pick: P[q.id]?.pick === k ? null : k }); if (see !== k) { see = k; stage(); } marks(); }; });
+  if (q.replay) $('#replay').onclick = stage;
+  let t; const n = $('#note'); const flush = () => { clearTimeout(t); if ((P[q.id]?.note || '') !== n.value) put(q, { note: n.value }); }; n.oninput = () => { clearTimeout(t); t = setTimeout(flush, 700); }; n.onblur = flush;
+  $('#prev').onclick = () => show(cur - 1); $('#next').onclick = () => cur === Q.length - 1 ? review() : show(cur + 1);
+  $('#later').onclick = () => { put(q, { pick: P[q.id]?.pick === 'later' ? null : 'later' }); marks(); };
+  stage(); marks(); if (push) scrollTo(0, 0); }
+const asText = () => 'Grid Master decisions\n' + Q.map(q => { const r = record(q); return `${q.gm} ${q.q}\n  ${typeof r.pick === 'number' ? L[r.pick] + ': ' : ''}${r.option || 'open'}${r.note ? '\n  Note: ' + r.note : ''}`; }).join('\n');
+function review() { cur = -1; history.replaceState(null, '', '#review'); const n = left(), done = conf && !stale();
+  $('#main').innerHTML = `<section class="sum"><h1>${done ? 'Your decisions are confirmed' : n ? `${Q.length - n} of ${Q.length} decided` : 'All decided. Ready to confirm?'}</h1><p>${done ? 'You can still change a pick; then confirm again.' : 'Check the list, then confirm. Open questions simply stay open in the backlog. The game does not change until you approve the work itself.'}</p>
+  ${done ? '<div class="ok"><b>One last step</b>Press “Copy my decisions” and paste them into the chat.</div>' : stale() ? '<p style="color:#A03A00;margin-top:10px"><b>You changed something after confirming. Confirm again to include it.</b></p>' : ''}
+  <ol>${Q.map((q, i) => { const r = record(q); return `<li class="${has(q) ? '' : 'no'}"><button data-i="${i}"><i>${typeof r.pick === 'number' ? L[r.pick] : r.pick ? '…' : i + 1}</i><span><b>${q.q}</b></span><span><b>${r.option || 'Open'}</b>${r.note ? `<small>${esc(r.note)}</small>` : ''}</span><em>${typeof r.pick === 'number' ? (r.recommended ? 'as recommended' : `recommended: ${L[q.rec]}`) : `recommended: ${L[q.rec]}`}</em></button></li>`; }).join('')}</ol>
+  <div class="nav" style="margin-top:0"><button class="btn go" id="conf"${n === Q.length || done ? ' disabled' : ''}>${done ? 'Confirmed' : 'Confirm my decisions'}</button>${n ? `<button class="btn" id="rest">Take the recommendation for the ${n === Q.length ? '' : 'other '}${n}</button>` : ''}<button class="btn" id="copy">Copy my decisions</button><p id="msg" role="status" class="${msg[1]}">${msg[0]}</p></div></section>`;
+  $$('.sum li button').forEach(b => b.onclick = () => show(+b.dataset.i));
+  $('#conf').onclick = () => { conf = { at: new Date().toISOString(), picks: Object.fromEntries(Q.map(q => { const r = record(q); return [q.id, { gm: r.gm, pick: r.pick, option: r.option, note: r.note }]; })) }; keep(); send('meta/confirmed', conf); review(); };
+  $('#rest')?.addEventListener('click', () => { Q.forEach(q => { if (!has(q)) put(q, { pick: q.rec }); }); review(); });
+  $('#copy').onclick = () => navigator.clipboard.writeText(asText()).then(() => say('Copied. Paste it into the chat.')).catch(() => say('Copying was blocked by the browser.', 'warn'));
+  strip(); scrollTo(0, 0); }
+const route = (push) => { const h = location.hash.slice(1); if (h === 'review') return review(); const i = Q.findIndex(q => q.id === h); show(i >= 0 ? i : Math.max(0, Q.findIndex(q => !has(q))), push); };
+$('#toSum').onclick = review; addEventListener('hashchange', () => route(false));
+addEventListener('keydown', (e) => { if (cur < 0 || e.metaKey || e.ctrlKey || e.altKey || e.target.closest('textarea,video,.shelf')) return; const k = 'abc'.indexOf(e.key.toLowerCase()); if (e.key.length === 1 && k >= 0) { see = k; stage(); } else if (e.key === 'ArrowRight' && cur < Q.length - 1) show(cur + 1); else if (e.key === 'ArrowLeft' && cur > 0) show(cur - 1); });
+console.assert(Q.every(q => q.o.length === 3 && q.o.every(o => o.length === 6) && Q.filter(x => x.id === q.id).length === 1), 'each decision needs three complete options and its own id');
+route(false);
+(async () => { const d = window.claude?.use ? await window.claude.use('db').catch(() => null) : null; if (!d) return say('Saved in this browser only. Use “Copy my decisions” at the end.', 'warn');
+  let snap, c; try { [snap, c] = await Promise.all([d.collection('picks').get(), d.doc('meta/confirmed').get()]); } catch { return say('Could not load earlier picks. New ones stay in this browser.', 'warn'); }
+  db = d; const seen = {}; snap.docs.forEach(s => { const v = s.data(); if (!v || !Q.some(q => q.id === s.id)) return; seen[s.id] = v.at || ''; if ((v.at || '') > (P[s.id]?.at || '')) P[s.id] = { pick: v.pick, note: v.note, at: v.at }; });
+  const cv = c.exists ? c.data() : null; if (cv && (!conf || cv.at > conf.at)) conf = { at: cv.at, picks: cv.picks }; keep();
+  Q.forEach(q => { if (P[q.id]?.at && P[q.id].at > (seen[q.id] || '')) send('picks/' + q.id, record(q)); }); if (conf && (!cv || conf.at > cv.at)) send('meta/confirmed', conf);
+  say('Connected. Your picks are saved as you click.'); if (cur < 0) review(); else if (document.activeElement?.id !== 'note') { const p = P[Q[cur].id]; $('#note').value = p?.note || ''; marks(); } else strip(); })();
+}
+</script>
+</body>
+</html>

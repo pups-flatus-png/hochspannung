@@ -336,7 +336,6 @@
 .pc19-c[aria-pressed="false"] .pc19-t { background: var(--stone); color: var(--ink); }
 .pc19-c:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
 .screen .pxc16 > li { padding: 0; border: 0; background: none; } .pxc16 li button { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 3px 10px 3px 4px; background: var(--paper); color: var(--ink); border: 2px solid var(--ink); font: 600 12px/1.2 var(--f-t, inherit); cursor: pointer; }
-.pxc16 li button::after { content: '?'; margin-left: 2px; font: 700 11px/1 var(--f-d); color: var(--grey, #6b6b6b); }
 .pi19 { position: absolute; z-index: 60; } .pi19 .px16.md { box-shadow: 6px 6px 0 var(--ink); }
 .pi19 .pi19-x { position: absolute; top: 6px; right: 6px; width: 40px; height: 40px; font: 700 22px/1 var(--f-d); color: var(--ink); background: none; }
 .rl19-pc { display: grid; gap: 4px; margin-top: 14px; padding-top: 12px; border-top: 2px solid var(--ink); } .rl19-pc > span { font-size: 13px; color: var(--grey, #6b6b6b); }
@@ -473,8 +472,6 @@
 /* GM-16: six plants on sale stand in two rows, so the market takes the room two rows need */
 .screen.ph-auction .dec > .mk-now:has(.mk:nth-child(5)) { flex: 0 1 300px; min-height: 236px; max-height: 300px; grid-auto-rows: minmax(0, 1fr); }
 /* Build: no dead key while nothing is chosen; the build key rises from the bottom edge once a city is picked */
-.screen.ph-build .commit.rest { grid-template-columns: 1fr; overflow: hidden; }
-.screen.ph-build .commit.rest .go { display: none; }
 /* fuel moves between your own plants: filled slots are grips, the plants answer */
 .screen .mine-r .po-sl i.on, .screen .ws13-sl i.on { position: relative; cursor: grab; touch-action: none; }
 .screen .mine-r .po-sl i.on::after, .screen .ws13-sl i.on::after { content: ''; position: absolute; inset: -8px -2px; }

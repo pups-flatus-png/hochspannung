@@ -11,7 +11,7 @@ const out = document.getElementById('out'), f = document.getElementById('f');
 const saved = Object.entries(localStorage).filter(([k]) => k.startsWith('gm2-')); // the test must not cost you your saved game
 const restore = () => { Object.keys(localStorage).filter(k => k.startsWith('gm2-')).forEach(k => localStorage.removeItem(k)); saved.forEach(([k, v]) => localStorage.setItem(k, v)); };
 addEventListener('pagehide', restore);
-const errs = [], bought = new Set(); let handovers = 0, last = '', since = Date.now(), t0 = Date.now(), hooked = false;
+const errs = [], bought = new Set(), tried = new Set(); let handovers = 0, last = '', since = Date.now(), t0 = Date.now(), hooked = false;
 f.onload = () => { const w = f.contentWindow; w.addEventListener('error', e => errs.push(e.message)); w.addEventListener('unhandledrejection', e => errs.push(String(e.reason))); };
 const map = new URLSearchParams(location.search).get('map') || 'de';
 f.src = '../game15.html?auto=classic&humans=2&seed=4242&map=' + map;
@@ -30,9 +30,15 @@ const timer = setInterval(() => {
   const q = (s) => all(s)[0];
   if (S.round >= 2 && g.kind !== 'round') { // a phase screen is up, so round 2 has been saved
     stored = JSON.parse(localStorage.getItem('gm2-14-save') || 'null'); if (!stored) return done('nothing was saved');
+    const no = S.players.filter(p => !p.plants.length).map(p => p.id); if (no.length) return done('auction: seats ' + no + ' left round 1 without a plant');
+    const won = stored.log.flatMap(L => L.ev).filter(e => e.type === 'PlantWon'); if (won.length < S.players.length || won.some(e => !(e.price > 0))) return done('auction: wins or prices missing from the log');
+    const idle = S.players.filter(p => !p.ai && !p.cities.length).map(p => p.id); if (idle.length) return done('build: seats ' + idle + ' tapped a city but own none');
+    const re = stored.acts?.reduce((s, x) => g.C.E.apply(s, x).state, stored.init); if (JSON.stringify(re) !== JSON.stringify(stored.ES)) return done('replay: init + actions does not give the saved game');
     since = Date.now(); f.src = '../game15.html'; return; }
-  if (Date.now() - since > 30000 || Date.now() - t0 > 300000) return done('stalled at ' + key);
+  if (Date.now() - since > 30000 || Date.now() - t0 > 300000) return done('stalled at ' + key + ' · buttons: ' + all('button').map(x => x.textContent.trim().replace(/\s+/g, ' ').slice(0, 40)).filter(Boolean).slice(0, 14).join(' | ') + ' · ' + errs.join(' | ') + (/BUREAU/.test(S.fsm) ? ' · power ' + JSON.stringify([g.C.E.validate(S, { type: 'POWER', pid: a, plants: [] }), S.players[a].cities, S.players[a].plants, S.players[a].pool, d.querySelector('.commit')?.outerHTML.slice(0, 500), d.querySelector('[class*=flash], [class*=toast]')?.textContent]) : ''));
   const hs = q('.hs18-go');
+  if (!hs && S.fsm === 'PHASE_4_BUILD_CITIES' && !S.players[a]?.ai && !tried.has(a) && q('.opts .op:not(.on)')) { tried.add(a); return q('.opts .op:not(.on)').click(); }
+  if (!hs && S.fsm === 'PHASE_5_BUREAUCRACY' && /^Power nothing/.test(q('.commit .go')?.textContent || '') && q('.pw14-all')) return q('.pw14-all').click();
   const b = hs || q('.mr-go') || q('.g-go') || q('.brief13') || (/BIDDING/.test(S.fsm) && q('.commit .ghost')) || (/RESOURCES/.test(S.fsm) && q('.rf10[aria-pressed="false"]')) || q('.commit .go') || q('.commit .ghost');
   if (!b) return;
   if (hs) handovers++;
