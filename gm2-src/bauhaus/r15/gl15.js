@@ -285,13 +285,15 @@ void main(){ vec3 c=dec(texture(uTex,vUv).rgb);
   float g=fract(sin(dot(gl_FragCoord.xy+fract(uTime)*61.,vec2(12.9898,78.233)))*43758.5453); c+=(g-.5)*uGrain;
   o=vec4(c,1.); }`;
 
-function prog(gl, vs, fs) {
-  const p = gl.createProgram();
-  for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
-    const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh);
-    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh)); gl.attachShader(p, sh);
-  }
-  gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+/* all programs are handed to the driver first and asked for their result after: it can compile them side by side */
+function progs(gl, list) {
+  return list.map(([vs, fs]) => {
+    const p = gl.createProgram(), sh = [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]].map(([t, s]) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); gl.attachShader(p, x); return x; });
+    gl.linkProgram(p); return { p, sh };
+  }).map(prog.bind(null, gl));
+}
+function prog(gl, { p, sh }) {
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(sh.map(x => gl.getShaderParameter(x, gl.COMPILE_STATUS) ? '' : gl.getShaderInfoLog(x)).join('') || gl.getProgramInfoLog(p));
   const u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
   for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i); u[a.name.replace('[0]', '')] = gl.getUniformLocation(p, a.name); }
   return { p, u };
@@ -312,7 +314,7 @@ function renderer(canvas, opt, gl) {
   let gone = false; canvas.addEventListener('webglcontextlost', (e) => { if (gone) return; e.preventDefault(); dispatchEvent(new CustomEvent('gm2-gl-lost')); });
   const HDR = !!gl.getExtension('EXT_color_buffer_float'); gl.getExtension('OES_texture_float_linear');
   const CF = HDR ? gl.RGBA16F : gl.RGBA8;
-  const P = prog(gl, VS, FS), PS = prog(gl, VS_SH, FS_SH);
+  const [P, PS, comp, down, blur] = progs(gl, [[VS, FS], [VS_SH, FS_SH], [VS_FS, FS_COMP], [VS_FS, FS_DOWN], [VS_FS, FS_BLUR]]);
   const SHN = Math.min(opt.shadowSize || 4096, gl.getParameter(gl.MAX_TEXTURE_SIZE));
   const shTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, shTex);
   gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, SHN, SHN);
@@ -330,7 +332,7 @@ function renderer(canvas, opt, gl) {
   let textTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, textTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
   const ANISO = gl.getExtension('EXT_texture_filter_anisotropic');
 
-  const POST = { comp: prog(gl, VS_FS, FS_COMP), down: prog(gl, VS_FS, FS_DOWN), blur: prog(gl, VS_FS, FS_BLUR), vao: gl.createVertexArray(), w: 0, h: 0 };
+  const POST = { comp, down, blur, vao: gl.createVertexArray(), w: 0, h: 0 };
   function tex(w, h, internal, filter = gl.LINEAR) { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, internal, w, h);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; }
   function fbo(colorTex, depthTex) { const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); if (colorTex) gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, colorTex, 0); if (depthTex) gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, depthTex, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null); return f; }
@@ -378,16 +380,17 @@ function renderer(canvas, opt, gl) {
     invalidate() { dirty = true; if (!raf) raf = requestAnimationFrame(frame); },
     hold() { R.animating++; R.invalidate(); let on = true; return () => { if (on) { on = false; R.animating--; } }; },
     project(p) { const v = M4.xf(R.vp, p);
-      return { x: (v[0] * .5 + .5) * canvas.clientWidth, y: (-v[1] * .5 + .5) * canvas.clientHeight, z: v[2] }; },
+      return { x: (v[0] * .5 + .5) * (cw || canvas.clientWidth), y: (-v[1] * .5 + .5) * (ch || canvas.clientHeight), z: v[2] }; },
     ray(cx, cy) { const r = canvas.getBoundingClientRect(); const x = (cx - r.left) / r.width * 2 - 1, y = -((cy - r.top) / r.height * 2 - 1);
       const iv = M4.inv(R.vp); const a = M4.xf(iv, [x, y, -1]), b = M4.xf(iv, [x, y, 1]); return { o: a, d: [b[0] - a[0], b[1] - a[1], b[2] - a[2]] }; },
     groundHit(cx, cy, y0 = 0) { const { o, d } = R.ray(cx, cy); if (Math.abs(d[1]) < 1e-6) return null; const t = (y0 - o[1]) / d[1]; return t > 0 ? [o[0] + d[0] * t, y0, o[2] + d[2] * t] : null; },
     eye() { const c = R.cam; return [c.tx + Math.sin(c.yaw) * Math.cos(c.pitch) * c.dist, c.ty + Math.sin(c.pitch) * c.dist, c.tz + Math.cos(c.yaw) * Math.cos(c.pitch) * c.dist]; },
-    resize() { const dpr = Math.min(devicePixelRatio || 1, opt.maxDpr || 2); const r = canvas.getBoundingClientRect(); const sc = Math.max(.35, r.width / Math.max(1, canvas.clientWidth));
+    resize() { cw = canvas.clientWidth; ch = canvas.clientHeight; const dpr = Math.min(devicePixelRatio || 1, opt.maxDpr || 2); const r = canvas.getBoundingClientRect(); const sc = Math.max(.35, r.width / Math.max(1, canvas.clientWidth));
       const w = Math.max(1, Math.round(canvas.clientWidth * sc * dpr)), h = Math.max(1, Math.round(canvas.clientHeight * sc * dpr));
       if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } R.invalidate(); },
   };
   R.vp = M4.id();
+  let cw = 0, ch = 0; /* the canvas' size as of the last resize: read per projected point it forced a layout hundreds of times a frame */
   if ('ResizeObserver' in window) { const ro = new ResizeObserver(() => R.resize()); ro.observe(canvas); R._ro = ro; }
   /* round 15: a phase screen is thrown away after use; losing the context frees every buffer, texture and framebuffer at once */
   R.destroy = () => { gone = true; cancelAnimationFrame(raf); raf = 0; R.animating = 0; R.invalidate = R.resize = () => {}; R._ro?.disconnect(); gl.getExtension('WEBGL_lose_context')?.loseContext(); canvas.width = canvas.height = 1; }; /* 1 px: Safari keeps the drawing buffer until then */

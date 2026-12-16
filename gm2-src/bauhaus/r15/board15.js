@@ -898,7 +898,8 @@ async function land(p, id, path, added) { PLACE_ID = id; const n = S.occ[id].len
   await snap(pc, id, path, added); }
 /* a region's name sits in the widest open ground among its own cities, never on a city: grid-search the region (nearest city
    in it, as the region field is drawn) for the point farthest from every city, measured with the label's wide aspect */
-function labelSpot(reg) { const own = DE.cities.filter(c => c.reg === reg).map(c => P[c.id]), all = DE.cities.map(c => [P[c.id], c.reg]);
+function labelSpot(reg) { return ((memo.spots ??= {})[reg] ??= findSpot(reg)); } /* depends on the map only, and costs tens of ms */
+function findSpot(reg) { const own = DE.cities.filter(c => c.reg === reg).map(c => P[c.id]), all = DE.cities.map(c => [P[c.id], c.reg]);
   const cx = own.reduce((a, q) => a + q[0], 0) / own.length, cz = own.reduce((a, q) => a + q[1], 0) / own.length;
   const x0 = Math.min(...own.map(q => q[0])), x1 = Math.max(...own.map(q => q[0])), z0 = Math.min(...own.map(q => q[1])), z1 = Math.max(...own.map(q => q[1]));
   let best = [cx, cz], bs = -1e9; const N = 28;
