@@ -19,7 +19,7 @@ function refs(file, text) {
   const out = new Set();
   const add = (s) => { if (!s || /^(?:[a-z]+:|\/\/|#|data:)/i.test(s) || s.includes('${')) return; out.add(s.split(/[?#]/)[0]); };
   const lit = /['"`]((?:\.{0,2}\/)?[\w@.\-\/]+)['"`]/g; let m;
-  if (file.endsWith('.html')) for (const r of text.matchAll(/(?:src|href)=["']([^"']+)["']/g)) if (!/\.html?$/i.test(r[1])) add(r[1]); // links to other pages are navigation, not loads
+  if (file.endsWith('.html')) for (const r of text.matchAll(/(src|href)=["']([^"']+)["']/g)) if (r[1] === 'src' || !/\.html?$/i.test(r[2])) add(r[2]); // links to other pages are navigation, not loads; an iframe src is a load
   if (file.endsWith('.html')) for (const r of text.matchAll(/"(\.\/[^"]+\.js)"\s*[:}]/g)) add(r[1]);
   if (file.endsWith('.css')) for (const r of text.matchAll(/url\(\s*['"]?([^'")]+)['"]?\s*\)|@import\s+['"]([^'"]+)['"]/g)) add(r[1] || r[2]);
   if (/\.(?:m?js|webmanifest|html)$/.test(file)) while ((m = lit.exec(text))) if (EXT.test(m[1]) && (m[1].startsWith('.') || m[1].includes('/'))) add(m[1]);
