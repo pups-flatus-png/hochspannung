@@ -236,3 +236,18 @@ test('promo games: Hard rivals (ai15) play 24 full games to the end, invariants 
     assert.equal(S.fsm, ST.OVER, 'game ' + seed + ' ended'); assert.ok(!S.xauc && S.subPick == null); }
   for (const k of ALLP) if (PROMOS[k].id) assert.ok(seen.has(k), k + ' came up in play');
 });
+
+test('Founders hooks (GM-61): absent means unchanged, each one reaches its rule', () => {
+  const F = (H) => createEngine({ ...DE, id: 'de' }, H);
+  const S = E.newGame({ seed: 61, players: [{}, {}, {}] }); const p = S.players[0];
+  p.cities = [DE.cities.find(c => S.regions.includes(c.reg)).id]; p.plants = [4];
+  assert.equal(F({ endCities: (s, n) => n - 2 }).queries.rules(S).end, Q.rules(S).end - 2);
+  assert.equal(F({ unitPrice: (s, q, r, v) => v + 5 }).queries.nextPrice(S, 'coal'), Q.nextPrice(S, 'coal') + 5);
+  assert.equal(F({ caps: (q, c) => ({ ...c, any: c.any + 2 }) }).queries.caps(p).any, Q.caps(p).any + 2);
+  assert.equal(F({ connCost: () => 0 }).queries.buildOptions(S, p).every(o => o.conn === 0), true);
+  const run = (H, pred) => { const G = F(H), A = createAI(G); let T = G.newGame({ seed: 61, players: [{}, {}, {}] }), ev = [], g = 0;
+    while (!ev.some(pred) && g++ < 2000) { const r = G.apply(T, A.decide(T, G.actor(T))); T = r.state; ev = r.events; } return ev.find(pred); };
+  assert.equal(run({ plantPrice: () => 1 }, e => e.type === 'PlantWon').price, 1);
+  assert.equal(run({ income: () => 7 }, e => e.type === 'IncomePaid').income, 7);
+  let called = 0; run({ tieBreak: () => { called++; return 0; } }, e => e.type === 'RoundStarted' && e.round === 3); assert.ok(called > 0);
+});
