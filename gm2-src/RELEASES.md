@@ -5,6 +5,7 @@ Seeded 2026-12-15 from `../BACKLOG.md` and `HANDOVER.md`; earlier releases are i
 
 | Build | Date | Channel | Contents | Verified |
 |---|---|---|---|---|
+| 1797456065a (source `8b6819b`, staging commit `1df277a`) | 2026-12-16 | **staging** | Opening builds slower with a pulse from the red square (DEC-178); powering plan hands back to the 3D board without the flicker (DEC-177) | desktop: tests (without `--ui`), both checked in headless Chrome, live `staging-info.json`; iPad NOT yet |
 | 1797455169a (source `837183a`, staging commit `efdc933`) | 2026-12-16 | **staging** | Start screen Quadrat (DEC-175), running dotted line around the chosen city (DEC-176), receipt inside the cash card, company symbols centred | desktop: tests incl. `--ui` on de on the exact commit; iPad NOT yet |
 | 1797454918a (source `5e6e88c`, staging commit `abfd5b6`) | 2026-12-16 | **staging** | Map selection: maps fit their sheets, neighbour names above; bid banner not cut off with six plants on sale. Includes 1797454573a (red-square opening again, faster engine) | desktop: tests incl. `--ui` on de on the exact commit, all 19 sheets and the six-plant auction looked at in headless Chrome; iPad NOT yet |
 | 1797455169a (source `837183a`, staging commit `9e267b2`) | 2026-12-16 | **staging** | Start screen Quadrat, running dotted line around the chosen city, receipt inside the cash card, company symbols centred | desktop: tests and the four changes looked at on the Mac; iPad NOT yet |
