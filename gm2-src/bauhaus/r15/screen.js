@@ -663,7 +663,9 @@ export function mountScreen(host, o = {}) {
       dec.querySelector('.rf10')?.addEventListener('click', () => { basket = isOne ? zero() : { ...one }; render(); });
       dec.querySelectorAll('.sd18:not(.sd19r) .lr[data-r]').forEach(lr => { const r = lr.dataset.r, sd = lr.dataset.s, o = sd === 'south' ? 'north' : 'south', np = (x) => mkOf(St(), x)[r] > 0 && capOf(r, x) ? Q.nextPrice(St(), r, 0, null, x) : null, a0 = np(sd), b0 = np(o);
         if (a0 != null && (b0 == null || a0 < b0)) lr.classList.add('ch18'); lr.setAttribute('role', 'button'); lr.tabIndex = 0; lr.setAttribute('aria-label', `${RES_BH[r].name} from the ${sd} market${a0 != null ? `, next unit ${eur(a0)}` : ', sold out'}`);
-        lr.onclick = () => { side = sd; const nb = { ...zero(), [r]: 1 }; basket = a0 != null && fits(nb) ? nb : zero(); render(); }; lr.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); lr.onclick(); } }; });
+        lr.onclick = () => { const P = St().players[ME], nb = { ...zero(), [r]: 1 }, was = side; side = sd; /* a fuel that cannot go into the cart says why and the desk stays: turning it left only Buy nothing (user, 16 Dec) */
+          const why = a0 == null ? 'Sold out in this market' : !fits(nb) ? (Q.canHold(P, nb) ? 'Your plants are full' : 'Your plants don’t burn it') : a0 > P.money ? 'Not enough cash' : null;
+          if (why) { side = was; flash(why); F.refuse(lr); return; } basket = nb; render(); }; lr.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); lr.onclick(); } }; });
       dec.querySelectorAll('.sd18-h').forEach(btn => btn.onclick = () => { side = btn.dataset.sd; basket = zero(); render(); });
       dec.querySelectorAll('.sd17 button').forEach(btn => btn.onclick = () => { side = btn.dataset.sd; if (!fits(basket)) { basket = zero(); picks = {}; pickT = null; } render(); }); /* Korea: one market per purchase */
       dec.querySelector('.rf10-x')?.addEventListener('click', () => { basket = zero(); picks = {}; pickT = null; render(); });
