@@ -11,7 +11,7 @@ Stand: 15.12.2026. Momentaufnahme; Details stehen in den verlinkten Dokumenten. 
 - **Sprint 01 Foundation (15.12., nicht veröffentlicht, nichts committet):** Staging-Kanal `tools/stage.mjs`, erzeugte Service-Worker-Liste `sw-manifest15.js` (`sw15.js` lädt sie), Testbefehl `tools/gm-test.mjs`, Regelmatrix, Roadmap/Docs, Mission Control (BACKLOG GM-50 bis GM-62). Nur am Mac geprüft; auf dem iPad nichts. Die neue `sw15.js` ändert den Service Worker der Produktion, sobald sie veröffentlicht wird.
 - **Branches:** gearbeitet wird auf `gm2-bauhaus`; veröffentlicht wird derselbe Stand auf `gm2-bauhaus` und `main`.
 - `bauhaus15.html` ist die Vorschauseite derselben Runde. Ältere Runden (`bauhaus/r2`–`r14`) sind Archiv; einzelne ältere CSS-/JS-Dateien lädt r15 weiter.
-- **Startsequenz (DEC-174, 16.12., lokal):** wieder das rote Quadrat (DEC-134, `draft15.js`); Faltwerk und die anderen Filme liegen ungenutzt in `intro16/`. Fünf Startschirm-Entwürfe zur Wahl: `prototypes/start-screens/`.
+- **Startsequenz (DEC-174, 16.12., lokal):** wieder das rote Quadrat (DEC-134, `draft15.js`); Faltwerk und die anderen Filme liegen ungenutzt in `intro16/`. Danach öffnet sich der Startschirm „Quadrat“ (DEC-175; Entwürfe in `prototypes/start-screens/`).
 
 ## Maßgebliche Dokumente
 | Thema | Datei |
