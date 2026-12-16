@@ -119,3 +119,11 @@ test('AI-only games end cleanly on every map and player count', () => {
     while (S.fsm !== ST.OVER && g++ < 6000) S = E.apply(S, AI.decide(S, E.actor(S))).state;
     assert.equal(S.fsm, ST.OVER, `${id} ${n}p did not end (round ${S.round})`); assert.ok(S.round >= 5 && S.round < 40, `${id} ${n}p rounds ${S.round}`); }
 });
+
+test('a rival with the Flux generator can move on the nuclear-free maps', () => {
+  for (const [id, seed] of [['ce', 1016], ['es', 1016], ['ne', 1016], ['uk', 1051]]) {
+    const E = ENG[id], AI = createAI(E);
+    let S = E.newGame({ seed, promos: ['flux', 'sub', 'park', 'contract', 'store', 'tax', 'short', 'surplus', 'spy'], players: ['hard', 'expert'].map(ai => ({ name: ai, ai: seed === 1016 ? ai : ai === 'hard' ? 'expert' : 'easy' })) });
+    for (let k = 0; S.fsm !== ST.OVER; k++) { assert.ok(k < 30000, id); S = E.apply(S, AI.decide(S, E.actor(S))).state; }
+  }
+});
