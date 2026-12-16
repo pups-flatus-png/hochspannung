@@ -5,6 +5,7 @@ Seeded 2026-12-15 from `../BACKLOG.md` and `HANDOVER.md`; earlier releases are i
 
 | Build | Date | Channel | Contents | Verified |
 |---|---|---|---|---|
+| 1797424758a (source `4ef68f0`, staging commit `a88a92f`) | 2026-12-16 | **staging** | 404 on launch: opening film's `intro16/home.html` was missing from the build; truncated `version15.js` repaired | desktop: tests, live film iframe loads `home.html`; iPad NOT yet |
 | 1797424501a (source `437d086`, staging commit `113a707`) | 2026-12-16 | **staging** | End of phase: Continue shows before the next screen is built (greyed Confirm purchase) | desktop: replayed on Korea in headless Chrome, live `staging-info.json`; iPad NOT yet |
 | 1797422392a (source `06caa7e`, staging commit `a398f51`) | 2026-12-16 | **staging** | Bidding order shown during auctions (DEC-168) | desktop: rendered in headless Chrome, live `staging-info.json`; iPad NOT yet |
 | 1797422088a (source `bf6806f`, staging commit `ee7b697`) | 2026-12-16 | **staging** | Round poster: Continue button shows right away | desktop: syntax check, live `staging-info.json`; iPad NOT yet |
