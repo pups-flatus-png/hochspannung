@@ -5,6 +5,7 @@ Seeded 2026-12-15 from `../BACKLOG.md` and `HANDOVER.md`; earlier releases are i
 
 | Build | Date | Channel | Contents | Verified |
 |---|---|---|---|---|
+| 1797450699a (source `27cf0c0`, staging commit `927b79e`) | 2026-12-16 | **staging** | Fuel market: Confirm and Buy nothing no longer go dead after the rivals have bought (the pause before your turn held the turn loop) | desktop: a buy during the pause dropped before and accepted after, Korea and Northern Europe in headless Chrome, live `version15.js`; iPad NOT yet |
 | 1797450334a (source `9bba72e`, staging commit `d63bbb6`) | 2026-12-16 | **staging** | Lines over water run on a cable bridge instead of a strip of land; region names as map lettering (DEC-171) | desktop: tests (without `--ui`) before commit, Northern Europe played in Chrome, live `staging-info.json`; iPad NOT yet |
 | 1797449899a (source `b73d166`, staging commit `b6271e3`) | 2026-12-16 | **staging** | Map selection: rules open faster, one size, Baden-Württemberg's second row no longer cut off (GM-88) | desktop: tests (without `--ui`), rules opened in EN and DE before the bump, live `staging-info.json`; iPad NOT yet |
 | 1797428071a (source `2095e06`, staging commit `9531995`) | 2026-12-16 | **staging** | Power: rivals power their grids on a top-down home-style map (DEC-170) | desktop: tests, played on Germany in headless Chrome with enlarged rival networks, live `staging-info.json`; iPad NOT yet |
