@@ -5,6 +5,7 @@ Seeded 2026-12-15 from `../BACKLOG.md` and `HANDOVER.md`; earlier releases are i
 
 | Build | Date | Channel | Contents | Verified |
 |---|---|---|---|---|
+| 1797493963a (source `7b1d47d`, staging commit `df55d15`) | 2026-12-17 | **staging** | Current production build on staging: lock-on order ring then beams (DEC-180), poster preview (GM-91), German Continue keys (GM-90), stronger rivals back on staging | desktop: `gm-test --ui --maps de` passes, lock-on watched at slow speed in headless Chrome, live `staging-info.json`; iPad NOT yet |
 | 1797493963a (source `60cdee5`) | 2026-12-17 | **production** | All staged work since the last production release (64 commits: openings, map drawer, promo cards, stronger rivals, statistics, poster preview, build-lock beams and more) | desktop: `gm-test` (engine 60/60, manifest, 19 maps boot, service worker); build-lock beams and poster preview NOT looked at on screen; iPad NOT yet |
 | 1797464822a (source `d8bc12d`, staging commit `2f4c490`) | 2026-12-17 | **staging** | Stronger rivals on Hard and Expert: they search ahead in a worker (Expert 83 % vs old Expert, Hard 77 % vs old Hard) | desktop: tests (without `--ui`), worker checked in Chrome on the Mac; iPad NOT yet |
 | 1797456065a (source `8b6819b`, staging commit `1df277a`) | 2026-12-16 | **staging** | Opening builds slower with a pulse from the red square (DEC-178); powering plan hands back to the 3D board without the flicker (DEC-177) | desktop: tests (without `--ui`), both checked in headless Chrome, live `staging-info.json`; iPad NOT yet |
