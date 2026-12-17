@@ -1,0 +1,45 @@
+<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Selection ring: before / after</title>
+<style>
+body{margin:0;background:#ecebe5;color:#161616;font:15px/1.4 "Barlow",system-ui,sans-serif}
+header{padding:18px 24px 6px}h1{margin:0;font-size:22px}p{margin:4px 0;color:#555;max-width:70ch}
+.row{display:flex;gap:16px;padding:12px 24px;flex-wrap:wrap}
+.card{flex:1 1 420px;background:#fbfbf9;border:2px solid #d9d7cf}
+.card h2{margin:0;padding:8px 12px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;background:#161616;color:#fff}
+canvas{display:block;width:100%;height:auto;cursor:pointer}
+.ctl{display:flex;gap:18px;align-items:center;padding:6px 24px 24px;flex-wrap:wrap}
+button{font:inherit;font-weight:600;padding:8px 14px;border:2px solid #161616;background:#f2c200;cursor:pointer}
+label{display:flex;gap:8px;align-items:center}input[type=range]{width:240px}
+</style>
+<header><h1>Selection square: before and after</h1>
+<p>Click cities to select them (both boards). Press <b>Lock on</b> or drag the slider to watch the ring hand over to the target square. Left: the old behaviour (one ring, doubles on lock). Right: every chosen city ringed, a slow pulse, and one square when the lock closes.</p></header>
+<div class="row"><div class="card"><h2>Before</h2><canvas id="a" width="760" height="520"></canvas></div>
+<div class="card"><h2>After</h2><canvas id="b" width="760" height="520"></canvas></div></div>
+<div class="ctl"><button id="go">Lock on</button><label>Merge <input id="t" type="range" min="0" max="1" step=".001" value="0"><output id="o">0.00</output></label>
+<label><input id="pz" type="checkbox" checked> pulse (after)</label></div>
+<script>
+const CITIES={Columbus:[300,330],Pittsburgh:[520,260],Detroit:[190,190],Washington:[560,420],Toronto:[360,110]};
+const sel=['Columbus','Pittsburgh'];let target='Columbus',T=0,play=null,order=[...sel];
+const lerp=(a,b,k)=>a+(b-a)*k,ss=m=>m*m*(3-2*m),cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+const W=46,breath=t=>.5+.5*Math.sin(t/1000*Math.PI*2/1.4);
+function sq(c,x,y,s,col,al,dash,off){c.save();c.globalAlpha=al;c.strokeStyle=col;c.lineWidth=3;c.setLineDash(dash||[]);c.lineDashOffset=off||0;c.strokeRect(x-s/2,y-s/2,s,s);c.restore()}
+function draw(cv,after,now){const c=cv.getContext('2d');c.clearRect(0,0,cv.width,cv.height);
+ c.fillStyle='#e7e1ea';c.fillRect(0,0,cv.width,cv.height);
+ c.strokeStyle='#161616';c.lineWidth=3;for(const[a,b]of[['Detroit','Columbus'],['Columbus','Pittsburgh'],['Toronto','Detroit'],['Toronto','Pittsburgh'],['Pittsburgh','Washington']]){c.beginPath();c.moveTo(...CITIES[a]);c.lineTo(...CITIES[b]);c.stroke()}
+ for(const[n,[x,y]]of Object.entries(CITIES)){c.fillStyle='#fff';c.fillRect(x-W/2,y-W/2,W,W);c.strokeStyle='#cfcac0';c.lineWidth=1;c.strokeRect(x-W/2,y-W/2,W,W);c.fillStyle='#777';c.font='12px sans-serif';c.textAlign='center';c.fillText(n.toUpperCase(),x,y+W/2+16)}
+ const [tx,ty]=CITIES[target],r0=lerp(1.36,1,ss(T)),e=ss(T),I=T>0?1:0;
+ // dock contour (the target square): three nested contours
+ if(I){[1,.84,.68].forEach((k,i)=>sq(c,tx,ty,W*r0*k*1.0+W*.12,'#f2c200',.95-i*.25))}
+ const pulse=after&&pz.checked?.64+.36*breath(now):1,list=after?order:[order.includes(target)?target:order[order.length-1]];
+ for(const n of list){if(!n)continue;let[x,y]=CITIES[n],s=W*1.4+8,al=.9*pulse;
+  if(n===target&&T>0){x=lerp(x,tx,e);y=lerp(y,ty,e);
+   if(after){s=lerp(s,(W+.12*W)*r0,e);al*=1-e}else{s=lerp(s,(W+.12*W)*1.36,e);al*=1-cl((T-.7)/.3)**2*(3-2*cl((T-.7)/.3))}}
+  sq(c,x,y,s,'#161616',al,[9,7],-now/40)}}
+const A=document.getElementById('a'),B=document.getElementById('b'),tr=document.getElementById('t'),o=document.getElementById('o'),pz=document.getElementById('pz');
+function pick(cv){cv.onclick=e=>{const r=cv.getBoundingClientRect(),px=(e.clientX-r.left)*cv.width/r.width,py=(e.clientY-r.top)*cv.height/r.height;
+ for(const[n,[x,y]]of Object.entries(CITIES))if(Math.abs(px-x)<W&&Math.abs(py-y)<W){const i=order.indexOf(n);i<0?order.push(n):order.splice(i,1);if(i<0)target=n;else if(target===n)target=order[order.length-1]||n}}}
+pick(A);pick(B);
+tr.oninput=()=>{T=+tr.value;o.textContent=T.toFixed(2)};
+document.getElementById('go').onclick=()=>{const t0=performance.now();cancelAnimationFrame(play);const f=t=>{const k=cl((t-t0)/1400);T=k<.5?2*k*k:1-2*(1-k)**2;tr.value=T;o.textContent=T.toFixed(2);if(k<1)play=requestAnimationFrame(f)};play=requestAnimationFrame(f)};
+(function loop(t){draw(A,false,t);draw(B,true,t);requestAnimationFrame(loop)})(0);
+</script></html>
